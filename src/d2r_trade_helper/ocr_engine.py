@@ -1,0 +1,467 @@
+"""Local offline OCR engine and D2R tooltip detector/color classifier."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Sequence
+
+import cv2
+import numpy as np
+from PIL import Image
+from rapidocr_onnxruntime import RapidOCR
+
+_OCR_INSTANCE: RapidOCR | None = None
+
+
+def get_ocr_engine() -> RapidOCR:
+    global _OCR_INSTANCE
+    if _OCR_INSTANCE is None:
+        _OCR_INSTANCE = RapidOCR()
+    return _OCR_INSTANCE
+
+
+@dataclass
+class OcrLine:
+    text: str
+    confidence: float
+    bbox: tuple[int, int, int, int]  # x1, y1, x2, y2 on cropped image
+
+
+@dataclass
+class OcrResult:
+    lines: list[OcrLine]
+    detected_rarity: str
+    avg_confidence: float
+    cropped_image: Image.Image
+
+
+def _expand_tooltip_upward(
+    gray: np.ndarray,
+    thin_h: np.ndarray,
+    thin_v: np.ndarray,
+    x1: int,
+    x2: int,
+    y_start: int,
+) -> int:
+    """Walk upward from a detected horizontal line (e.g. footer divider) to find the true top of a tall tooltip."""
+    if y_start <= 4 or x2 - x1 < 120:
+        return y_start
+
+    # Check if the strip immediately above y_start is genuinely pitch-black D2R tooltip interior
+    probe_top = max(0, y_start - 24)
+    probe = gray[probe_top : max(probe_top + 1, y_start - 2), x1 + 6 : x2 - 6]
+    if probe.size == 0 or float(np.median(probe)) > 32 or float(np.mean(probe < 42)) < 0.65:
+        return y_start
+
+    best_top = y_start
+    misses = 0
+    for y in range(y_start - 2, -1, -1):
+        row_gray = gray[y, x1 + 6 : x2 - 6]
+        row_hborder = thin_h[y, x1 : x2]
+        if row_gray.size == 0:
+            break
+
+        border_cov = float(np.mean(row_hborder > 0))
+        dark_cov = float(np.mean(row_gray < 42))
+
+        lx1 = max(0, x1 - 2)
+        lx2 = min(thin_v.shape[1], x1 + 3)
+        rx1 = max(0, x2 - 3)
+        rx2 = min(thin_v.shape[1], x2 + 2)
+        has_sides = bool(thin_v[y, lx1:lx2].any()) and bool(thin_v[y, rx1:rx2].any())
+
+        # Hit the true top 1px horizontal border line (only stop if above it is NOT dark tooltip interior)
+        if border_cov >= 0.55 and y < y_start - 25:
+            above_top = max(0, y - 12)
+            above_patch = gray[above_top:y, x1 + 6 : x2 - 6]
+            above_dark = float(np.mean(above_patch < 42)) if above_patch.size else 0.0
+            best_top = y
+            if above_dark < 0.55:
+                break
+            misses = 0
+            continue
+
+        if dark_cov >= 0.50 or (dark_cov >= 0.35 and has_sides):
+            best_top = y
+            misses = 0
+        else:
+            misses += 1
+            if misses >= 4:
+                break
+
+    return best_top
+
+
+def _find_framed_d2r_tooltip(
+    rgb: np.ndarray,
+    cursor_pos: tuple[int, int] | None = None,
+) -> tuple[int, int, int, int] | None:
+    """Detect real D2R item tooltips via 1px morphological top-hat border lines and pitch-black interior.
+
+    Using vertical/horizontal 1px Top-Hat rejects grass, mud, walls, and solid UI panels while
+    finding razor-sharp D2R tooltip frames of any height (up to full-screen height) and trimming
+    1-line or 2-line action footers ('Ctrl + Left Click...' / 'Hold Shift to Compare').
+    """
+    h, w = rgb.shape[:2]
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    max_rgb = rgb.max(axis=2)
+
+    # 1px thin bright horizontal lines (rejects solid blobs like grass/stone/HUD frames)
+    tophat_h = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 5)))
+    thin_h_raw = ((tophat_h >= 14) & (hsv[:, :, 1] < 75)).astype(np.uint8) * 255
+
+    # 1px thin bright vertical lines (for upward expansion side-border verification)
+    tophat_v = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (5, 1)))
+    thin_v = ((tophat_v >= 14) & (hsv[:, :, 1] < 75)).astype(np.uint8) * 255
+
+    # Bridge only tiny 1-9px crossings along a genuine 1px horizontal line
+    min_line_w = min(170, max(90, int(w * 0.35)))
+    thin_h = cv2.morphologyEx(thin_h_raw, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (9, 1)))
+    hlines = cv2.morphologyEx(thin_h, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (min_line_w, 1)))
+
+    cnts, _ = cv2.findContours(hlines, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    segs = [cv2.boundingRect(c) for c in cnts]
+    segs = [s for s in segs if s[3] <= 3 and s[2] >= min_line_w]
+    segs.sort(key=lambda s: s[1])  # top to bottom
+
+    # Group horizontal segments sharing nearly identical x-start and width
+    groups: list[list[tuple[int, int, int, int]]] = []
+    for s in segs:
+        placed = False
+        for g in groups:
+            if abs(g[0][0] - s[0]) <= 12 and abs(g[0][2] - s[2]) <= 20:
+                g.append(s)
+                placed = True
+                break
+        if not placed:
+            groups.append([s])
+
+    best_score = -1.0
+    best_box: tuple[int, int, int, int] | None = None
+
+    for g in groups:
+        x = min(s[0] for s in g)
+        bw = max(s[2] for s in g)
+        if bw < 170 or bw > min(1500, w):
+            continue
+
+        # Allow a crisp 1px standalone horizontal divider (e.g. when top/bottom overlap Inventory frame),
+        # but require solid raw pixel continuity (>= 75%) so text lines never trigger single-line expansion.
+        if len(g) == 1:
+            if g[0][3] > 2:
+                continue
+            sx, sy, sbw, sh = g[0]
+            raw_strip = thin_h_raw[sy : sy + sh, sx : min(w, sx + sbw)]
+            if raw_strip.size == 0 or float(np.mean(raw_strip.max(axis=0) > 0)) < 0.75:
+                continue
+
+        y_top = g[0][1]
+        y_bot = g[-1][1]
+
+        # If the top border of a tooltip was broken, near y=0, or overlapped by Inventory UI, expand upward!
+        expanded_top = _expand_tooltip_upward(gray, thin_h_raw, thin_v, x, min(w, x + bw), y_top)
+        if (y_top - expanded_top) >= 40:
+            y_lines = [expanded_top] + [s[1] for s in g]
+        else:
+            y_lines = [s[1] for s in g]
+
+        if len(y_lines) < 2:
+            continue
+
+        full_top = y_lines[0]
+        full_bot = y_lines[-1]
+        bh = full_bot - full_top
+        if bh < 45 or bh > h:
+            continue
+
+        # Trim 1-line (~35-48px) OR 2-line/3-line (~58-135px) bottom action footer when divider present
+        crop_bot = full_bot
+        if len(y_lines) >= 3:
+            last_gap = y_lines[-1] - y_lines[-2]
+            upper_h = y_lines[-2] - full_top
+            if 22 <= last_gap <= 140 and upper_h >= 50:
+                crop_bot = y_lines[-2]
+
+        body_h = crop_bot - full_top
+        if body_h < 40:
+            continue
+
+        patch_gray = gray[full_top + 2 : max(full_top + 3, crop_bot - 1), x + 4 : max(x + 5, min(w, x + bw) - 4)]
+        patch_max = max_rgb[full_top + 2 : max(full_top + 3, crop_bot - 1), x + 4 : max(x + 5, min(w, x + bw) - 4)]
+        if patch_gray.size == 0:
+            continue
+
+        med_gray = float(np.median(patch_gray))
+        dark_ratio = float(np.mean(patch_gray < 42))
+        text_ratio = float(np.mean(patch_max >= 120))
+        # Real D2R tooltips have a pitch-black translucent interior (median <= 30, >= 65% pixels < 42)
+        # AND bright colored/white text pixels (max RGB >= 120). Rejects dark green grass (~44) & empty boxes.
+        if med_gray > 30 or dark_ratio < 0.65 or text_ratio < 0.012:
+            continue
+
+        # Strongly reward very high dark_ratio (clean tooltip ~0.88 vs cluttered Inventory window ~0.70)
+        score = (dark_ratio ** 6) * min(bw * body_h, 500000) * (1.0 + min(text_ratio, 0.25) * 6.0)
+        if crop_bot < full_bot or (len(g) == 1 and (y_top - expanded_top) >= 80):
+            score *= 1.8  # strong bonus for having D2R's signature action-footer divider line
+        if cursor_pos is not None:
+            cx, cy = cursor_pos
+            dx = max(0.0, max(x - cx, cx - (x + bw)))
+            dy = max(0.0, max(full_top - cy, cy - full_bot))
+            dist = float(np.hypot(dx, dy))
+            score /= 1.0 + dist / 400.0
+
+        if score > best_score:
+            best_score = score
+            best_box = (
+                max(0, x + 2),
+                max(0, full_top + 2),
+                min(w, x + bw - 2),
+                min(h, crop_bot - 1),
+            )
+
+    return best_box
+
+
+def _is_already_cropped_tooltip(bgr: np.ndarray) -> bool:
+    h, w = bgr.shape[:2]
+    if w <= 950 and h <= 950:
+        return True
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    dark_ratio = float(np.mean(gray < 40))
+    return dark_ratio > 0.65 and w <= 1200
+
+
+def detect_tooltip_crop(
+    image: Image.Image,
+    cursor_pos: tuple[int, int] | None = None,
+) -> Image.Image:
+    """Locate and crop a D2R item tooltip box from a full-screen or snipped screenshot."""
+    rgb_img = image.convert("RGB")
+    rgb = np.array(rgb_img)
+    h, w = rgb.shape[:2]
+
+    # 1. Exact D2R 1px gray-framed tooltip detector (works on full-screen AND loose snips)
+    framed = _find_framed_d2r_tooltip(rgb, cursor_pos=cursor_pos)
+    if framed is not None:
+        return rgb_img.crop(framed)
+
+    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    if _is_already_cropped_tooltip(bgr):
+        return rgb_img
+
+    # 2. Fallback: dark-box contour detector for unframed tooltips (full vertical height!)
+    roi_x1, roi_y1, roi_x2, roi_y2 = 0, 0, w, h
+    if cursor_pos is not None:
+        cx, cy = cursor_pos
+        roi_x1 = max(0, cx - 720)
+        roi_x2 = min(w, cx + 720)
+        roi_y1 = 0
+        roi_y2 = h
+
+    roi = bgr[roi_y1:roi_y2, roi_x1:roi_x2]
+    if roi.size == 0:
+        return rgb_img
+
+    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    dark_mask = (gray < 34).astype(np.uint8) * 255
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (19, 13))
+    closed = cv2.morphologyEx(dark_mask, cv2.MORPH_CLOSE, kernel)
+
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    best_score = -1.0
+    best_rect: tuple[int, int, int, int] | None = None
+
+    for cnt in contours:
+        x, y, bw, bh = cv2.boundingRect(cnt)
+        if bw < 140 or bh < 55 or bw > 1400 or bh > h:
+            continue
+        area = bw * bh
+        fill_ratio = cv2.contourArea(cnt) / max(area, 1)
+        if fill_ratio < 0.65:
+            continue
+
+        patch_gray = gray[y : y + bh, x : x + bw]
+        bright_ratio = float(np.mean(patch_gray > 95))
+        dark_ratio = float(np.mean(patch_gray < 40))
+        med_gray = float(np.median(patch_gray))
+        if not (0.018 <= bright_ratio <= 0.50 and dark_ratio >= 0.60 and med_gray <= 28):
+            continue
+
+        score = area * (0.5 + bright_ratio * 4.0)
+        if cursor_pos is not None:
+            local_cx = cursor_pos[0] - roi_x1
+            local_cy = cursor_pos[1] - roi_y1
+            dist = float(np.hypot(x + bw / 2.0 - local_cx, y + bh / 2.0 - local_cy))
+            score /= 1.0 + dist / 350.0
+
+        if score > best_score:
+            best_score = score
+            best_rect = (x, y, bw, bh)
+
+    if best_rect is not None:
+        x, y, bw, bh = best_rect
+        pad = 8
+        gx1 = max(0, roi_x1 + x - pad)
+        gy1 = max(0, roi_y1 + y - pad)
+        gx2 = min(w, roi_x1 + x + bw + pad)
+        gy2 = min(h, roi_y1 + y + bh + pad)
+        return rgb_img.crop((gx1, gy1, gx2, gy2))
+
+    if cursor_pos is not None:
+        return rgb_img.crop((roi_x1, roi_y1, roi_x2, roi_y2))
+
+    return rgb_img
+
+
+def classify_title_rarity(rgb: np.ndarray, title_boxes: Sequence[tuple[int, int, int, int]]) -> str:
+    """Infer D2R item rarity from the pixel color of the first tooltip title line."""
+    if not title_boxes:
+        return "Normal"
+
+    h, w = rgb.shape[:2]
+    x1, y1, x2, y2 = title_boxes[0]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    patch = rgb[y1:y2, x1:x2]
+    if patch.size == 0:
+        return "Normal"
+
+    max_channel = patch.max(axis=2)
+    text_pixels = patch[max_channel > 85]
+    if len(text_pixels) < 8:
+        return "Normal"
+
+    brightness = text_pixels.max(axis=1)
+    thresh = np.percentile(brightness, 50)
+    core_pixels = text_pixels[brightness >= thresh]
+    if len(core_pixels) == 0:
+        core_pixels = text_pixels
+
+    med_r, med_g, med_b = np.median(core_pixels, axis=0)
+    hsv_pixel = cv2.cvtColor(
+        np.uint8([[[int(med_b), int(med_g), int(med_r)]]]),
+        cv2.COLOR_BGR2HSV,
+    )[0, 0]
+    hue, sat, val = int(hsv_pixel[0]), int(hsv_pixel[1]), int(hsv_pixel[2])
+
+    if sat < 45:
+        return "Socketed" if val < 180 else "Normal"
+
+    if 38 <= hue <= 85 and med_g > med_r + 30 and med_g > med_b + 30:
+        return "Set"
+
+    if 95 <= hue <= 138 and med_b > med_r + 30:
+        return "Magic"
+
+    if 4 <= hue <= 24:
+        if sat >= 165 and med_r >= 190 and med_b < 90:
+            return "Crafted"
+        if med_r > med_g > med_b and (med_r - med_b) >= 30:
+            return "Unique"
+
+    if 24 < hue <= 37:
+        if sat >= 115 and med_r >= 195 and med_g >= 185:
+            return "Rare"
+        return "Unique"
+
+    return "Normal"
+
+
+def _merge_ocr_boxes(raw_results: list) -> list[OcrLine]:
+    """Sort RapidOCR results top-to-bottom and merge fragments on the same text line."""
+    if not raw_results:
+        return []
+
+    items = []
+    for entry in raw_results:
+        pts, text, score = entry
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        x1, y1, x2, y2 = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+        clean = str(text).strip()
+        if not clean:
+            continue
+        items.append((y1, y2, x1, x2, clean, float(score)))
+
+    if not items:
+        return []
+
+    items.sort(key=lambda r: ((r[0] + r[1]) / 2.0, r[2]))
+
+    grouped: list[list[tuple[int, int, int, int, str, float]]] = []
+    for item in items:
+        cy = (item[0] + item[1]) / 2.0
+        item_h = max(1, item[1] - item[0])
+        if not grouped:
+            grouped.append([item])
+            continue
+        last_line = grouped[-1]
+        ref_cy = sum((x[0] + x[1]) / 2.0 for x in last_line) / len(last_line)
+        ref_h = max(1.0, sum(x[1] - x[0] for x in last_line) / len(last_line))
+        if abs(cy - ref_cy) <= max(item_h, ref_h) * 0.55:
+            last_line.append(item)
+        else:
+            grouped.append([item])
+
+    lines: list[OcrLine] = []
+    for row in grouped:
+        row.sort(key=lambda r: r[2])
+        merged_text = " ".join(r[4] for r in row)
+        avg_conf = sum(r[5] for r in row) / len(row)
+        bbox = (
+            min(r[2] for r in row),
+            min(r[0] for r in row),
+            max(r[3] for r in row),
+            max(r[1] for r in row),
+        )
+        lines.append(OcrLine(text=merged_text, confidence=avg_conf, bbox=bbox))
+    return lines
+
+
+def run_ocr_on_image(
+    image: Image.Image,
+    cursor_pos: tuple[int, int] | None = None,
+    auto_crop: bool = True,
+) -> OcrResult:
+    """Detect D2R tooltip, run RapidOCR, and classify rarity by title color."""
+    cropped = detect_tooltip_crop(image, cursor_pos=cursor_pos) if auto_crop else image.convert("RGB")
+    rgb = np.array(cropped)
+    h, w = rgb.shape[:2]
+
+    # Upscale small crops for crisp Exocet text recognition + add dark margin
+    scale = 2.0 if max(w, h) < 900 else 1.5
+    pad = 24
+    resized = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    padded = cv2.copyMakeBorder(
+        resized, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0)
+    )
+    bgr = cv2.cvtColor(padded, cv2.COLOR_RGB2BGR)
+
+    engine = get_ocr_engine()
+    raw_results, _ = engine(bgr)
+    scaled_lines = _merge_ocr_boxes(raw_results or [])
+
+    lines: list[OcrLine] = []
+    for ln in scaled_lines:
+        x1, y1, x2, y2 = ln.bbox
+        ox1 = max(0, int((x1 - pad) / scale))
+        oy1 = max(0, int((y1 - pad) / scale))
+        ox2 = min(w, int((x2 - pad) / scale))
+        oy2 = min(h, int((y2 - pad) / scale))
+        # Reject dim background bleed-through (e.g. 'INVENTORY' behind translucent tooltip ~p95 50-75)
+        patch = rgb[oy1:oy2, ox1:ox2]
+        if patch.size > 0 and float(np.percentile(patch.max(axis=2), 95)) < 100.0:
+            continue
+        lines.append(OcrLine(text=ln.text, confidence=ln.confidence, bbox=(ox1, oy1, ox2, oy2)))
+
+    detected_rarity = classify_title_rarity(rgb, [ln.bbox for ln in lines[:2]])
+    avg_conf = (sum(ln.confidence for ln in lines) / len(lines)) if lines else 0.0
+
+    return OcrResult(
+        lines=lines,
+        detected_rarity=detected_rarity,
+        avg_confidence=round(avg_conf, 4),
+        cropped_image=cropped,
+    )

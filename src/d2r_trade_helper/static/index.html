@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D2R Trade Helper — Local OCR & Stash Manager</title>
+  <style>
+    :root {
+      --bg: #0c0b0e;
+      --panel: #16141a;
+      --panel-2: #1f1c25;
+      --border: #332d3d;
+      --gold: #c7a96b;
+      --gold-bright: #e7c986;
+      --text: #eae6df;
+      --muted: #9a92a6;
+      --danger: #d9534f;
+      --ok: #4caf50;
+      --rare: #f6e463;
+      --magic: #7b8cff;
+      --set: #4be35e;
+      --crafted: #ff9c38;
+      --socketed: #9fa3ab;
+      --rune: #ff9f43;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1d161b 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: rgba(18, 16, 22, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.4px;
+    }
+    .badge-safe {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(76, 175, 80, 0.5);
+      background: rgba(76, 175, 80, 0.14);
+      color: #8ee092;
+    }
+    .hotkey-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .hotkey-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+    .hotkey-pill kbd {
+      color: var(--gold-bright);
+      font-family: Consolas, monospace;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 22px 48px;
+      display: grid;
+      gap: 16px;
+    }
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .top-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dropzone {
+      border: 2px dashed #4d4259;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      background: rgba(255,255,255,0.02);
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--gold-bright);
+      background: rgba(199, 169, 107, 0.09);
+    }
+    .dropzone p { margin: 4px 0; color: var(--muted); font-size: 0.9rem; }
+    .dropzone strong { color: var(--text); }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.88rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 11px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    button {
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    button:hover { border-color: var(--gold); background: #292433; }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(180deg, #9d7b3f, #6e5325);
+      border-color: var(--gold);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: linear-gradient(180deg, #b38d49, #7e5f2b); }
+    button.danger { border-color: rgba(217, 83, 79, 0.45); color: #f08a87; }
+    button.small { padding: 4px 8px; font-size: 0.8rem; }
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 1.5rem; font-weight: 700; color: var(--gold-bright); }
+    .stat-box .lbl { font-size: 0.8rem; color: var(--muted); }
+    .chat-box {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .chat-preview {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #0f0d13;
+      border: 1px solid var(--border);
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+      color: var(--gold-bright);
+      word-break: break-all;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .filters input[type="search"] { flex: 1; min-width: 200px; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #26212e;
+      vertical-align: middle;
+      text-align: left;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    tr:hover td { background: rgba(255,255,255,0.025); }
+    .thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      background: #000;
+    }
+    .item-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .rarity-Unique, .rarity-Runeword { color: var(--gold-bright); }
+    .rarity-Set { color: var(--set); }
+    .rarity-Rare { color: var(--rare); }
+    .rarity-Magic { color: var(--magic); }
+    .rarity-Crafted, .rarity-Rune { color: var(--crafted); }
+    .rarity-Socketed { color: var(--socketed); }
+    .rarity-Normal { color: #ffffff; }
+    .item-sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+    .inline-input {
+      width: 110px;
+      padding: 4px 7px;
+      font-size: 0.82rem;
+    }
+    .inline-mule { width: 130px; }
+    .actions-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-width: 240px;
+    }
+    .status-select {
+      padding: 4px 6px;
+      font-size: 0.8rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #221d2b;
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.6);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 99;
+      max-width: 440px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 90vw;
+      max-height: 90vh;
+      overflow: auto;
+      display: grid;
+      gap: 12px;
+    }
+    .modal-box img { max-width: 75vw; max-height: 60vh; border-radius: 8px; }
+    .modal-box pre {
+      margin: 0;
+      background: #0d0b10;
+      padding: 10px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      color: #d7d2e0;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .batch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+    .batch-bar .sel-count {
+      color: var(--gold-bright);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .batch-bar button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .row-cb {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>D2R Trade Helper</h1>
+      <span class="badge-safe">100% Local • Pixel OCR Only • No Memory Reading</span>
+    </div>
+    <div class="hotkey-bar">
+      <span class="hotkey-pill">Scan near cursor: <kbd>Ctrl+Alt+S</kbd></span>
+      <span class="hotkey-pill">Scan clipboard: <kbd>Ctrl+Alt+V</kbd></span>
+      <span class="hotkey-pill">Copy trade chat: <kbd>Ctrl+Alt+T</kbd></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats-strip">
+      <div class="stat-box"><div class="num" id="cnt-total">0</div><div class="lbl">Total Items</div></div>
+      <div class="stat-box"><div class="num" id="cnt-scanned">0</div><div class="lbl">Scanned (Pending)</div></div>
+      <div class="stat-box"><div class="num" id="cnt-listed">0</div><div class="lbl">Listed on Traderie</div></div>
+      <div class="stat-box"><div class="num" id="cnt-sold">0</div><div class="lbl">Sold</div></div>
+    </section>
+
+    <section class="top-grid">
+      <!-- Scan Card -->
+      <div class="card">
+        <h2>
+          <span>Item Scanner (OCR)</span>
+          <span style="font-size:0.78rem; color:var(--muted);">Tip: Press Ctrl+V anywhere to paste a snip</span>
+        </h2>
+
+        <div class="dropzone" id="dropzone">
+          <strong>Drag & drop a screenshot here, click to browse, or press Ctrl+V to paste</strong>
+          <p>Works with Windows Snipping Tool (Win+Shift+S) or full-screen Diablo II: Resurrected screenshots</p>
+          <input type="file" id="file-input" accept="image/*" hidden multiple />
+        </div>
+
+        <div class="row">
+          <label style="font-size:0.82rem; color:var(--muted);">Current Mule / Tab:</label>
+          <input id="current-mule" placeholder="e.g. Mule-Uniques / Tab 2" style="flex:1; min-width:170px;" />
+          <button class="primary" id="btn-scan-clip">Scan Clipboard</button>
+        </div>
+
+        <div class="row">
+          <input id="watch-folder" placeholder="Screenshots folder path for batch scan" style="flex:1; min-width:220px;" />
+          <button id="btn-scan-folder">Batch Scan Folder</button>
+        </div>
+
+        <div class="row">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-auto-copy" />
+            Auto-copy item summary note on hotkey scan
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-auto-open" />
+            Auto-open Traderie product page on hotkey scan
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-stat-filters" />
+            Pre-fill scanned stat filters
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-stat-max" />
+            Include Max cap
+          </label>
+          <label class="toggle-label">
+            Stat range (±):
+            <input type="number" id="opt-stat-tol" min="0" max="100" step="1" value="10" style="width:60px; padding:3px 6px; font-size:0.82rem;" />
+            <select id="opt-stat-tol-mode" style="padding:3px 6px; font-size:0.8rem;">
+              <option value="percent">% (Percent)</option>
+              <option value="fixed">pts (Fixed)</option>
+            </select>
+            <span id="tol-example" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.78rem;">(16 → 14–18, 200 → 180–220)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quick Trade Chat Card -->
+      <div class="card">
+        <h2>
+          <span>Traderie Filters &amp; Trade Chat</span>
+          <button class="primary small" id="btn-copy-chat">Copy Message</button>
+        </h2>
+
+        <div class="chat-box">
+          <input id="cfg-game" placeholder="Game Name (e.g. d2trade1)" />
+          <input id="cfg-pass" placeholder="Password (e.g. 123)" />
+          <input id="cfg-btag" placeholder="BattleTag#1234" />
+          <select id="cfg-region">
+            <option value="EU">Region: EU</option>
+            <option value="Americas">Region: Americas</option>
+            <option value="Asia">Region: Asia</option>
+          </select>
+          <select id="cfg-platform">
+            <option value="PC">Platform: PC</option>
+            <option value="playstation">Platform: PlayStation</option>
+            <option value="xbox">Platform: Xbox</option>
+            <option value="switch">Platform: Switch</option>
+          </select>
+          <select id="cfg-game-version">
+            <option value="reign of the warlock">Version: Reign of the Warlock</option>
+            <option value="lord of destruction">Version: Lord of Destruction</option>
+            <option value="classic (base game)">Version: Classic (Base Game)</option>
+          </select>
+          <select id="cfg-mode">
+            <option value="Softcore">Mode: Softcore</option>
+            <option value="Hardcore">Mode: Hardcore</option>
+          </select>
+          <select id="cfg-ladder">
+            <option value="Ladder">Ladder</option>
+            <option value="Non-Ladder">Non-Ladder</option>
+          </select>
+        </div>
+
+        <div class="chat-preview" id="chat-preview"></div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="small" id="btn-save-settings">Save Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inventory Table Card -->
+    <section class="card">
+      <h2>
+        <span>Trade Inventory</span>
+        <div style="display:flex; gap:8px;">
+          <button class="small" id="btn-copy-tradelist">Copy FT List</button>
+          <button class="small" id="btn-export-csv">Export CSV</button>
+          <button class="small" id="btn-refresh">Refresh</button>
+        </div>
+      </h2>
+
+      <div class="filters">
+        <input type="search" id="filter-q" placeholder="Search by item name, stats, price, or mule..." />
+        <select id="filter-status">
+          <option value="all">All Statuses</option>
+          <option value="scanned">Scanned</option>
+          <option value="listed">Listed</option>
+          <option value="sold">Sold</option>
+          <option value="archived">Archived / Charsi</option>
+        </select>
+        <select id="filter-rarity">
+          <option value="all">All Rarities</option>
+          <option value="Unique">Unique</option>
+          <option value="Runeword">Runeword</option>
+          <option value="Set">Set</option>
+          <option value="Rune">Rune</option>
+          <option value="Rare">Rare</option>
+          <option value="Magic">Magic</option>
+          <option value="Crafted">Crafted</option>
+          <option value="Socketed">Socketed / Eth</option>
+          <option value="Normal">Normal</option>
+        </select>
+        <select id="filter-mule">
+          <option value="all">All Mules</option>
+        </select>
+      </div>
+
+      <div class="batch-bar" id="batch-bar">
+        <span class="sel-count" id="sel-count">Selected: 0</span>
+        <button class="primary small" id="btn-batch-create" type="button" disabled>Batch Create Listings</button>
+        <button class="small" id="btn-batch-price" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch Price Check</button>
+        <button class="small" id="btn-batch-listed" type="button" disabled>Mark Selected Listed</button>
+        <button class="danger small" id="btn-batch-delete" type="button" disabled>Delete Selected</button>
+        <button class="small" id="btn-batch-clear" type="button" disabled>Clear</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:30px;"><input type="checkbox" id="select-all-cb" class="row-cb" title="Select all visible" /></th>
+              <th>Preview</th>
+              <th>Item & Stats</th>
+              <th>Mule / Tab</th>
+              <th>Asking Price</th>
+              <th>Status</th>
+              <th>Quick Actions</th>
+            </tr>
+          </thead>
+          <tbody id="items-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <datalist id="rune-prices">
+    <option value="Ral"></option>
+    <option value="Hel"></option>
+    <option value="Ko"></option>
+    <option value="Fal"></option>
+    <option value="Lem"></option>
+    <option value="Pul"></option>
+    <option value="Um"></option>
+    <option value="Mal"></option>
+    <option value="Ist"></option>
+    <option value="Gul"></option>
+    <option value="Vex"></option>
+    <option value="Ohm"></option>
+    <option value="Lo"></option>
+    <option value="Sur"></option>
+    <option value="Ber"></option>
+    <option value="Jah"></option>
+    <option value="Cham"></option>
+    <option value="Zod"></option>
+    <option value="Perfect Amethyst"></option>
+  </datalist>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="modal-title" style="color:var(--gold-bright);"></strong>
+        <button class="small" id="modal-close">Close</button>
+      </div>
+      <img id="modal-img" alt="Tooltip" />
+      <pre id="modal-ocr"></pre>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let currentItems = [];
+    const selectedIds = new Set();
+
+    function updateBatchBar() {
+      const visibleIds = new Set(currentItems.map((x) => x.id));
+      for (const id of [...selectedIds]) {
+        if (!visibleIds.has(id)) selectedIds.delete(id);
+      }
+      const n = selectedIds.size;
+      $("sel-count").textContent = `Selected: ${n}`;
+      $("btn-batch-create").textContent = n > 0 ? `Batch Create Listings (${n})` : "Batch Create Listings";
+      $("btn-batch-price").textContent = n > 0 ? `Batch Price Check (${n})` : "Batch Price Check";
+      for (const btnId of ["btn-batch-create", "btn-batch-price", "btn-batch-listed", "btn-batch-delete", "btn-batch-clear"]) {
+        $(btnId).disabled = n === 0;
+      }
+      $("select-all-cb").checked = currentItems.length > 0 && n === currentItems.length;
+      $("select-all-cb").indeterminate = n > 0 && n < currentItems.length;
+    }
+
+    function toggleSelectItem(id, checked) {
+      if (checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      updateBatchBar();
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        let err = "Request failed";
+        try { const j = await res.json(); err = j.detail || err; } catch {}
+        throw new Error(err);
+      }
+      const ct = res.headers.get("content-type") || "";
+      return ct.includes("application/json") ? res.json() : res.text();
+    }
+
+    async function loadSettings() {
+      const data = await api("/api/settings");
+      const s = data.settings;
+      $("current-mule").value = s.current_mule || "";
+      $("watch-folder").value = s.watch_folder || "";
+      $("opt-auto-copy").checked = s.auto_copy_note === "true";
+      $("opt-auto-open").checked = s.auto_open_traderie === "true";
+      $("opt-stat-filters").checked = s.include_stat_filters !== "false";
+      $("opt-stat-max").checked = s.use_stat_max !== "false";
+      $("opt-stat-tol-mode").value = s.stat_tolerance_mode || "percent";
+      $("opt-stat-tol").value = s.stat_tolerance ?? "10";
+      updateToleranceHint();
+      $("cfg-game").value = s.game_name || "";
+      $("cfg-pass").value = s.game_pass || "";
+      $("cfg-btag").value = s.battletag || "";
+      $("cfg-region").value = s.region || "EU";
+      $("cfg-platform").value = s.platform || "PC";
+      $("cfg-game-version").value = s.game_version || "reign of the warlock";
+      $("cfg-mode").value = s.mode || "Softcore";
+      $("cfg-ladder").value = s.ladder || "Ladder";
+      $("chat-preview").textContent = data.trade_chat_preview;
+    }
+
+    async function saveSettings(silent = false) {
+      const settings = {
+        current_mule: $("current-mule").value.trim(),
+        watch_folder: $("watch-folder").value.trim(),
+        auto_copy_note: $("opt-auto-copy").checked ? "true" : "false",
+        auto_open_traderie: $("opt-auto-open").checked ? "true" : "false",
+        include_stat_filters: $("opt-stat-filters").checked ? "true" : "false",
+        use_stat_max: $("opt-stat-max").checked ? "true" : "false",
+        stat_tolerance_mode: $("opt-stat-tol-mode").value,
+        stat_tolerance: String(Math.max(0, parseInt($("opt-stat-tol").value || "0", 10) || 0)),
+        game_name: $("cfg-game").value.trim(),
+        game_pass: $("cfg-pass").value.trim(),
+        battletag: $("cfg-btag").value.trim(),
+        region: $("cfg-region").value,
+        platform: $("cfg-platform").value,
+        game_version: $("cfg-game-version").value,
+        mode: $("cfg-mode").value,
+        ladder: $("cfg-ladder").value,
+      };
+      const data = await api("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings }),
+      });
+      $("chat-preview").textContent = data.trade_chat_preview;
+      await loadItems();
+      if (!silent) showToast("Settings saved & Traderie filters updated");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadItems() {
+      const params = new URLSearchParams();
+      const q = $("filter-q").value.trim();
+      const status = $("filter-status").value;
+      const rarity = $("filter-rarity").value;
+      const mule = $("filter-mule").value;
+      if (q) params.set("q", q);
+      if (status !== "all") params.set("status", status);
+      if (rarity !== "all") params.set("rarity", rarity);
+      if (mule !== "all") params.set("mule", mule);
+
+      const data = await api("/api/items?" + params.toString());
+      currentItems = data.items;
+
+      const c = data.summary.counts;
+      $("cnt-total").textContent = c.total;
+      $("cnt-scanned").textContent = c.scanned;
+      $("cnt-listed").textContent = c.listed;
+      $("cnt-sold").textContent = c.sold;
+
+      const prevMule = $("filter-mule").value;
+      $("filter-mule").innerHTML = '<option value="all">All Mules</option>' +
+        data.summary.mules.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      if ([...$("filter-mule").options].some((o) => o.value === prevMule)) {
+        $("filter-mule").value = prevMule;
+      }
+
+      renderTable(data.items);
+    }
+
+    function renderTable(items) {
+      const body = $("items-body");
+      if (!items.length) {
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:28px;">No items scanned yet. Press Ctrl+Alt+S in-game or paste a screenshot here with Ctrl+V.</td></tr>';
+        updateBatchBar();
+        return;
+      }
+      body.innerHTML = items.map((it) => `
+        <tr>
+          <td>
+            <input type="checkbox" class="row-cb" ${selectedIds.has(it.id) ? "checked" : ""}
+              onchange="toggleSelectItem(${it.id}, this.checked)" />
+          </td>
+          <td>
+            ${it.image_filename
+              ? `<img class="thumb" src="/captures/${encodeURIComponent(it.image_filename)}" data-zoom="${it.id}" alt="tooltip" />`
+              : "—"}
+          </td>
+          <td>
+            <div class="item-title rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)}</div>
+            <div class="item-sub">${escapeHtml(it.summary_note)}</div>
+            <div class="item-sub">
+              Traderie search:
+              <input class="inline-input" style="width:140px; padding:2px 6px; font-size:0.78rem;"
+                value="${escapeHtml(it.traderie_search_term || it.name)}"
+                onchange="patchItem(${it.id}, { traderie_search_term: this.value })" />
+              • ${escapeHtml(it.rarity)} • OCR: ${Math.round((it.confidence || 0) * 100)}%
+            </div>
+          </td>
+          <td>
+            <input class="inline-input inline-mule" value="${escapeHtml(it.mule_location)}"
+              onchange="patchItem(${it.id}, { mule_location: this.value })" />
+          </td>
+          <td>
+            <input class="inline-input" list="rune-prices" placeholder="e.g. Ist / Ber" value="${escapeHtml(it.asking_price)}"
+              onchange="patchItem(${it.id}, { asking_price: this.value })" />
+          </td>
+          <td>
+            <select class="status-select" onchange="patchItem(${it.id}, { status: this.value })">
+              <option value="scanned" ${it.status === "scanned" ? "selected" : ""}>Scanned</option>
+              <option value="listed" ${it.status === "listed" ? "selected" : ""}>Listed</option>
+              <option value="sold" ${it.status === "sold" ? "selected" : ""}>Sold</option>
+              <option value="archived" ${it.status === "archived" ? "selected" : ""}>Archived</option>
+            </select>
+          </td>
+          <td>
+            <div class="actions-cell">
+              <button class="primary small" type="button" title="${escapeHtml(it.traderie_create_url || '')}" onclick="openTraderie(${it.id}, 'create')">Create Listing</button>
+              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url)}" onclick="openTraderie(${it.id}, 'product')">Price Check</button>
+              <button class="small" type="button" onclick="markListed(${it.id})">Mark Listed</button>
+              <button class="danger small" type="button" onclick="removeItem(${it.id})">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      body.querySelectorAll("[data-zoom]").forEach((img) => {
+        img.addEventListener("click", () => openModal(Number(img.dataset.zoom)));
+      });
+      updateBatchBar();
+    }
+
+    async function patchItem(id, payload) {
+      await api(`/api/items/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      await loadItems();
+    }
+
+    async function markListed(id) {
+      await patchItem(id, { status: "listed" });
+      showToast("Marked as Listed on Traderie");
+    }
+
+    async function removeItem(id) {
+      await api(`/api/items/${id}`, { method: "DELETE" });
+      await loadItems();
+      showToast("Item deleted");
+    }
+
+    async function openTraderie(id, target = "product") {
+      try {
+        const res = await api(`/api/items/${id}/open-traderie?target=${encodeURIComponent(target)}`, { method: "POST" });
+        showToast("Opened in browser: " + res.url);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function copyNote(id) {
+      const it = currentItems.find((x) => x.id === id);
+      if (!it) return;
+      const text = it.asking_price ? `${it.summary_note} — ${it.asking_price}` : it.summary_note;
+      await navigator.clipboard.writeText(text);
+      showToast("Copied to clipboard: " + text);
+    }
+
+    function openModal(id) {
+      const it = currentItems.find((x) => x.id === id);
+      if (!it) return;
+      $("modal-title").textContent = `${it.name} (${it.rarity})`;
+      $("modal-img").src = `/captures/${encodeURIComponent(it.image_filename)}`;
+      $("modal-ocr").textContent = it.raw_ocr || "(No OCR text)";
+      $("modal").classList.add("open");
+    }
+
+    async function uploadImageFile(file) {
+      const fd = new FormData();
+      fd.append("file", file);
+      const mule = $("current-mule").value.trim();
+      if (mule) fd.append("mule_location", mule);
+      showToast("Scanning image...");
+      const item = await api("/api/scan/upload", { method: "POST", body: fd });
+      await loadItems();
+      showToast(`Scanned: ${item.name} (${item.rarity})`);
+    }
+
+    // Events
+    $("modal-close").onclick = () => $("modal").classList.remove("open");
+    $("modal").onclick = (e) => { if (e.target.id === "modal") $("modal").classList.remove("open"); };
+
+    $("dropzone").onclick = () => $("file-input").click();
+    $("file-input").onchange = async (e) => {
+      for (const f of e.target.files) {
+        try { await uploadImageFile(f); } catch (err) { showToast(err.message); }
+      }
+      e.target.value = "";
+    };
+
+    const dz = $("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      for (const f of e.dataTransfer.files) {
+        if (f.type.startsWith("image/")) {
+          try { await uploadImageFile(f); } catch (err) { showToast(err.message); }
+        }
+      }
+    });
+
+    // Global Ctrl+V paste of screenshots onto the page
+    window.addEventListener("paste", async (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) {
+            try { await uploadImageFile(blob); } catch (err) { showToast(err.message); }
+          }
+          break;
+        }
+      }
+    });
+
+    $("btn-scan-clip").onclick = async () => {
+      try {
+        await saveSettings(true);
+        showToast("Scanning clipboard image...");
+        const mule = encodeURIComponent($("current-mule").value.trim());
+        const item = await api(`/api/scan/clipboard?mule_location=${mule}`, { method: "POST" });
+        await loadItems();
+        showToast(`Scanned from clipboard: ${item.name} (${item.rarity})`);
+      } catch (err) { showToast(err.message); }
+    };
+
+    $("btn-scan-folder").onclick = async () => {
+      try {
+        await saveSettings(true);
+        showToast("Batch scanning folder...");
+        const res = await api("/api/scan/folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            folder_path: $("watch-folder").value.trim(),
+            mule_location: $("current-mule").value.trim(),
+            skip_existing: true,
+          }),
+        });
+        await loadItems();
+        showToast(`Scanned ${res.scanned_count} new items (skipped ${res.skipped_count})`);
+      } catch (err) { showToast(err.message); }
+    };
+
+    $("btn-save-settings").onclick = () => saveSettings(false);
+    $("opt-auto-copy").onchange = () => saveSettings(true);
+    $("opt-auto-open").onchange = () => saveSettings(true);
+    function calcRangePreview(val, tol, mode, useMax) {
+      let delta = 0;
+      if (tol > 0) {
+        delta = mode === "percent" ? Math.max(1, Math.round(val * tol / 100)) : tol;
+      }
+      const lo = Math.max(1, val - delta);
+      const hi = val + delta;
+      return useMax ? `${val} → ${lo}–${hi}` : `${val} → ${lo}+`;
+    }
+
+    function updateToleranceHint() {
+      const tol = Math.max(0, parseInt($("opt-stat-tol").value || "0", 10) || 0);
+      const mode = $("opt-stat-tol-mode").value;
+      const useMax = $("opt-stat-max").checked;
+      const ex1 = calcRangePreview(16, tol, mode, useMax);
+      const ex2 = calcRangePreview(200, tol, mode, useMax);
+      $("tol-example").textContent = `(${ex1}, ${ex2})`;
+    }
+
+    $("opt-stat-filters").onchange = () => saveSettings(true);
+    $("opt-stat-max").onchange = () => { updateToleranceHint(); saveSettings(true); };
+    $("opt-stat-tol-mode").onchange = () => { updateToleranceHint(); saveSettings(true); };
+    $("opt-stat-tol").onchange = () => { updateToleranceHint(); saveSettings(true); };
+    $("opt-stat-tol").oninput = () => updateToleranceHint();
+    $("cfg-platform").onchange = () => saveSettings(true);
+    $("cfg-game-version").onchange = () => saveSettings(true);
+    $("cfg-mode").onchange = () => saveSettings(true);
+    $("cfg-ladder").onchange = () => saveSettings(true);
+    $("current-mule").onchange = () => saveSettings(true);
+
+    $("btn-copy-chat").onclick = async () => {
+      await saveSettings(true);
+      const res = await api("/api/actions/copy-trade-chat", { method: "POST" });
+      try { await navigator.clipboard.writeText(res.message); } catch {}
+      showToast("Trade message copied: " + res.message);
+    };
+
+    $("btn-copy-tradelist").onclick = async () => {
+      const status = $("filter-status").value === "all" ? "scanned" : $("filter-status").value;
+      const txt = await api(`/api/export/tradelist?status=${encodeURIComponent(status)}`);
+      await navigator.clipboard.writeText(txt);
+      showToast("FT trade list copied to clipboard!");
+    };
+
+    $("btn-export-csv").onclick = () => {
+      const status = $("filter-status").value;
+      const q = status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+      window.location.href = `/api/export/csv${q}`;
+    };
+
+    $("btn-refresh").onclick = () => loadItems();
+    $("filter-q").oninput = () => loadItems();
+    $("filter-status").onchange = () => loadItems();
+    $("filter-rarity").onchange = () => loadItems();
+    $("filter-mule").onchange = () => loadItems();
+
+    $("select-all-cb").onchange = (e) => {
+      if (e.target.checked) {
+        currentItems.forEach((it) => selectedIds.add(it.id));
+      } else {
+        selectedIds.clear();
+      }
+      renderTable(currentItems);
+    };
+
+    $("btn-batch-clear").onclick = () => {
+      selectedIds.clear();
+      renderTable(currentItems);
+    };
+
+    async function runBatchOpen(target) {
+      const ids = currentItems.filter((it) => selectedIds.has(it.id)).map((it) => it.id);
+      if (!ids.length) return;
+      try {
+        const res = await api("/api/items/batch-open", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ item_ids: ids, target }),
+        });
+        const label = target === "create" ? "Create Listing" : "Price Check";
+        const extra = res.truncated ? " (max 15 per batch)" : "";
+        showToast(`Opened ${res.opened_count} ${label} tab(s) in browser${extra}`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    $("btn-batch-create").onclick = () => runBatchOpen("create");
+    $("btn-batch-price").onclick = () => runBatchOpen("product");
+
+    $("btn-batch-listed").onclick = async () => {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      const res = await api("/api/items/batch-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_ids: ids, status: "listed" }),
+      });
+      selectedIds.clear();
+      await loadItems();
+      showToast(`Marked ${res.updated_count} item(s) as Listed`);
+    };
+
+    $("btn-batch-delete").onclick = async () => {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      const res = await api("/api/items/batch-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_ids: ids }),
+      });
+      selectedIds.clear();
+      await loadItems();
+      showToast(`Deleted ${res.deleted_count} item(s)`);
+    };
+
+    // Auto-poll lightly every 4 seconds so background hotkey scans pop right into the UI
+    setInterval(() => {
+      if (document.visibilityState === "visible" && document.activeElement?.tagName !== "INPUT") {
+        loadItems().catch(() => {});
+      }
+    }, 4000);
+
+    loadSettings().then(loadItems);
+  </script>
+</body>
+</html>
