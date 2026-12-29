@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.10",
+    "date": "2026-12-29",
+    "title": "Post-Scan Item & Stats Editor with Item-Scoped Autocomplete",
+    "highlights": [
+      "Added an Edit Item & Stats modal (✎ Edit on every row and inside the tooltip zoom viewer) showing the captured tooltip screenshot side-by-side with editable fields for Name, Base Type, Rarity, Sockets, Socketed Runes, Ethereal, Unidentified, Superior, and all item stats.",
+      "Saving edited stats automatically recalculates Roll Quality % (★ PERFECT), socketed rune base-stat separation, summary notes, duplicate detection, and all 4 Traderie URLs (Create Listing, PC Exact, PC ±%, PC ±pts).",
+      "Added a fast keyboard-navigable stat Autocomplete search box (Arrow keys + Enter) scoped by default to each known Unique/Set/Runeword's native stats with valid [min–max] roll range hints (plus a 'Show all stats' toggle for socketed jewels or custom stats)."
+    ]
+  },
+  {
     "version": "0.2.9",
     "date": "2026-12-29",
     "title": "Cleaner Dashboard Layout, Settings Modal & One-Click Backup / Restore",
