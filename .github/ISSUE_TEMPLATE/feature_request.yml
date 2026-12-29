@@ -1,0 +1,32 @@
+name: "Feature Request"
+description: "Suggest a new feature or quality-of-life improvement for D2R Trade Helper."
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Note on Safety & ToS:** D2R Trade Helper is strictly **100% local & pixel-OCR only** (no D2R memory reading, no DLL injection, no automated Traderie scraping or auto-posting bots). Feature requests must stay within Battle.net and Traderie ToS.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What problem or workflow would this improve?"
+      placeholder: "e.g. When scanning items while playing in fullscreen, I'd like a quick notification confirming what was captured."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed Solution"
+      description: "Describe how you'd like this feature to work."
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: "Additional Context or Screenshots (Optional)"
+    validations:
+      required: false

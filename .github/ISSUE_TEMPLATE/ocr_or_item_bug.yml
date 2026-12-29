@@ -1,0 +1,82 @@
+name: "OCR / Item Parsing / Traderie Mapping Issue"
+description: "Report a misread item name, cropped tooltip, missing stat, wrong Traderie link, or wrong auto-detected Stash tab."
+title: "[OCR] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve D2R Trade Helper! Attaching the screenshot (or cropped image from `data/captures/`) makes OCR and Traderie fixes 10x faster.
+
+  - type: input
+    id: app_version
+    attributes:
+      label: "App Version"
+      description: "Shown in the top-right header pill of the dashboard."
+      placeholder: "e.g. v0.2.7"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: resolution
+    attributes:
+      label: "Monitor Resolution & Display Mode"
+      options:
+        - "1920x1080 (16:9) - Windowed / Windowed Fullscreen"
+        - "2560x1440 (16:9) - Windowed / Windowed Fullscreen"
+        - "3840x2160 (4K 16:9) - Windowed / Windowed Fullscreen"
+        - "3440x1440 / 2560x1080 (21:9 Ultrawide)"
+        - "Other (please specify below)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: expansion
+    attributes:
+      label: "D2R Expansion"
+      options:
+        - "Reign of the Warlock"
+        - "Lord of Destruction"
+        - "Classic (Base Game)"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: issue_type
+    attributes:
+      label: "What went wrong?"
+      options:
+        - label: "Tooltip was cropped / cut off"
+        - label: "Item name or base type was misread"
+        - label: "One or more stats were missing or misread"
+        - label: "Traderie Create Listing / Price Check link had missing or wrong property"
+        - label: "Wrong Roll Quality % or static/variable classification"
+        - label: "Auto-detected Stash tab / panel was wrong"
+        - label: "Charm skin / Jewel color was wrong"
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "Expected vs. Actual Result"
+      description: "Tell us the exact item name/stats and what the app showed instead."
+      placeholder: "e.g. Scanned Skin of the Vipermagi (+35 All Res, MDR 11), but MDR was not filled on Traderie."
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: "Screenshot (Drag & Drop Image Here)"
+      description: "Paste or drag-and-drop the in-game screenshot (or the cropped thumbnail from your `data/captures/` folder)."
+      placeholder: "Drag & drop your .png screenshot here..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: raw_ocr
+    attributes:
+      label: "Raw OCR Output (Optional)"
+      description: "Click the item thumbnail in the Dashboard to open the zoom modal, then copy-paste the OCR text shown below the image."
+      render: text
+    validations:
+      required: false
