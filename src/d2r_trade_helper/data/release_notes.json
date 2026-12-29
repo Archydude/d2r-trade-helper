@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.8",
+    "date": "2026-12-29",
+    "title": "One-Click run.bat Installer & Structured GitHub Issue Forms",
+    "highlights": [
+      "Upgraded run.bat and update.bat into a zero-CLI one-click Windows setup: automatically installs uv, downloads Python 3.13 & the offline OCR engine on first launch, and guards against launching inside an unextracted ZIP.",
+      "Simplified README.md installation into 3 quick steps (Download ZIP → Extract All → Double-click run.bat) and locked CRLF line endings for .bat scripts via .gitattributes.",
+      "Added structured GitHub Issue Forms for OCR/Traderie item reports, general bugs, feature requests, and direct Discord contact."
+    ]
+  },
+  {
     "version": "0.2.7",
     "date": "2026-12-29",
     "title": "Auto-Detect Active D2R Stash Tab, Capture Cleanup & Release Notes Preview",
