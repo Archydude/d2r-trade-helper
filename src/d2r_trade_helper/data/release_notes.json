@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.3.1",
+    "date": "2026-12-29",
+    "title": "Class Staffmod Skills, All 30 Paladin Skill IDs & Slot-Scoped Stat Autocomplete",
+    "highlights": [
+      "Added individual class staffmod skill parsing across all 8 classes (+N to <Skill> (<Class> Only)), fixing Scepter/Wand/Staff/Orb/Claw/Pelt/Head skills that don't contain the word 'Skill' (e.g. Blessed Aim, Resist Fire, Prayer, Bone Spear).",
+      "Mapped all 30 individual Paladin skills to their verified Traderie property IDs (e.g. Blessed Aim prop_1036, Resist Fire prop_1031, Prayer prop_1030, Blessed Hammer prop_1039, Holy Shield prop_1042, Conviction prop_1046) with exact-only Price Check filtering and full Edit modal support.",
+      "Added missing Scepter, Wand, Orb, Claw, Necromancer Head, and Paladin Shield bases to KNOWN_BASES so Magic/Rare bases search their true Traderie item slug (e.g. Iron Scepter of Energy -> scepter) plus +X% Damage to Undead (prop_538) on Create Listing.",
+      "Upgraded Edit Item & Stats Autocomplete to scope valid rollable stats across all 25 D2R equipment slots and rarities (Magic, Rare, Crafted, Normal, Socketed) — hiding impossible stats (like Paladin staffmods on Bows/Armor or Defense on Weapons) while keeping a one-click 'Show all stats' toggle."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-29",
     "title": "Elemental Damage, DR & Repairs Durability Support, Plus Updater & OCR Polish",
