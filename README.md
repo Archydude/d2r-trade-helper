@@ -78,7 +78,7 @@ A **100% local, offline Windows companion tool** for **Diablo II: Resurrected** 
 
 ## Updating
 
-- **Inside the Dashboard:** Click **`Check Updates`** in the header (the app also checks automatically on startup). When a new version is available, click **`Update Now`** → **`Restart App Now`** — the server updates, restarts cleanly, and reloads the page automatically while **strictly preserving your `data/` folder** (inventory DB, settings, and captures).
+- **Inside the Dashboard:** Click **`Check Updates`** in the header (the app also checks automatically on startup). When a new version is available, click **`Update Now`** → **`Restart App Now`** — the updater verifies the archive's **SHA-256 checksum** before extracting, restarts cleanly, and reloads the page automatically while **strictly preserving your `data/` folder** (inventory DB, settings, and captures).
 - **Via Script / CLI:** Double-click **`update.bat`** or run:
   ```powershell
   uv run d2r-trade-helper --update
@@ -102,6 +102,7 @@ A **100% local, offline Windows companion tool** for **Diablo II: Resurrected** 
 
 - **Battle.net Safe:** Reads only screen pixels via standard Windows GDI capture (`PIL.ImageGrab`) and standard OS hotkeys (`RegisterHotKey`). Zero process memory reading, zero DLL injection, zero game file modification, and zero low-level keyboard hooks.
 - **Traderie Safe:** Zero scraping bots, zero automated form submission, and zero CAPTCHA/Cloudflare bypass. Opens standard pre-filled Traderie URLs in your own browser for you to review and submit manually.
+- **Verified Updates (SHA-256):** Every GitHub Release publishes a `SHA256SUMS.txt` file alongside GitHub's immutable release asset digest. Built-in ZIP updates enforce HTTPS-only allowlisted GitHub hosts (including across redirects), cross-check `SHA256SUMS.txt` against GitHub's asset digest, verify the downloaded archive's SHA-256 before extracting a single byte (failing closed on any mismatch or missing digest), block Zip-Slip traversal, and preserve `data/`.
 
 ---
 
@@ -125,4 +126,4 @@ uv run pytest -v
 1. Develop features on the `develop` branch.
 2. When ready to release, update the version in `pyproject.toml`, `src/d2r_trade_helper/__init__.py`, and add an entry to `src/d2r_trade_helper/data/release_notes.json` (if you omit the version bump, CI automatically bumps the patch version).
 3. Merge `develop` into `main` and push `main` to GitHub.
-4. GitHub Actions (`.github/workflows/release.yml` on `windows-latest`) automatically runs `pytest`, tags `vX.Y.Z`, builds a clean `d2r-trade-helper-vX.Y.Z.zip` (excluding personal `data/`), and publishes the GitHub Release.
+4. GitHub Actions (`.github/workflows/release.yml` on `windows-latest`) automatically runs `pytest`, tags `vX.Y.Z`, builds a clean `d2r-trade-helper-vX.Y.Z.zip` (excluding personal `data/`) plus `SHA256SUMS.txt`, and publishes the GitHub Release.

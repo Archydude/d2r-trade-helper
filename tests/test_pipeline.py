@@ -1837,6 +1837,93 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     assert '99.0.0' in (install_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
     assert (install_dir / "data" / "inventory.db").read_text(encoding="utf-8") == "USER_INVENTORY_MUST_SURVIVE"
 
+    # 3b. Strict SHA-256 integrity verification (valid digest, tampered ZIP, mismatch, missing digest, untrusted host)
+    import pytest as _pytest
+
+    good_sha = updater.compute_file_sha256(zip_path)
+    assert len(good_sha) == 64
+
+    # Valid SHA-256 succeeds and marks sha256_verified=True
+    install_sha_ok = tmp_path / "install_sha_ok"
+    (install_sha_ok / "src" / "d2r_trade_helper").mkdir(parents=True)
+    (install_sha_ok / "data").mkdir(parents=True)
+    (install_sha_ok / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.0"\n', encoding="utf-8")
+    (install_sha_ok / "data" / "inventory.db").write_text("KEEP_ME", encoding="utf-8")
+    res_ok = updater.apply_zip_update(zip_path, project_root=install_sha_ok, run_uv_sync=False, expected_sha256=f"sha256:{good_sha}")
+    assert res_ok["updated"] is True
+    assert res_ok["sha256_verified"] is True
+    assert res_ok["sha256"] == good_sha
+    assert "SHA-256 verified" in res_ok["message"]
+
+    # Tampered ZIP fails closed before extracting a single file
+    tampered_dir = tmp_path / "install_tampered"
+    (tampered_dir / "src" / "d2r_trade_helper").mkdir(parents=True)
+    (tampered_dir / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.0"\n', encoding="utf-8")
+    wrong_sha = ("0" if good_sha[0] != "0" else "1") + good_sha[1:]
+    with _pytest.raises(ValueError, match="SHA-256 checksum mismatch"):
+        updater.apply_zip_update(zip_path, project_root=tampered_dir, run_uv_sync=False, expected_sha256=wrong_sha)
+    assert '0.2.0' in (tampered_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
+
+    # Cross-check between GitHub API asset.digest and SHA256SUMS.txt
+    sums_url = "https://github.com/Archydude/d2r-trade-helper/releases/download/v99.0.0/SHA256SUMS.txt"
+    monkeypatch.setattr(updater, "_http_get_text", lambda url, timeout=10.0: f"{good_sha}  d2r-trade-helper-v99.0.0.zip\n")
+    assert updater.resolve_expected_sha256(
+        asset_name="d2r-trade-helper-v99.0.0.zip",
+        asset_sha256=f"sha256:{good_sha}",
+        checksum_url=sums_url,
+    ) == good_sha
+
+    # Disagreement between GitHub API digest and SHA256SUMS.txt aborts
+    with _pytest.raises(RuntimeError, match="disagree"):
+        updater.resolve_expected_sha256(
+            asset_name="d2r-trade-helper-v99.0.0.zip",
+            asset_sha256=f"sha256:{wrong_sha}",
+            checksum_url=sums_url,
+        )
+
+    # Full apply_update() end-to-end with verified SHA256SUMS.txt + asset.digest
+    e2e_dir = tmp_path / "install_e2e_sha"
+    (e2e_dir / "src" / "d2r_trade_helper").mkdir(parents=True)
+    (e2e_dir / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.0"\n', encoding="utf-8")
+    signed_release = {
+        "tag_name": "v99.0.0",
+        "html_url": "https://github.com/Archydude/d2r-trade-helper/releases/tag/v99.0.0",
+        "body": "Signed test release",
+        "assets": [
+            {
+                "name": "d2r-trade-helper-v99.0.0.zip",
+                "digest": f"sha256:{good_sha}",
+                "browser_download_url": "https://github.com/Archydude/d2r-trade-helper/releases/download/v99.0.0/d2r-trade-helper-v99.0.0.zip",
+            },
+            {
+                "name": "SHA256SUMS.txt",
+                "browser_download_url": sums_url,
+            },
+        ],
+    }
+    monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: signed_release)
+    monkeypatch.setattr(updater, "_download_to_file", lambda url, dest, timeout=45.0: dest.write_bytes(zip_path.read_bytes()))
+    e2e_res = updater.apply_update(project_root=e2e_dir, run_uv_sync=False)
+    assert e2e_res["updated"] is True
+    assert e2e_res["sha256_verified"] is True
+    assert e2e_res["sha256"] == good_sha
+    assert '99.0.0' in (e2e_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
+
+    # Fail-closed when a release has NO SHA-256 digest and NO SHA256SUMS.txt
+    unsigned_dir = tmp_path / "install_unsigned"
+    (unsigned_dir / "src" / "d2r_trade_helper").mkdir(parents=True)
+    (unsigned_dir / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.0"\n', encoding="utf-8")
+    monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: fake_release)
+    with _pytest.raises(RuntimeError, match="no SHA-256 digest"):
+        updater.apply_update(project_root=unsigned_dir, run_uv_sync=False)
+    assert '0.2.0' in (unsigned_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
+
+    # Untrusted download host rejected immediately
+    with _pytest.raises(ValueError, match="untrusted host"):
+        updater._validate_download_url("https://evil.example/d2r-trade-helper-v99.0.0.zip")
+    with _pytest.raises(ValueError, match="untrusted host"):
+        updater._validate_download_url("http://github.com/Archydude/d2r-trade-helper/releases/download/v99.0.0/x.zip")
+
     # 4. FastAPI /api/update/check & /api/release-notes endpoints
     monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: fake_release)
     app = create_app(db_path=tmp_path / "api.db", captures_dir=tmp_path / "api_caps")

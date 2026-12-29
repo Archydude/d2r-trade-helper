@@ -5,6 +5,8 @@ Always preserves user data (`data/`, `.venv/`, `.env`) when updating.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -77,14 +79,86 @@ def _http_get_json(url: str, timeout: float = 5.0) -> dict[str, Any]:
         return json.loads(resp.read().decode("utf-8"))
 
 
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _normalize_sha256(raw: str) -> str:
+    """Normalize a SHA-256 string (with optional 'sha256:' prefix) into lowercase 64-hex, or '' if invalid."""
+    clean = (raw or "").strip().lower()
+    if clean.startswith("sha256:"):
+        clean = clean[7:].strip()
+    return clean if _SHA256_HEX_RE.match(clean) else ""
+
+
+def compute_file_sha256(path: Path) -> str:
+    """Compute the lowercase hex SHA-256 digest of a file using streaming 64 KiB reads."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
+def _parse_sha256sums(text: str, filename: str = "") -> str:
+    """Parse a standard SHA256SUMS.txt file ('<64-hex>  <filename>') and return the matching 64-hex digest."""
+    target = Path(filename).name.lower() if filename else ""
+    candidates: list[tuple[str, str]] = []
+    for raw_line in (text or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$", line)
+        if not m:
+            continue
+        digest = m.group(1).lower()
+        fname = Path(m.group(2).strip()).name.lower()
+        if target and fname == target:
+            return digest
+        candidates.append((digest, fname))
+    if not target and len(candidates) == 1:
+        return candidates[0][0]
+    if target:
+        zip_only = [d for d, fn in candidates if fn.endswith(".zip")]
+        if len(zip_only) == 1 and not any(fn == target for _, fn in candidates):
+            return ""
+    return ""
+
+
+def _pick_release_assets(release: dict[str, Any]) -> dict[str, str]:
+    """Extract the release ZIP download URL, filename, GitHub API SHA-256 digest, and SHA256SUMS.txt URL."""
+    dl_url = ""
+    asset_name = ""
+    asset_sha256 = ""
+    checksum_url = ""
+
+    for asset in release.get("assets") or []:
+        name = str(asset.get("name") or "").strip()
+        low = name.lower()
+        dl = str(asset.get("browser_download_url") or "").strip()
+        if not dl:
+            continue
+        if low.endswith(".zip") and not dl_url:
+            dl_url = dl
+            asset_name = name
+            asset_sha256 = _normalize_sha256(str(asset.get("digest") or ""))
+        elif low in {"sha256sums.txt", "checksums.txt"} or low.endswith((".sha256", ".sha256sum")):
+            if not checksum_url:
+                checksum_url = dl
+
+    if not dl_url:
+        dl_url = str(release.get("zipball_url") or "").strip()
+
+    return {
+        "download_url": dl_url,
+        "asset_name": asset_name,
+        "expected_sha256": asset_sha256,
+        "checksum_url": checksum_url,
+    }
+
+
 def _pick_release_zip_url(release: dict[str, Any]) -> str:
     """Prefer an attached .zip release asset; fall back to GitHub's auto-generated zipball."""
-    for asset in release.get("assets") or []:
-        name = str(asset.get("name") or "").lower()
-        dl = str(asset.get("browser_download_url") or "")
-        if name.endswith(".zip") and dl:
-            return dl
-    return str(release.get("zipball_url") or "")
+    return _pick_release_assets(release)["download_url"]
 
 
 def _extract_remote_git_release_notes(
@@ -265,7 +339,8 @@ def check_for_updates(
         release = _http_get_json(api_url, timeout=timeout)
         tag = str(release.get("tag_name") or "").strip()
         latest_clean = tag.lstrip("vV") or current_version
-        dl_url = _pick_release_zip_url(release)
+        assets = _pick_release_assets(release)
+        dl_url = assets["download_url"]
         rel_url = str(release.get("html_url") or f"https://github.com/{repo}/releases")
         notes = str(release.get("body") or "").strip()
 
@@ -278,6 +353,9 @@ def check_for_updates(
                 "release_notes": notes,
                 "release_url": rel_url,
                 "download_url": dl_url,
+                "asset_name": assets["asset_name"],
+                "expected_sha256": assets["expected_sha256"],
+                "checksum_url": assets["checksum_url"],
                 "method": install_method,
                 "message": f"Update available: v{latest_clean} (installed: v{current_version})",
             }
@@ -290,6 +368,9 @@ def check_for_updates(
                 "release_notes": notes,
                 "release_url": rel_url,
                 "download_url": dl_url,
+                "asset_name": assets["asset_name"],
+                "expected_sha256": assets["expected_sha256"],
+                "checksum_url": assets["checksum_url"],
                 "method": install_method,
                 "message": f"You are up to date (v{current_version}).",
             }
@@ -368,6 +449,79 @@ def _validate_download_url(url: str) -> None:
         raise ValueError(f"Refusing to download update from untrusted host: {url}")
 
 
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Validate every HTTP redirect hop stays on HTTPS and an allowlisted GitHub host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_download_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _http_get_text(url: str, timeout: float = 10.0) -> str:
+    _validate_download_url(url)
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": f"d2r-trade-helper/{__version__}"},
+    )
+    with opener.open(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def _download_to_file(url: str, dest: Path, timeout: float = 45.0) -> None:
+    _validate_download_url(url)
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": f"d2r-trade-helper/{__version__}"},
+    )
+    with opener.open(req, timeout=timeout) as resp, open(dest, "wb") as out:
+        shutil.copyfileobj(resp, out)
+
+
+def resolve_expected_sha256(
+    asset_name: str = "",
+    asset_sha256: str = "",
+    checksum_url: str = "",
+    timeout: float = 10.0,
+) -> str:
+    """Resolve and cross-check the expected SHA-256 digest from GitHub API `asset.digest` and `SHA256SUMS.txt`.
+
+    Fails closed if `SHA256SUMS.txt` is published but unreadable/missing the entry, or if both
+    sources exist and disagree.
+    """
+    api_digest = _normalize_sha256(asset_sha256)
+    sidecar_digest = ""
+
+    if checksum_url:
+        txt = _http_get_text(checksum_url, timeout=timeout)
+        sidecar_digest = _parse_sha256sums(txt, filename=asset_name)
+        if not sidecar_digest:
+            raise RuntimeError(
+                f"SHA-256 verification failed: could not find a valid digest for '{asset_name or 'release zip'}' in SHA256SUMS.txt."
+            )
+
+    if api_digest and sidecar_digest and not hmac.compare_digest(api_digest, sidecar_digest):
+        raise RuntimeError(
+            "SHA-256 verification failed: GitHub asset digest and SHA256SUMS.txt disagree — update aborted."
+        )
+
+    return sidecar_digest or api_digest
+
+
+def verify_file_sha256(path: Path, expected_sha256: str) -> str:
+    """Verify a local file's SHA-256 digest in constant time; raises ValueError on mismatch or invalid hash."""
+    expected = _normalize_sha256(expected_sha256)
+    if not expected:
+        raise ValueError("Refusing to verify update with missing or invalid SHA-256 digest.")
+    actual = compute_file_sha256(path)
+    if not hmac.compare_digest(actual, expected):
+        raise ValueError(
+            f"SHA-256 checksum mismatch! Expected {expected}, got {actual}. Update aborted without modifying files."
+        )
+    return actual
+
+
 def _find_extracted_root(extract_dir: Path) -> Path:
     """Locate the folder containing pyproject.toml (or src/) inside an extracted release zip."""
     if (extract_dir / "pyproject.toml").exists() or (extract_dir / "src").exists():
@@ -382,10 +536,21 @@ def apply_zip_update(
     zip_path: Path,
     project_root: Path = PROJECT_ROOT,
     run_uv_sync: bool = True,
+    expected_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Extract a downloaded release ZIP over `project_root` while strictly preserving `data/` and `.venv/`."""
+    """Extract a downloaded release ZIP over `project_root` while strictly preserving `data/` and `.venv/`.
+
+    When `expected_sha256` is supplied, verifies the archive's SHA-256 digest BEFORE opening or extracting it.
+    """
     if not zip_path.exists():
         raise FileNotFoundError(f"Update archive not found: {zip_path}")
+
+    sha256_verified = False
+    if expected_sha256 is not None:
+        actual_sha256 = verify_file_sha256(zip_path, expected_sha256)
+        sha256_verified = True
+    else:
+        actual_sha256 = compute_file_sha256(zip_path)
 
     with tempfile.TemporaryDirectory(prefix="d2r_update_") as tmp:
         tmp_dir = Path(tmp)
@@ -424,12 +589,15 @@ def apply_zip_update(
         if res.returncode != 0:
             sync_note = f" (uv sync warning: {(res.stderr or res.stdout).strip()[:160]})"
 
+    verify_note = f" — SHA-256 verified ({actual_sha256[:12]}…)" if sha256_verified else ""
     return {
         "updated": True,
         "method": "zip",
         "copied_entries": copied,
+        "sha256": actual_sha256,
+        "sha256_verified": sha256_verified,
         "restart_required": True,
-        "message": f"Update installed cleanly (user data preserved){sync_note}. Restart the app to use the new version.",
+        "message": f"Update installed cleanly{verify_note} (user data preserved){sync_note}. Restart the app to use the new version.",
     }
 
 
@@ -542,14 +710,24 @@ def apply_update(
         }
 
     _validate_download_url(dl_url)
+    expected_sha256 = resolve_expected_sha256(
+        asset_name=str(info.get("asset_name") or ""),
+        asset_sha256=str(info.get("expected_sha256") or ""),
+        checksum_url=str(info.get("checksum_url") or ""),
+    )
+    if not expected_sha256:
+        raise RuntimeError(
+            "Refusing to install unverified update: no SHA-256 digest found in GitHub Release metadata or SHA256SUMS.txt."
+        )
+
     with tempfile.TemporaryDirectory(prefix="d2r_dl_") as tmp:
         zip_path = Path(tmp) / "release.zip"
-        req = urllib.request.Request(
-            dl_url,
-            headers={"User-Agent": f"d2r-trade-helper/{__version__}"},
+        _download_to_file(dl_url, zip_path, timeout=45.0)
+        res = apply_zip_update(
+            zip_path,
+            project_root=project_root,
+            run_uv_sync=run_uv_sync,
+            expected_sha256=expected_sha256,
         )
-        with urllib.request.urlopen(req, timeout=45) as resp, open(zip_path, "wb") as out:
-            shutil.copyfileobj(resp, out)
-        res = apply_zip_update(zip_path, project_root=project_root, run_uv_sync=run_uv_sync)
         _cached_check = None
         return res
