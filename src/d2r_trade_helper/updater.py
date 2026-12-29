@@ -111,17 +111,36 @@ def _check_git_ahead(project_root: Path = PROJECT_ROOT) -> dict[str, Any] | None
             timeout=4,
         )
         remote_rev = (short_hash.stdout or "").strip()
+        remote_ver = ""
         if count > 0:
+            ver_proc = subprocess.run(
+                ["git", "show", "@{u}:src/d2r_trade_helper/__init__.py"],
+                cwd=str(project_root),
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=4,
+            )
+            if ver_proc.returncode == 0:
+                m = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', ver_proc.stdout or "")
+                if m:
+                    remote_ver = m.group(1).strip().lstrip("vV")
+        if count > 0:
+            latest_label = remote_ver or (f"git:{remote_rev}" if remote_rev else f"+{count} commits")
             return {
                 "status": "update_available",
                 "update_available": True,
                 "current_version": __version__,
-                "latest_version": f"git:{remote_rev}" if remote_rev else f"+{count} commits",
+                "latest_version": latest_label,
                 "release_notes": f"{count} new commit(s) available on GitHub.",
-                "release_url": f"https://github.com/{GITHUB_REPO}",
+                "release_url": f"https://github.com/{GITHUB_REPO}/releases",
                 "download_url": "",
                 "method": "git",
-                "message": f"{count} new commit(s) available on GitHub.",
+                "message": (
+                    f"Update available: v{remote_ver} ({count} new commit(s) on GitHub)."
+                    if remote_ver
+                    else f"{count} new commit(s) available on GitHub."
+                ),
             }
         return {
             "status": "up_to_date",
