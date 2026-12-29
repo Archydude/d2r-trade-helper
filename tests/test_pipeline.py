@@ -2557,6 +2557,68 @@ def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
     assert nw.stats.get("plus_cold_dmg") == 15
     assert "min_cold_dmg" not in nw.stats and "cold_dmg" not in nw.stats
 
+    # Paladin Scepter staffmods (+N to <Skill> (Paladin Only)) + base detection ('Scepter') + Damage to Undead
+    scepter = parse_tooltip_lines(
+        [
+            "IROn Scepter of Energy",
+            "one- hand Damage: 6 to 11",
+            "Durability: 28 of 50",
+            "Required Strength: 25",
+            "Required Level: 12",
+            "Mace Class - Fast Attack Speed",
+            "+29 to Attack Rating",
+            "+1 to Blessed aim (Paladin Only)",
+            "+1 to Resist Fire (Paladin Only)",
+            "+2 to Prayer (Paladin Only)",
+            "+1 to Energy",
+            "+50% Damage to Undead",
+        ],
+        detected_rarity="Magic",
+    )
+    assert scepter.base_type == "Scepter"
+    assert scepter.traderie_search_term == "Scepter"
+    assert scepter.stats["skill_pala_blessed_aim"] == 1
+    assert scepter.stats["skill_pala_resist_fire"] == 1
+    assert scepter.stats["skill_pala_prayer"] == 2
+    assert scepter.stats["dmg_undead"] == "+50% Dmg Undead"
+    assert scepter.stats["skills"] == [
+        "+1 to Blessed Aim (Paladin Only)",
+        "+1 to Resist Fire (Paladin Only)",
+        "+2 to Prayer (Paladin Only)",
+    ]
+    assert "+1 to Blessed Aim (Paladin Only)" in scepter.summary_note
+    assert "+1 to Resist Fire (Paladin Only)" in scepter.summary_note
+    assert "+2 to Prayer (Paladin Only)" in scepter.summary_note
+    scepter_create = build_traderie_create_url(
+        scepter.traderie_search_term, stats=scepter.stats, rarity=scepter.rarity
+    )
+    assert "item=scepter" in scepter_create
+    assert "prop_1036=1" in scepter_create  # Blessed Aim
+    assert "prop_1031=1" in scepter_create  # Resist Fire
+    assert "prop_1030=2" in scepter_create  # Prayer
+    assert "prop_538=50" in scepter_create  # +50% Damage to Undead
+    assert "prop_423=29" in scepter_create  # +29 AR
+    assert "prop_421=1" in scepter_create   # +1 Energy
+    scepter_pc = build_traderie_url(
+        scepter.traderie_search_term, stats=scepter.stats, rarity=scepter.rarity
+    )
+    assert "/product/scepter?" in scepter_pc
+    assert "prop_1036Min=1&prop_1036Max=1" in scepter_pc
+    assert "prop_1031Min=1&prop_1031Max=1" in scepter_pc
+    assert "prop_1030Min=2&prop_1030Max=2" in scepter_pc
+    assert "prop_538" not in scepter_pc  # inherent undead dmg skipped on Price Check
+
+    # Other class staffmods (e.g. Necro/Sorc) also get captured cleanly into stats['skills']
+    wand = parse_tooltip_lines(
+        ["Bone Wand", "+3 to Bone Spear (Necromancer Only)", "+2 to Decrepify (Necromancer Only)"],
+        detected_rarity="Normal",
+    )
+    assert wand.base_type == "Bone Wand"
+    assert wand.stats["skills"] == [
+        "+3 to Bone Spear (Necromancer Only)",
+        "+2 to Decrepify (Necromancer Only)",
+    ]
+
 
 
 

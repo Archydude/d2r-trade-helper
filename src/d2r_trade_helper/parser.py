@@ -327,7 +327,9 @@ KNOWN_BASES = [
     "Small Charm", "Large Charm", "Grand Charm", "Jewel", "Ring", "Amulet",
     # Popular Shields
     "Monarch", "Sacred Targe", "Sacred Rondache", "Kurast Shield",
-    "Zakarum Shield", "Vortex Shield", "Troll Nest", "Aegis", "Ward",
+    "Zakarum Shield", "Vortex Shield", "Royal Shield", "Gilded Shield", "Protector Shield",
+    "Akaran Rondache", "Akaran Targe", "Crown Shield", "Aerin Shield", "Heraldic Shield",
+    "Rondache", "Targe", "Troll Nest", "Aegis", "Ward",
     "Buckler", "Small Shield", "Large Shield", "Kite Shield", "Tower Shield",
     "Gothic Shield", "Bone Shield", "Spiked Shield", "Grim Shield", "Barbed Shield",
     # Popular Armors
@@ -352,7 +354,9 @@ KNOWN_BASES = [
     "Bill", "Battle Scythe", "Partizan", "Grim Scythe", "Brandistock", "Trident",
     # Popular Weapons
     "Phase Blade", "Berserker Axe", "Crystal Sword", "Broad Sword", "Flail",
-    "Scourge", "Caduceus", "Colossus Blade", "Colossus Sword", "Ettin Axe",
+    "Scourge", "Caduceus", "Seraph Rod", "Mighty Scepter", "Divine Scepter",
+    "Holy Water Sprinkler", "Rune Scepter", "War Scepter", "Grand Scepter", "Scepter",
+    "Colossus Blade", "Colossus Sword", "Ettin Axe",
     "Decapitator", "Glorious Axe", "Champion Axe", "Silver-Edged Axe", "War Spike",
     "Small Crescent", "Feral Axe", "Ancient Axe", "Battle Axe", "Great Axe",
     "Dimensional Blade", "Executioner Sword", "Zweihander", "Champion Sword",
@@ -368,8 +372,17 @@ KNOWN_BASES = [
     "Hyperion Javelin", "Stygian Pilum", "Balrog Spear", "Ghost Glaive", "Winged Harpoon",
     "Maiden Javelin", "Ceremonial Javelin", "Matriarchal Javelin",
     "Greater Talons", "Runic Talons", "Suwayyah", "Scissors Suwayyah",
-    "Feral Claws", "Dimensional Shard", "Eldritch Orb", "Swirling Crystal",
-    "Unearthed Wand", "Lich Wand", "Bone Wand",
+    "Feral Claws", "Greater Claws", "Battle Cestus", "Wrist Sword", "Scissors Quhab",
+    "Hand Scythe", "Fascia", "Wrist Spike", "Quhab", "Scissors Katar", "Blade Talons",
+    "Claws", "Cestus", "Hatchet Hands", "Wrist Blade", "Katar",
+    "Dimensional Shard", "Eldritch Orb", "Swirling Crystal", "Vortex Orb", "Demon Heart",
+    "Heavenly Stone", "Sparkling Ball", "Cloudy Sphere", "Crystalline Globe", "Glowing Orb",
+    "Jared's Stone", "Clasped Orb", "Smoked Sphere", "Sacred Globe", "Eagle Orb",
+    "Unearthed Wand", "Lich Wand", "Ghost Wand", "Polished Wand", "Grave Wand",
+    "Tomb Wand", "Petrified Wand", "Burnt Wand", "Grim Wand", "Bone Wand", "Yew Wand", "Wand",
+    "Bloodlord Skull", "Succubus Skull", "Overseer Skull", "Hellspawn Skull", "Minion Skull",
+    "Hierophant Trophy", "Cantor Trophy", "Sexton Trophy", "Fetish Trophy", "Mummified Trophy",
+    "Gargoyle Head", "Unraveller Head", "Zombie Head", "Preserved Head",
     "Short Staff", "Long Staff", "Gnarled Staff", "Battle Staff", "War Staff",
     "Cedar Staff", "Gothic Staff", "Rune Staff", "Archon Staff", "Elder Staff", "Shillelagh",
     # Gloves / Boots / Belts
@@ -1198,45 +1211,63 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
             elif elem.startswith("pois"):
                 stats["plus_poison_dmg"] = val
 
-        m = re.search(r"(\+\d+\s+to\s+.*skill(?:s| levels)?(?:\s*\([^)]+\))?)", ln, re.IGNORECASE)
+        m = re.search(r"(\+\s*\d+\s+to\s+.*skill(?:s| levels)?(?:\s*\([^)]+\))?)", ln, re.IGNORECASE)
         if m:
-            skill_lines.append(m.group(1).strip())
+            skill_lines.append(re.sub(r"^\+\s+", "+", m.group(1).strip()))
+        else:
+            m = re.search(
+                r"\+\s*(\d+)\s+to\s+([A-Za-z][A-Za-z '\-]+?)\s*[\(\[]\s*(Amazon|Assassin|Barbarian|Druid|Necromancer|Paladin|Sorceress|Warlock)\s+Only\s*[\)\]]?",
+                ln,
+                re.IGNORECASE,
+            )
+            if m:
+                lvl = int(m.group(1))
+                skill_title = _format_skill_name(m.group(2))
+                cls_title = m.group(3).strip().title()
+                skill_lines.append(f"+{lvl} to {skill_title} ({cls_title} Only)")
+                spec = _STAFFMOD_BY_CLASS_SKILL.get((cls_title.lower(), skill_title.lower()))
+                if spec:
+                    stats[spec[0]] = lvl
+
+        m = re.search(r"\+\s*(\d+)%\s*damage\s+to\s+undead\b", low)
+        if m:
+            stats["dmg_undead"] = f"+{m.group(1)}% Dmg Undead"
 
         # Specific Traderie-mapped class & skill-tree bonuses
-        m = re.search(r"\+(\d+)\s+to\s+bow\s+and\s+crossbow\s+skills?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+bow\s+and\s+crossbow\s+skills?", low)
         if m:
             stats["skill_bow_xbow"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+passive\s+and\s+magic\s+skills?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+passive\s+and\s+magic\s+skills?", low)
         if m:
             stats["skill_passive_magic"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+javelin\s+and\s+spear\s+skills?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+javelin\s+and\s+spear\s+skills?", low)
         if m:
             stats["skill_jav_spear"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+amazon\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+amazon\s+skill\s+levels?", low)
         if m:
             stats["skill_amazon"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+assassin\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+assassin\s+skill\s+levels?", low)
         if m:
             stats["skill_assassin"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+barbarian\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+barbarian\s+skill\s+levels?", low)
         if m:
             stats["skill_barb"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+combat\s+skills?\s*[\(\[]?\s*barb", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+combat\s+skills?\s*[\(\[]?\s*barb", low)
         if m:
             stats["skill_barb_combat"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+druid\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+druid\s+skill\s+levels?", low)
         if m:
             stats["skill_druid"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+necromancer\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+necromancer\s+skill\s+levels?", low)
         if m:
             stats["skill_necro"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+paladin\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+paladin\s+skill\s+levels?", low)
         if m:
             stats["skill_paladin"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+sorceress\s+skill\s+levels?", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+sorceress\s+skill\s+levels?", low)
         if m:
             stats["skill_sorc"] = int(m.group(1))
-        m = re.search(r"\+(\d+)\s+to\s+warlock\s+skill(?:s|\s+levels?)", low)
+        m = re.search(r"\+\s*(\d+)\s+to\s+warlock\s+skill(?:s|\s+levels?)", low)
         if m:
             stats["skill_warlock"] = int(m.group(1))
 
@@ -1356,6 +1387,7 @@ RUNEWORD_BASE_PROP_NAMES: dict[str, str] = {
 # Properties sent only on Create Listing (not Price Check, to avoid over-filtering market searches)
 TRADERIE_CREATE_ONLY_PROP_IDS: dict[str, int] = {
     "light_radius": 422,    # +X to Light Radius (sellers rarely fill this on Price Check searches)
+    "dmg_undead": 538,      # +X% Damage to Undead (inherent on all maces/scepters/staves/wands)
     "req_lvl": 796,         # Required Level X
 }
 
@@ -1378,6 +1410,7 @@ EDITABLE_STAT_CATALOG: list[dict[str, str]] = [
     {"key": "min_cold_dmg", "label": "+Min Cold Damage", "group": "Defense & Damage", "kind": "int"},
     {"key": "max_cold_dmg", "label": "+Max Cold Damage", "group": "Defense & Damage", "kind": "int"},
     {"key": "poison_dmg", "label": "+Poison Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "dmg_undead", "label": "+% Damage to Undead", "group": "Defense & Damage", "kind": "int"},
     # Speed, MF & Leech
     {"key": "fcr", "label": "% Faster Cast Rate (FCR)", "group": "Speed, MF & Leech", "kind": "int"},
     {"key": "ias", "label": "% Increased Attack Speed (IAS)", "group": "Speed, MF & Leech", "kind": "int"},
@@ -1483,8 +1516,74 @@ _FORMATTED_INT_STATS: dict[str, str] = {
     "crushing_blow": "+{v}% CB",
     "max_dur": "+{v}% Max Dura",
     "repair_dur": "Repairs in {v}s",
+    "dmg_undead": "+{v}% Dmg Undead",
     "stack_size": "+{v} Stack Size",
 }
+
+_SMALL_SKILL_WORDS = {"of", "the", "and", "to", "in"}
+
+
+def _format_skill_name(raw: str) -> str:
+    words = re.split(r"\s+", raw.strip())
+    out: list[str] = []
+    for i, w in enumerate(words):
+        lw = w.lower()
+        if i > 0 and lw in _SMALL_SKILL_WORDS:
+            out.append(lw)
+        else:
+            out.append(w[:1].upper() + w[1:].lower() if w else "")
+    return " ".join(out)
+
+
+# Verified Traderie D2R numeric property IDs for individual class skills (staffmods)
+# Tuple format: (stat_key, class_name, canonical_skill_name, traderie_prop_id)
+STAFFMOD_SKILL_SPECS: list[tuple[str, str, str, int]] = [
+    # Paladin Combat Skills
+    ("skill_pala_sacrifice", "Paladin", "Sacrifice", 1027),
+    ("skill_pala_smite", "Paladin", "Smite", 1028),
+    ("skill_pala_holy_bolt", "Paladin", "Holy Bolt", 642),
+    ("skill_pala_zeal", "Paladin", "Zeal", 875),
+    ("skill_pala_charge", "Paladin", "Charge", 1035),
+    ("skill_pala_vengeance", "Paladin", "Vengeance", 577),
+    ("skill_pala_blessed_hammer", "Paladin", "Blessed Hammer", 1039),
+    ("skill_pala_conversion", "Paladin", "Conversion", 1041),
+    ("skill_pala_holy_shield", "Paladin", "Holy Shield", 1042),
+    ("skill_pala_foh", "Paladin", "Fist of the Heavens", 581),
+    # Paladin Offensive Auras
+    ("skill_pala_might", "Paladin", "Might", 1029),
+    ("skill_pala_holy_fire", "Paladin", "Holy Fire", 588),
+    ("skill_pala_thorns", "Paladin", "Thorns", 1032),
+    ("skill_pala_blessed_aim", "Paladin", "Blessed Aim", 1036),
+    ("skill_pala_concentration", "Paladin", "Concentration", 1040),
+    ("skill_pala_holy_freeze", "Paladin", "Holy Freeze", 639),
+    ("skill_pala_holy_shock", "Paladin", "Holy Shock", 580),
+    ("skill_pala_sanctuary", "Paladin", "Sanctuary", 1043),
+    ("skill_pala_fanaticism", "Paladin", "Fanaticism", 1045),
+    ("skill_pala_conviction", "Paladin", "Conviction", 1046),
+    # Paladin Defensive Auras
+    ("skill_pala_prayer", "Paladin", "Prayer", 1030),
+    ("skill_pala_resist_fire", "Paladin", "Resist Fire", 1031),
+    ("skill_pala_defiance", "Paladin", "Defiance", 1033),
+    ("skill_pala_resist_cold", "Paladin", "Resist Cold", 1034),
+    ("skill_pala_cleansing", "Paladin", "Cleansing", 1037),
+    ("skill_pala_resist_lightning", "Paladin", "Resist Lightning", 1038),
+    ("skill_pala_vigor", "Paladin", "Vigor", 619),
+    ("skill_pala_meditation", "Paladin", "Meditation", 1044),
+    ("skill_pala_redemption", "Paladin", "Redemption", 1047),
+    ("skill_pala_salvation", "Paladin", "Salvation", 1048),
+]
+
+_STAFFMOD_BY_CLASS_SKILL: dict[tuple[str, str], tuple[str, str, str]] = {}
+_STAFFMOD_BY_KEY: dict[str, tuple[str, str]] = {}
+for _s_key, _s_cls, _s_name, _s_pid in STAFFMOD_SKILL_SPECS:
+    _STAFFMOD_BY_CLASS_SKILL[(_s_cls.lower(), _s_name.lower())] = (_s_key, _s_cls, _s_name)
+    _STAFFMOD_BY_KEY[_s_key] = (_s_cls, _s_name)
+    TRADERIE_STAT_PROP_IDS[_s_key] = _s_pid
+    _EXACT_ONLY_STAT_KEYS.add(_s_key)
+    _INT_DIRECT_STAT_KEYS.add(_s_key)
+    EDITABLE_STAT_CATALOG.append(
+        {"key": _s_key, "label": f"+{_s_name} ({_s_cls})", "group": f"{_s_cls} Skills", "kind": "int"}
+    )
 
 
 def normalize_edited_stats(raw_stats: dict[str, Any]) -> dict[str, Any]:
@@ -1590,6 +1689,23 @@ def normalize_edited_stats(raw_stats: dict[str, Any]) -> dict[str, Any]:
             out[disp_k] = f"+{out[min_k]} Min {elem_lbl} Dmg"
         elif max_k in out:
             out[disp_k] = f"+{out[max_k]} Max {elem_lbl} Dmg"
+
+    # Keep human-readable `skills` lines synced when individual staffmod skill keys are edited/added
+    existing_skills: list[str] = list(out.get("skills") or [])
+    for sk_key, (sk_cls, sk_name) in _STAFFMOD_BY_KEY.items():
+        if sk_key in out:
+            formatted = f"+{out[sk_key]} to {sk_name} ({sk_cls} Only)"
+            needle = f"to {sk_name.lower()} ({sk_cls.lower()} only)"
+            replaced = False
+            for idx, ln in enumerate(existing_skills):
+                if needle in ln.lower():
+                    existing_skills[idx] = formatted
+                    replaced = True
+                    break
+            if not replaced:
+                existing_skills.append(formatted)
+    if existing_skills:
+        out["skills"] = existing_skills
 
     return out
 
@@ -2126,7 +2242,7 @@ def format_summary_note(
             k.startswith("skill_") or k == "all_skills" for k in allowed
         )
         if skills_allowed:
-            for sk in st["skills"][:2]:  # type: ignore[index]
+            for sk in st["skills"][:4]:  # type: ignore[index]
                 stat_bits.append(str(sk))
     for key in (
         "ed_dmg", "ed_def", "fcr", "ias", "frw", "fhr",
@@ -2135,7 +2251,7 @@ def format_summary_note(
         "all_attr", "min_dmg", "max_dmg", "fire_dmg", "light_dmg", "cold_dmg", "poison_dmg", "crushing_blow",
         "ar", "life_leech", "mana_leech",
         "life", "mana", "energy", "stamina", "str", "dex", "dr", "mdr",
-        "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "repair_dur", "stack_size",
+        "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "repair_dur", "dmg_undead", "stack_size",
     ):
         if key in st and _stat_allowed(key):
             stat_bits.append(str(st[key]))
@@ -2143,7 +2259,7 @@ def format_summary_note(
         stat_bits.append(f"{st['defense']} Def")
 
     if stat_bits:
-        note_parts.append(", ".join(stat_bits[:6]))
+        note_parts.append(", ".join(stat_bits[:8]))
 
     return " | ".join(note_parts)
 
