@@ -23,7 +23,7 @@ from pydantic import BaseModel
 
 from . import __version__, capture, db, updater
 from .config import CAPTURES_DIR, DB_PATH, PROJECT_ROOT, STATIC_DIR, ensure_data_dirs
-from .parser import EDITABLE_STAT_CATALOG
+from .parser import EDITABLE_STAT_CATALOG, get_item_editable_stat_ranges, slugify_traderie_name
 
 
 class ItemUpdateRequest(BaseModel):
@@ -344,6 +344,14 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     def api_get_settings() -> dict[str, Any]:
         cfg = db.get_settings(db_path=db_path)
         return {"settings": cfg, "version": __version__, "stat_catalog": EDITABLE_STAT_CATALOG}
+
+    @app.get("/api/stats/for-item")
+    def api_stats_for_item(
+        name: str = Query(default=""),
+        rarity: str = Query(default=""),
+    ) -> dict[str, Any]:
+        slug = slugify_traderie_name(name)
+        return {"slug": slug, "item_stat_ranges": get_item_editable_stat_ranges(slug, rarity)}
 
     @app.put("/api/settings")
     def api_update_settings(body: SettingsUpdateRequest) -> dict[str, Any]:

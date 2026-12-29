@@ -20,6 +20,7 @@ from .parser import (
     classify_auto_shared_tab,
     compute_roll_quality,
     format_summary_note,
+    get_item_editable_stat_ranges,
     is_stackable_item,
     normalize_edited_stats,
     slugify_traderie_name,
@@ -384,6 +385,7 @@ def _row_to_dict(
         base_type=base_val,
     )
     d["variant_options"] = get_variant_options_for_ui(slug)
+    d["item_stat_ranges"] = get_item_editable_stat_ranges(slug, str(d.get("rarity") or ""))
     d["roll_quality"] = compute_roll_quality(
         search_term=term,
         stats=d["stats"],

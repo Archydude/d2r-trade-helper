@@ -2425,6 +2425,17 @@ def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
     assert "prop_736=20" in gu["traderie_create_url"]
     assert "prop_743=15" in gu["traderie_create_url"]
 
+    # Item-scoped editable stat ranges (Vipermagi -> only all_res & mdr; Griffon's -> defense, minus_light_res, plus_light_dmg; Rare -> None)
+    assert set(updated["item_stat_ranges"].keys()) == {"all_res", "mdr"}
+    assert updated["item_stat_ranges"]["all_res"] == [20, 35]
+    assert set(gu["item_stat_ranges"].keys()) == {"defense", "plus_def", "minus_light_res", "plus_light_dmg"}
+    r_for_item = client.get("/api/stats/for-item?name=Griffon's%20Eye&rarity=Unique")
+    assert r_for_item.status_code == 200
+    assert r_for_item.json()["item_stat_ranges"]["minus_light_res"] == [15, 20]
+    r_rare = client.get("/api/stats/for-item?name=Chaos%20Band&rarity=Rare")
+    assert r_rare.status_code == 200
+    assert r_rare.json()["item_stat_ranges"] is None
+
 
 
 

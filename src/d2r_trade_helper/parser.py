@@ -113,6 +113,29 @@ def get_variable_stat_ranges(slug: str, rarity: str) -> dict[str, tuple[int, int
     }
 
 
+def get_item_editable_stat_ranges(slug: str, rarity: str) -> dict[str, list[int] | None] | None:
+    """Return {stat_key: [min, max] | None} for editable stats native to a known Unique/Set/Runeword.
+
+    Excludes 'sockets' (edited via dedicated Sockets input). Returns None when the item has no
+    item-specific stat schema (Rares, Magics, Crafted, Bases, or fixed-only/unknown items).
+    """
+    if (rarity or "").strip() not in {"Unique", "Set", "Runeword"}:
+        return None
+    entry = _load_variable_stats_db().get((slug or "").strip().lower())
+    if not entry:
+        return None
+    catalog_keys = {e["key"] for e in EDITABLE_STAT_CATALOG}
+    scoped: dict[str, list[int] | None] = {}
+    for k, rng in entry.items():
+        if k == "sockets" or k not in catalog_keys:
+            continue
+        if rng is not None and len(rng) == 2:
+            scoped[k] = [int(rng[0]), int(rng[1])]
+        else:
+            scoped[k] = None
+    return scoped or None
+
+
 # Official D2R stat bonuses added by socketed runes in non-Runeword items (used to compute true base roll quality)
 _SOCKETED_RUNE_STAT_BONUSES: dict[str, dict[str, dict[str, int]]] = {
     "um": {"armor_helm": {"all_res": 15}, "shield": {"all_res": 22}},

@@ -1438,9 +1438,15 @@
           </div>
 
           <div style="border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:10px 12px; display:grid; gap:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
               <strong style="color:var(--gold-bright); font-size:0.88rem;">Item Stats</strong>
-              <span style="font-size:0.75rem; color:var(--muted);">Enter plain numbers (e.g. 35 for +35 All Res)</span>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <label class="toggle-label" id="edit-show-all-wrap" style="display:none; font-size:0.76rem;" title="By default only stats native to this item are shown in the search box">
+                  <input type="checkbox" id="edit-show-all-stats" />
+                  Show all stats
+                </label>
+                <span style="font-size:0.75rem; color:var(--muted);">Enter plain numbers (e.g. 35)</span>
+              </div>
             </div>
             <div id="edit-stats-list" style="display:grid; gap:6px; max-height:230px; overflow-y:auto; padding-right:2px;"></div>
             <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding-top:6px; border-top:1px solid var(--border);">
@@ -1742,6 +1748,7 @@
     let editingStatsRows = [];
     let editingPreservedExtra = {};
     let zoomedItemId = null;
+    let editingItemStatRanges = null;
     let statAcMatches = [];
     let statAcActiveIdx = -1;
     let sharedStashCount = 0;
@@ -2838,12 +2845,45 @@
       statAcActiveIdx = -1;
     }
 
+    function activeAutocompleteCatalog() {
+      const showAll = Boolean($("edit-show-all-stats")?.checked);
+      if (!showAll && editingItemStatRanges && Object.keys(editingItemStatRanges).length > 0) {
+        const allowed = new Set(Object.keys(editingItemStatRanges));
+        const scoped = statCatalog.filter((entry) => allowed.has(entry.key));
+        if (scoped.length > 0) return scoped;
+      }
+      return statCatalog;
+    }
+
+    function syncEditStatScopeUi() {
+      const hasScoped = Boolean(editingItemStatRanges && Object.keys(editingItemStatRanges).length > 0);
+      const wrap = $("edit-show-all-wrap");
+      if (wrap) wrap.style.display = hasScoped ? "inline-flex" : "none";
+      const showAll = Boolean($("edit-show-all-stats")?.checked);
+      const searchEl = $("edit-add-stat-search");
+      if (!searchEl) return;
+      if (hasScoped && !showAll) {
+        const cnt = activeAutocompleteCatalog().length;
+        const nm = $("edit-name").value.trim() || "this item";
+        searchEl.placeholder = `Search ${nm} stats (${cnt})...`;
+      } else {
+        searchEl.placeholder = "Type to search stat (e.g. All Res, FCR, Light, Sorc, MF)...";
+      }
+    }
+
+    function formatStatRangeTag(key) {
+      const rng = editingItemStatRanges?.[key];
+      if (!Array.isArray(rng) || rng.length !== 2) return "";
+      return rng[0] === rng[1] ? `[${rng[0]}]` : `[${rng[0]}–${rng[1]}]`;
+    }
+
     function filterStatAutocomplete(query) {
+      const pool = activeAutocompleteCatalog();
       const q = String(query || "").trim().toLowerCase();
-      if (!q) return statCatalog.slice();
+      if (!q) return pool.slice();
       const tokens = q.split(/\s+/).filter(Boolean);
       const scored = [];
-      for (const entry of statCatalog) {
+      for (const entry of pool) {
         const hay = `${entry.label} ${entry.key} ${entry.group || ""}`.toLowerCase();
         if (!tokens.every((t) => hay.includes(t))) continue;
         const lblLow = entry.label.toLowerCase();
@@ -2881,10 +2921,15 @@
         const existingKeys = new Set(editingStatsRows.map((r) => r.key));
         menu.innerHTML = statAcMatches.map((entry, idx) => {
           const isAct = idx === statAcActiveIdx;
-          const badge = existingKeys.has(entry.key) ? `${entry.group} • exists` : (entry.group || "");
+          const rng = formatStatRangeTag(entry.key);
+          const rightParts = [];
+          if (rng) rightParts.push(rng);
+          if (existingKeys.has(entry.key)) rightParts.push("exists");
+          else if (!rng && entry.group) rightParts.push(entry.group);
+          const badge = rightParts.join(" • ");
           return `<div class="stat-ac-item ${isAct ? "active" : ""}" role="option" data-ac-idx="${idx}">
             <span>${escapeHtml(entry.label)}</span>
-            <span class="stat-ac-grp">${escapeHtml(badge)}</span>
+            <span class="stat-ac-grp" ${rng ? 'style="color:var(--gold-bright); font-family:Consolas,monospace;"' : ""}>${escapeHtml(badge)}</span>
           </div>`;
         }).join("");
         menu.querySelectorAll("[data-ac-idx]").forEach((el) => {
@@ -2919,10 +2964,11 @@
       box.innerHTML = editingStatsRows.map((row, idx) => {
         const meta = statCatalogMap.get(row.key);
         const label = meta ? meta.label : row.key;
+        const rng = formatStatRangeTag(row.key);
         const inpType = meta && meta.kind === "int" ? "number" : "text";
         return `
           <div class="edit-stat-row">
-            <label title="${escapeHtml(row.key)}">${escapeHtml(label)}</label>
+            <label title="${escapeHtml(row.key)}">${escapeHtml(label)}${rng ? ` <span style="color:var(--gold); font-family:Consolas,monospace; font-size:0.74rem;">${escapeHtml(rng)}</span>` : ""}</label>
             <input type="${inpType}" ${inpType === "number" ? 'min="0" step="1"' : ""}
               value="${escapeHtml(row.value)}"
               oninput="editingStatsRows[${idx}].value = this.value" />
@@ -3012,12 +3058,28 @@
         if (skipKeys.has(k)) continue;
         editingStatsRows.push({ key: k, value: extractEditableStatValue(k, v) });
       }
+      editingItemStatRanges = it.item_stat_ranges || null;
+      if ($("edit-show-all-stats")) $("edit-show-all-stats").checked = false;
+      syncEditStatScopeUi();
       renderEditStatsList();
       $("edit-add-stat-key").value = "";
       $("edit-add-stat-search").value = "";
       $("edit-add-stat-val").value = "";
       closeStatAutocomplete();
       $("edit-item-modal").classList.add("open");
+    }
+
+    async function refreshEditItemStatScope() {
+      const nm = $("edit-search-term").value.trim() || $("edit-name").value.trim();
+      const rr = $("edit-rarity").value;
+      try {
+        const res = await api(`/api/stats/for-item?name=${encodeURIComponent(nm)}&rarity=${encodeURIComponent(rr)}`);
+        editingItemStatRanges = res.item_stat_ranges || null;
+      } catch {
+        editingItemStatRanges = null;
+      }
+      syncEditStatScopeUi();
+      renderEditStatsList();
     }
 
     async function saveEditedItem() {
@@ -3087,6 +3149,13 @@
     $("edit-item-cancel").onclick = () => $("edit-item-modal").classList.remove("open");
     $("edit-item-modal").onclick = (e) => { if (e.target.id === "edit-item-modal") $("edit-item-modal").classList.remove("open"); };
     $("btn-edit-add-stat").onclick = () => addEditStatRow();
+    $("edit-show-all-stats").onchange = () => {
+      syncEditStatScopeUi();
+      if ($("edit-add-stat-menu").classList.contains("open")) renderStatAutocomplete(true);
+    };
+    $("edit-name").onchange = () => refreshEditItemStatScope();
+    $("edit-search-term").onchange = () => refreshEditItemStatScope();
+    $("edit-rarity").onchange = () => refreshEditItemStatScope();
     $("edit-add-stat-search").addEventListener("focus", () => renderStatAutocomplete(true));
     $("edit-add-stat-search").addEventListener("input", () => {
       $("edit-add-stat-key").value = "";
