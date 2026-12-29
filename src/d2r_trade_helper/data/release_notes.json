@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.2.5",
+    "date": "2026-12-29",
+    "title": "Roll Quality %, Traderie Price Check Tool, Socketed Runes & Equipped Tooltip Fix",
+    "highlights": [
+      "Added Automatic Roll Quality % & ★ PERFECT badges with per-stat min–max range breakdown pills powered by an offline 863-item D2R roll table.",
+      "Added Traderie Price Check Tool integration: new 'PC opens:' selector in Trade Inventory switching between Price Check Tool (completed-trade Floor/Typical/Good/High), Recent Trades (auto-load), and Active Listings.",
+      "Added automatic detection of socketed runes inside non-Runeword items (e.g. 'Um', 'Ist', 'Ber', 'Ral') with orange Socketed badges, native Traderie prop_Sockets / prop_402 / prop_414 (MDR) support, and automatic base-stat separation for both Roll Quality % and Traderie URLs.",
+      "Upgraded tooltip cropping with dual framed + borderless floating detection and safety margins so equipped items hovering over Inventory grids (e.g. Skin of the Vipermagi) are captured in full without slicing."
+    ]
+  },
+  {
     "version": "0.2.4",
     "date": "2026-12-29",
     "title": "Reliable Windows Supervisor for One-Click App Restarts",

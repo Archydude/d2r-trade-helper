@@ -1,2732 +1,6291 @@
 {
-  "aldurs-advance": [
-    "defense",
-    "fire_res"
-  ],
-  "aldurs-deception": [
-    "defense",
-    "light_res"
-  ],
-  "aldurs-gauntlet": [
-    "sockets"
-  ],
-  "aldurs-rhythm": [
-    "sockets"
-  ],
-  "aldurs-stony-gaze": [
-    "cold_res",
-    "defense"
-  ],
-  "alma-negra": [
-    "defense",
-    "ed_def",
-    "ed_dmg",
-    "skill_paladin"
-  ],
-  "amulet-of-the-viper": [],
-  "ancients-pledge": [],
-  "andariels-visage": [
-    "defense",
-    "ed_def",
-    "life_leech",
-    "str"
-  ],
-  "angelic-halo": [],
-  "angelic-mantle": [],
-  "angelic-sickle": [],
-  "angelic-wings": [],
-  "annihilus": [
-    "all_attr",
-    "all_res"
-  ],
-  "arachnid-mesh": [
-    "defense",
-    "ed_def"
-  ],
-  "arcannas-deathwand": [],
-  "arcannas-flesh": [
-    "defense"
-  ],
-  "arcannas-head": [
-    "defense"
-  ],
-  "arcannas-sign": [],
-  "arctic-binding": [],
-  "arctic-furs": [
-    "defense",
-    "ed_def"
-  ],
-  "arctic-horn": [],
-  "arctic-mitts": [
-    "defense"
-  ],
-  "ariocs-needle": [
-    "ed_dmg"
-  ],
-  "arkaines-valor": [
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "arm-of-king-leoric": [],
-  "arreats-face": [
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "ars-aldiablolos": [
-    "defense",
-    "ed_def",
-    "fire_res",
-    "light_radius",
-    "plus_elem"
-  ],
-  "ars-aldiabolos": [
-    "defense",
-    "ed_def",
-    "fire_res",
-    "light_radius",
-    "plus_elem"
-  ],
-  "ars-dulmephistos": [
-    "defense",
-    "ed_def",
-    "ed_dmg",
-    "fcr",
-    "mf"
-  ],
-  "ars-torbaalos": [
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "astreons-iron-ward": [
-    "dr",
-    "ed_dmg"
-  ],
-  "athenas-wrath": [
-    "ed_dmg",
-    "skill_druid"
-  ],
-  "atmas-scarab": [],
-  "atmas-wail": [
-    "defense",
-    "ed_def"
-  ],
-  "authority": [
-    "ed_dmg"
-  ],
-  "axe-of-fechmar": [
-    "ed_dmg"
-  ],
-  "azurewrath": [
-    "all_attr",
-    "ed_dmg"
-  ],
-  "baezils-vortex": [
-    "ed_dmg"
-  ],
-  "bane-ash": [],
-  "banes-authority": [],
-  "banes-oathmaker": [],
-  "banes-wraithskin": [
-    "defense"
-  ],
-  "baranars-star": [],
-  "bartucs-cut-throat": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "beast": [
-    "ed_dmg",
-    "str"
-  ],
-  "berserkers-hatchet": [],
-  "berserkers-hauberk": [
-    "defense"
-  ],
-  "berserkers-headgear": [
-    "defense"
-  ],
-  "biggins-bonnet": [
-    "defense"
-  ],
-  "bing-sz-wang": [
-    "ed_dmg"
-  ],
-  "black": [],
-  "black-cleft": [],
-  "black-hades": [
-    "defense",
-    "ed_def"
-  ],
-  "blackbogs-sharp": [],
-  "blackhand-key": [],
-  "blackhorns-face": [
-    "defense",
-    "ed_def"
-  ],
-  "blackleach-blade": [
-    "ed_dmg"
-  ],
-  "blackoak-shield": [
-    "defense",
-    "ed_def"
-  ],
-  "blacktongue": [
-    "ed_dmg"
-  ],
-  "blade-of-ali-baba": [
-    "dex",
-    "ed_dmg"
-  ],
-  "bladebone": [
-    "ed_dmg"
-  ],
-  "bladebuckle": [
-    "defense",
-    "ed_def"
-  ],
-  "blastbark": [
-    "ed_dmg"
-  ],
-  "blinkbats-form": [
-    "defense"
-  ],
-  "blood-crescent": [
-    "ed_dmg"
-  ],
-  "blood-ravens-charge": [
-    "ed_dmg",
-    "skill_bow_xbow"
-  ],
-  "bloodfist": [
-    "defense",
-    "ed_def"
-  ],
-  "bloodletter": [],
-  "bloodmoon": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "bloodpact-shard": [
-    "mf"
-  ],
-  "bloodravens-charge": [
-    "ed_dmg",
-    "skill_bow_xbow"
-  ],
-  "bloodrise": [],
-  "bloodthief": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "bloodtree-stump": [
-    "ed_dmg"
-  ],
-  "bone": [
-    "mana"
-  ],
-  "bone-break": [
-    "dr"
-  ],
-  "boneflame": [
-    "all_res",
-    "defense",
-    "ed_def",
-    "skill_necro"
-  ],
-  "boneflesh": [
-    "defense",
-    "ed_def"
-  ],
-  "bonehew": [
-    "ed_dmg"
-  ],
-  "boneshade": [],
-  "boneslayer-blade": [
-    "ed_dmg"
-  ],
-  "bonesnap": [
-    "ed_dmg"
-  ],
-  "bonesob": [
-    "ed_dmg"
-  ],
-  "brainhew": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "bramble": [
-    "plus_elem"
-  ],
-  "brand": [
-    "ed_dmg"
-  ],
-  "breath-of-the-dying": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "bul-kathos-sacred-charge": [],
-  "bul-kathos-tribal-guardian": [],
-  "bul-kathos-wedding-band": [
-    "life_leech"
-  ],
-  "bulwark": [
-    "defense",
-    "dr",
-    "ed_def",
-    "life_leech"
-  ],
-  "buriza-do-kyanon": [
-    "defense",
-    "ed_dmg",
-    "plus_def"
-  ],
-  "butchers-pupil": [
-    "ed_dmg"
-  ],
-  "bverrit-keep": [
-    "defense",
-    "ed_def"
-  ],
-  "call-to-arms": [
-    "ed_dmg"
-  ],
-  "carin-shard": [],
-  "carrion-wind": [
-    "def_vs_missile",
-    "life_leech"
-  ],
-  "cathans-mesh": [
-    "defense"
-  ],
-  "cathans-rule": [],
-  "cathans-seal": [],
-  "cathans-sigil": [],
-  "cathans-visage": [
-    "defense"
-  ],
-  "cerebus": [
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "cerebus-bite": [
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "chains-of-honor": [],
-  "chance-guards": [
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "chaos": [
-    "ed_dmg"
-  ],
-  "chromatic-ire": [
-    "all_res"
-  ],
-  "civerbs-cudgel": [
-    "max_dmg"
-  ],
-  "civerbs-icon": [],
-  "civerbs-ward": [
-    "defense"
-  ],
-  "cleglaws-claw": [
-    "defense"
-  ],
-  "cleglaws-pincers": [
-    "defense"
-  ],
-  "cleglaws-tooth": [],
-  "cliffkiller": [
-    "ed_dmg",
-    "max_dmg",
-    "min_dmg"
-  ],
-  "cloudcrack": [
-    "ed_dmg"
-  ],
-  "coif-of-glory": [
-    "defense"
-  ],
-  "cold-rupture": [
-    "cold_res"
-  ],
-  "coldkill": [
-    "ed_dmg"
-  ],
-  "coldsteel-eye": [
-    "ed_dmg"
-  ],
-  "corpsemourn": [
-    "defense",
-    "ed_def"
-  ],
-  "coven": [
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "cow-kings-hide": [],
-  "cow-kings-hoofs": [
-    "defense",
-    "plus_def"
-  ],
-  "cow-kings-hooves": [
-    "defense",
-    "plus_def"
-  ],
-  "cow-kings-horns": [
-    "defense"
-  ],
-  "crack-of-the-heavens": [
-    "light_res"
-  ],
-  "crafted-black-cleft": [],
-  "crafted-bone-break": [],
-  "crafted-cold-rupture": [],
-  "crafted-crack-of-the-heavens": [],
-  "crafted-flame-rift": [],
-  "crafted-rotting-fissure": [],
-  "crainte-vomir": [
-    "ed_dmg"
-  ],
-  "cranebeak": [
-    "ed_dmg",
-    "mf"
-  ],
-  "credendum": [
-    "defense"
-  ],
-  "crescent-moon": [
-    "ed_dmg",
-    "life_leech",
-    "mana_leech"
-  ],
-  "crow-caw": [
-    "defense",
-    "ed_def"
-  ],
-  "crown-of-ages": [
-    "all_res",
-    "defense",
-    "dr",
-    "plus_def",
-    "sockets"
-  ],
-  "crown-of-thieves": [
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "crushflange": [
-    "ed_dmg"
-  ],
-  "culwens-point": [
-    "ed_dmg"
-  ],
-  "cure": [
-    "defense",
-    "ed_def",
-    "poison_res"
-  ],
-  "cutthroat1": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "dangoons-teaching": [],
-  "dark-adherent": [
-    "defense",
-    "plus_def"
-  ],
-  "dark-clan-crusher": [],
-  "darkfear": [
-    "defense"
-  ],
-  "darkforce-spawn": [
-    "defense",
-    "ed_def"
-  ],
-  "darkforge-spawn": [
-    "defense",
-    "ed_def"
-  ],
-  "darkglow": [
-    "defense",
-    "ed_def"
-  ],
-  "darksight-helm": [
-    "defense",
-    "fire_res"
-  ],
-  "death": [
-    "ed_dmg"
-  ],
-  "death-cleaver": [
-    "ed_dmg"
-  ],
-  "deathbit": [
-    "ar",
-    "ed_dmg",
-    "life_leech",
-    "mana_leech"
-  ],
-  "deathcleaver": [
-    "ed_dmg"
-  ],
-  "deaths-fathom": [
-    "fire_res",
-    "light_res",
-    "plus_elem"
-  ],
-  "deaths-guard": [],
-  "deaths-hand": [
-    "defense"
-  ],
-  "deaths-touch": [],
-  "deaths-web": [
-    "minus_poison_res",
-    "minus_res"
-  ],
-  "deathspade": [
-    "ed_dmg"
-  ],
-  "deathss-web": [
-    "minus_poison_res",
-    "minus_res"
-  ],
-  "defenders-bile": [
-    "mf",
-    "minus_poison_res",
-    "minus_res",
-    "plus_elem"
-  ],
-  "defenders-fire": [
-    "mf",
-    "minus_fire_res",
-    "minus_res",
-    "plus_elem"
-  ],
-  "delirium": [],
-  "demon-limb": [
-    "ed_dmg",
-    "fire_res",
-    "life_leech"
-  ],
-  "demon-machine": [],
-  "demonhorns-edge": [
-    "atld",
-    "defense",
-    "ed_def",
-    "life_leech",
-    "skill_barb_combat"
-  ],
-  "demonlimb": [
-    "ed_dmg",
-    "fire_res",
-    "life_leech"
-  ],
-  "demons-arch": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "destruction": [],
-  "dimoaks-hew": [
-    "ed_dmg"
-  ],
-  "djinn-slayer": [
-    "ed_dmg",
-    "mana_leech",
-    "sockets"
-  ],
-  "djinnslayer": [
-    "ed_dmg",
-    "mana_leech",
-    "sockets"
-  ],
-  "doom": [
-    "ed_dmg",
-    "minus_cold_res",
-    "minus_res"
-  ],
-  "doombringer": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "doomslinger": [
-    "ed_dmg"
-  ],
-  "doomspittle": [
-    "ed_dmg"
-  ],
-  "draculs-grasp": [
-    "defense",
-    "ed_def",
-    "life_leech",
-    "str"
-  ],
-  "dragon": [
-    "all_attr"
-  ],
-  "dragonscale": [
-    "defense",
-    "ed_def",
-    "str"
-  ],
-  "dreadfang": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "dream": [
-    "all_res",
-    "defense",
-    "fhr",
-    "mf",
-    "plus_def"
-  ],
-  "duress": [
-    "defense",
-    "ed_def",
-    "ed_dmg"
-  ],
-  "duriels-shell": [
-    "defense",
-    "ed_def"
-  ],
-  "duskdeep": [
-    "defense",
-    "ed_def",
-    "plus_def"
-  ],
-  "dwarf-star": [],
-  "eaglehorn": [],
-  "earth-shifter": [
-    "ed_dmg"
-  ],
-  "earthshaker": [],
-  "earthshifter": [
-    "ed_dmg"
-  ],
-  "edge": [
-    "all_attr"
-  ],
-  "endlesshail": [
-    "ed_dmg"
-  ],
-  "enigma": [
-    "defense",
-    "plus_def"
-  ],
-  "enlightenment": [],
-  "entropy-locket": [
-    "fcr",
-    "light_res"
-  ],
-  "eschutas-temper": [
-    "energy",
-    "plus_elem",
-    "skill_sorc"
-  ],
-  "eternity": [
-    "ed_dmg"
-  ],
-  "ethereal-edge": [
-    "ar",
-    "ed_dmg"
-  ],
-  "executioners-justice": [
-    "ed_dmg"
-  ],
-  "exile": [
-    "defense",
-    "ed_def"
-  ],
-  "faith": [],
-  "famine": [
-    "ed_dmg"
-  ],
-  "fathom": [
-    "fire_res",
-    "light_res",
-    "plus_elem"
-  ],
-  "fechmars-axe": [
-    "ed_dmg"
-  ],
-  "felloak": [
-    "ed_dmg"
-  ],
-  "firelizards-talons": [
-    "ed_dmg",
-    "fire_res"
-  ],
-  "flame-rift": [
-    "fire_res"
-  ],
-  "flamebellow": [
-    "ed_dmg",
-    "str"
-  ],
-  "fleshrender": [
-    "ed_dmg"
-  ],
-  "fleshripper": [
-    "ed_dmg"
-  ],
-  "flickering-flame": [
-    "mana",
-    "minus_fire_res",
-    "minus_res"
-  ],
-  "fortitude": [
-    "all_res"
-  ],
-  "frostburn": [
-    "defense",
-    "ed_def"
-  ],
-  "frostwind": [
-    "ed_dmg"
-  ],
-  "fury": [],
-  "gargoyles-bite": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "gerkes-sanctuary": [
-    "all_res",
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "gheeds-fortune": [
-    "mf"
-  ],
-  "gheeds-wager": [
-    "all_res",
-    "defense",
-    "ed_def",
-    "fcr",
-    "fhr",
-    "frw"
-  ],
-  "ghostflame": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "ghoulhide": [
-    "defense",
-    "ed_def",
-    "mana_leech"
-  ],
-  "giant-maimer": [],
-  "giant-skull": [
-    "defense",
-    "plus_def",
-    "sockets",
-    "str"
-  ],
-  "giantmaimer": [],
-  "giantskull": [
-    "defense",
-    "plus_def",
-    "sockets",
-    "str"
-  ],
-  "gimmershred": [
-    "ed_dmg"
-  ],
-  "ginthers-rift": [
-    "ed_dmg"
-  ],
-  "gleamscythe": [
-    "ed_dmg"
-  ],
-  "gloom": [
-    "defense",
-    "ed_def"
-  ],
-  "glooms-trap": [
-    "defense",
-    "ed_def"
-  ],
-  "gloomstrap": [
-    "defense",
-    "ed_def"
-  ],
-  "goblin-toe": [
-    "defense",
-    "ed_def"
-  ],
-  "godstrike-arch": [
-    "ed_dmg"
-  ],
-  "goldskin": [
-    "defense",
-    "ed_def"
-  ],
-  "goldstrike-arch": [
-    "ed_dmg"
-  ],
-  "goldwrap": [
-    "defense",
-    "ed_def"
-  ],
-  "gore-rider": [
-    "defense",
-    "ed_def"
-  ],
-  "gore-ripper": [],
-  "gorefoot": [
-    "defense",
-    "ed_def"
-  ],
-  "gorerider": [
-    "defense",
-    "ed_def"
-  ],
-  "goreshovel": [
-    "ed_dmg"
-  ],
-  "gravenspine": [
-    "mana"
-  ],
-  "gravepalm": [
-    "defense",
-    "ed_def"
-  ],
-  "greyform": [
-    "defense"
-  ],
-  "grief": [
-    "ias",
-    "minus_poison_res",
-    "minus_res"
-  ],
-  "griffons-eye": [
-    "defense",
-    "minus_light_res",
-    "minus_res",
-    "plus_def",
-    "plus_elem"
-  ],
-  "grims-burning-dead": [
-    "ar",
-    "ed_dmg"
-  ],
-  "griswolds-edge": [
-    "ed_dmg"
-  ],
-  "griswolds-heart": [
-    "defense"
-  ],
-  "griswolds-honor": [
-    "defense"
-  ],
-  "griswolds-redemption": [
-    "ed_dmg",
-    "sockets"
-  ],
-  "griswolds-valor": [
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "griswoldss-redemption": [
-    "ed_dmg",
-    "sockets"
-  ],
-  "ground": [
-    "defense",
-    "ed_def",
-    "light_res"
-  ],
-  "guardian-angel": [
-    "defense",
-    "ed_def"
-  ],
-  "guardian-naga": [
-    "ed_dmg"
-  ],
-  "guardians-light": [
-    "mf"
-  ],
-  "guardians-thunder": [
-    "mf",
-    "minus_light_res",
-    "minus_res",
-    "plus_elem"
-  ],
-  "guillaumes-face": [],
-  "gull": [],
-  "gut-siphon": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "gutsiphon": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "haemosus-adamant": [
-    "defense"
-  ],
-  "haemosus-adament": [
-    "defense"
-  ],
-  "halaberds-reign": [
-    "defense",
-    "ed_def"
-  ],
-  "hand-of-blessed-light": [
-    "ed_dmg"
-  ],
-  "hand-of-justice": [
-    "ed_dmg"
-  ],
-  "harlequin-crest": [
-    "defense"
-  ],
-  "harmony": [
-    "ed_dmg"
-  ],
-  "hawkmail": [
-    "defense",
-    "ed_def"
-  ],
-  "head-hunters-glory": [
-    "def_vs_missile",
-    "defense",
-    "fire_res",
-    "plus_def",
-    "poison_res",
-    "sockets"
-  ],
-  "headhunters-glory": [
-    "def_vs_missile",
-    "defense",
-    "fire_res",
-    "plus_def",
-    "poison_res",
-    "sockets"
-  ],
-  "headstriker": [],
-  "heart-carver": [
-    "ed_dmg"
-  ],
-  "heart-of-the-oak": [
-    "all_res"
-  ],
-  "hearth": [
-    "cold_res",
-    "defense",
-    "ed_def"
-  ],
-  "heavenly-garb": [],
-  "heavens-light": [
-    "ed_dmg",
-    "skill_paladin",
-    "sockets"
-  ],
-  "heavens-taebaek": [
-    "defense"
-  ],
-  "hell-forge-hammer": [],
-  "hellcast": [
-    "ed_dmg"
-  ],
-  "hellclap": [
-    "ar",
-    "ed_dmg"
-  ],
-  "hellfire-torch": [
-    "all_attr",
-    "all_res",
-    "skill_amazon",
-    "skill_assassin",
-    "skill_barb",
-    "skill_druid",
-    "skill_necro",
-    "skill_paladin",
-    "skill_sorc",
-    "skill_warlock"
-  ],
-  "hellmouth": [
-    "defense",
-    "ed_def"
-  ],
-  "hellplague": [
-    "ed_dmg"
-  ],
-  "hellrack": [
-    "ed_dmg"
-  ],
-  "hellslayer": [],
-  "hellwardens-will": [
-    "defense",
-    "ed_def",
-    "minus_fire_res",
-    "minus_res"
-  ],
-  "herald-of-zakarum": [
-    "defense",
-    "ed_def"
-  ],
-  "hexfire": [
-    "ed_dmg"
-  ],
-  "highlords-wrath": [],
-  "holy-thunder": [],
-  "homunculus": [
-    "defense",
-    "ed_def"
-  ],
-  "hone-sundan": [
-    "ed_dmg"
-  ],
-  "honor": [],
-  "horadric-staff": [],
-  "horazons-countenance": [
-    "defense",
-    "str"
-  ],
-  "horazons-dominion": [
-    "cold_res",
-    "defense",
-    "ed_def",
-    "fire_res",
-    "light_res",
-    "mana"
-  ],
-  "horazons-hold": [
-    "ar",
-    "defense",
-    "dex",
-    "life"
-  ],
-  "horazons-legacy": [
-    "defense",
-    "dex",
-    "str"
-  ],
-  "horazons-secrets": [
-    "defense",
-    "life"
-  ],
-  "horizons-tornado": [
-    "ed_dmg"
-  ],
-  "hotspur": [
-    "defense",
-    "ed_def"
-  ],
-  "howltusk": [],
-  "hsarus-iron-fist": [
-    "defense"
-  ],
-  "hsarus-iron-heel": [
-    "defense"
-  ],
-  "hsarus-iron-stay": [],
-  "humongous": [
-    "ed_dmg",
-    "max_dmg",
-    "str"
-  ],
-  "husoldal-evo": [
-    "ar",
-    "ed_dmg"
-  ],
-  "hustle-armor": [],
-  "hustle-weapon": [
-    "ed_dmg"
-  ],
-  "hwanins-blessing": [],
-  "hwanins-justice": [],
-  "hwanins-refuge": [
-    "defense"
-  ],
-  "hwanins-seal": [],
-  "hwanins-splendor": [],
-  "hysteria": [],
-  "ice": [
-    "ed_dmg",
-    "plus_elem"
-  ],
-  "iceblink": [
-    "defense",
-    "ed_def"
-  ],
-  "ichorsting": [],
-  "immortal-kings-detail": [
-    "defense"
-  ],
-  "immortal-kings-forge": [
-    "defense"
-  ],
-  "immortal-kings-pillar": [
-    "defense"
-  ],
-  "immortal-kings-soul-cage": [
-    "defense"
-  ],
-  "immortal-kings-stone-crusher": [
-    "crushing_blow"
-  ],
-  "immortal-kings-will": [
-    "defense",
-    "mf"
-  ],
-  "infernal-cranium": [
-    "defense"
-  ],
-  "infernal-sign": [],
-  "infernal-torch": [],
-  "infernostride": [
-    "defense",
-    "ed_def"
-  ],
-  "infinity": [
-    "ed_dmg",
-    "minus_light_res",
-    "minus_res"
-  ],
-  "insight": [
-    "ed_dmg"
-  ],
-  "irathas-coil": [
-    "defense"
-  ],
-  "irathas-collar": [],
-  "irathas-cord": [],
-  "irathas-cuff": [
-    "defense"
-  ],
-  "irices-shard": [],
-  "iron-pelt": [
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "ironpelt": [
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "ironstone": [
-    "ar",
-    "ed_dmg"
-  ],
-  "ironward": [
-    "dr",
-    "ed_dmg"
-  ],
-  "iros-torch": [],
-  "isenharts-case": [
-    "defense"
-  ],
-  "isenharts-horns": [
-    "defense"
-  ],
-  "isenharts-lightbrand": [],
-  "isenharts-parry": [
-    "defense"
-  ],
-  "islestrike": [
-    "ed_dmg"
-  ],
-  "jade-talon": [
-    "all_res",
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "jadetalon": [
-    "all_res",
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "jalals-mane": [
-    "defense",
-    "ed_def"
-  ],
-  "kelpie-snare": [
-    "ed_dmg"
-  ],
-  "kerkes-sanctuary": [
-    "all_res",
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "khalimflail": [],
-  "khalims-flail": [],
-  "khalims-will": [],
-  "kinemils-awl": [
-    "ar",
-    "ed_dmg"
-  ],
-  "kings-grace": [],
-  "kingslayer": [
-    "ed_dmg"
-  ],
-  "kiras-guardian": [
-    "all_res",
-    "defense",
-    "plus_def"
-  ],
-  "knell-striker": [
-    "ed_dmg"
-  ],
-  "krintizs-skewer": [],
-  "kuko-shakaku": [
-    "ed_dmg"
-  ],
-  "lacerator": [
-    "ed_dmg"
-  ],
-  "lance-guard": [
-    "defense",
-    "ed_def"
-  ],
-  "lance-of-yaggai": [],
-  "langer-briser": [
-    "ed_dmg",
-    "max_dmg",
-    "mf"
-  ],
-  "larzuks-champion": [],
-  "last-wish": [
-    "crushing_blow",
-    "ed_dmg"
-  ],
-  "latent-black-cleft": [],
-  "latent-bone-break": [
-    "dr"
-  ],
-  "latent-cold-rupture": [
-    "cold_res"
-  ],
-  "latent-crack-of-the-heavens": [
-    "light_res"
-  ],
-  "latent-flame-rift": [
-    "fire_res"
-  ],
-  "latent-rotting-fissure": [
-    "poison_res"
-  ],
-  "lava-gout": [
-    "defense",
-    "ed_def"
-  ],
-  "lavagout": [
-    "defense",
-    "ed_def"
-  ],
-  "lawbringer": [
-    "def_vs_missile"
-  ],
-  "laying-of-hands": [
-    "defense"
-  ],
-  "lazarus-spire": [],
-  "leadcrow": [],
-  "leaf": [],
-  "lenymo": [],
-  "lenyms-cord": [],
-  "leviathan": [
-    "defense",
-    "dr",
-    "ed_def",
-    "plus_def",
-    "str"
-  ],
-  "lidless-wall": [
-    "defense",
-    "ed_def"
-  ],
-  "lightsabre": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "lionheart": [],
-  "lore": [],
-  "lycanders-aim": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "lycanders-flank": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "maelstrom": [],
-  "maelstromwrath": [],
-  "magefist": [
-    "defense",
-    "ed_def"
-  ],
-  "magewrath": [
-    "ar",
-    "ed_dmg"
-  ],
-  "magnus-skin": [],
-  "malice": [],
-  "manald-heal": [
-    "mana_leech"
-  ],
-  "mang-songs-lesson": [
-    "minus_cold_res",
-    "minus_fire_res",
-    "minus_light_res",
-    "minus_res"
-  ],
-  "mania": [
-    "ed_dmg"
-  ],
-  "maras-kaleidoscope": [
-    "all_res"
-  ],
-  "marrowwalk": [
-    "defense",
-    "ed_def",
-    "str"
-  ],
-  "mavinas-caster": [],
-  "mavinas-embrace": [
-    "defense"
-  ],
-  "mavinas-icy-clutch": [
-    "defense",
-    "plus_def"
-  ],
-  "mavinas-tenet": [
-    "defense"
-  ],
-  "mavinas-true-sight": [
-    "defense"
-  ],
-  "mcauleys-paragon": [
-    "defense"
-  ],
-  "mcauleys-riprap": [
-    "defense"
-  ],
-  "mcauleys-superstition": [],
-  "mcauleys-taboo": [
-    "defense",
-    "plus_def"
-  ],
-  "measured-wrath": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "medusas-gaze": [
-    "cold_res",
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "melody": [],
-  "memory": [],
-  "mermans-speed": [],
-  "mermans-sprocket": [],
-  "messerschmidts-reaver": [],
-  "metalgrid": [
-    "all_res",
-    "ar",
-    "defense",
-    "plus_def"
-  ],
-  "metamorphosis": [
-    "defense",
-    "ed_def"
-  ],
-  "milabregas-diadem": [
-    "defense"
-  ],
-  "milabregas-orb": [
-    "defense"
-  ],
-  "milabregas-robe": [
-    "defense"
-  ],
-  "milabregas-rod": [],
-  "mindrend": [
-    "ar",
-    "ed_dmg"
-  ],
-  "mist": [
-    "ed_dmg"
-  ],
-  "moonfall": [
-    "ed_dmg"
-  ],
-  "mosaic": [
-    "ed_dmg",
-    "plus_elem"
-  ],
-  "mosers-blessed-circle": [
-    "defense",
-    "ed_def"
-  ],
-  "myth": [],
-  "nadir": [],
-  "nagelring": [
-    "ar",
-    "mf"
-  ],
-  "najs-circlet": [
-    "defense"
-  ],
-  "najs-light-plate": [
-    "defense"
-  ],
-  "najs-puzzler": [],
-  "natalyas-mark": [],
-  "natalyas-shadow": [
-    "defense",
-    "plus_def",
-    "sockets"
-  ],
-  "natalyas-soul": [
-    "cold_res",
-    "defense",
-    "light_res",
-    "plus_def"
-  ],
-  "natalyas-totem": [
-    "all_res",
-    "defense",
-    "dex",
-    "plus_def",
-    "str"
-  ],
-  "natures-peace": [
-    "dr",
-    "poison_res"
-  ],
-  "nethercrow": [],
-  "nightsmoke": [
-    "defense",
-    "ed_def"
-  ],
-  "nightwings-veil": [
-    "defense",
-    "dex",
-    "ed_def",
-    "plus_elem"
-  ],
-  "nokozan-relic": [],
-  "nords-tenderizer": [
-    "ed_dmg"
-  ],
-  "nosferatus-coil": [
-    "defense",
-    "life_leech"
-  ],
-  "oath": [
-    "ed_dmg"
-  ],
-  "obedience": [
-    "all_res",
-    "defense",
-    "plus_def"
-  ],
-  "obsession": [
-    "all_res"
-  ],
-  "odium": [],
-  "ondals-almighty": [
-    "defense"
-  ],
-  "ondals-wisdom": [
-    "defense",
-    "energy",
-    "plus_def"
-  ],
-  "opalvein": [
-    "all_res"
-  ],
-  "ormus-robes": [
-    "defense",
-    "plus_def",
-    "plus_elem"
-  ],
-  "passion": [
-    "ed_dmg"
-  ],
-  "pattern": [
-    "ed_dmg"
-  ],
-  "peace": [],
-  "peasant-crown": [],
-  "peasent-crown": [],
-  "pelta-lunata": [
-    "defense",
-    "ed_def"
-  ],
-  "phoenix": [
-    "def_vs_missile",
-    "ed_dmg"
-  ],
-  "piercerib": [
-    "ed_dmg"
-  ],
-  "pierre-tombale-couant": [
-    "ar",
-    "ed_dmg"
-  ],
-  "plague": [
-    "ed_dmg"
-  ],
-  "plague-bearer": [],
-  "pluckeye": [],
-  "pompeiis-wrath": [
-    "ed_dmg"
-  ],
-  "pompes-wrath": [
-    "ed_dmg"
-  ],
-  "precrafted-black-cleft": [],
-  "precrafted-bone-break": [
-    "dr"
-  ],
-  "precrafted-cold-rupture": [
-    "cold_res"
-  ],
-  "precrafted-crack-of-the-heavens": [
-    "light_res"
-  ],
-  "precrafted-flame-rift": [
-    "fire_res"
-  ],
-  "precrafted-rotting-fissure": [
-    "poison_res"
-  ],
-  "pride": [],
-  "principle": [
-    "life"
-  ],
-  "protectors-frost": [
-    "mf",
-    "minus_cold_res",
-    "minus_res",
-    "plus_elem"
-  ],
-  "protectors-stone": [
-    "ed_dmg",
-    "mf"
-  ],
-  "prudence": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "pullspite": [
-    "ed_dmg"
-  ],
-  "pus-spiter": [
-    "ed_dmg"
-  ],
-  "pus-spitter": [
-    "ed_dmg"
-  ],
-  "que-hegans-wisdom": [
-    "defense",
-    "ed_def"
-  ],
-  "que-hegans-wisdon": [
-    "defense",
-    "ed_def"
-  ],
-  "radaments-sphere": [
-    "defense",
-    "ed_def"
-  ],
-  "radiance": [],
-  "radimants-sphere": [
-    "defense",
-    "ed_def"
-  ],
-  "rain": [
-    "mana"
-  ],
-  "rainbow-facet": [
-    "minus_cold_res",
-    "minus_fire_res",
-    "minus_light_res",
-    "minus_poison_res",
-    "minus_res",
-    "plus_elem"
-  ],
-  "rakescar": [
-    "ed_dmg"
-  ],
-  "rattlecage": [
-    "defense"
-  ],
-  "raven-claw": [
-    "ed_dmg"
-  ],
-  "raven-frost": [
-    "ar",
-    "dex"
-  ],
-  "ravenlore": [
-    "all_res",
-    "defense",
-    "ed_def",
-    "energy",
-    "minus_fire_res",
-    "minus_res"
-  ],
-  "razoredge": [
-    "ed_dmg"
-  ],
-  "razors-edge": [
-    "ed_dmg"
-  ],
-  "razorswitch": [],
-  "razortail": [
-    "defense",
-    "ed_def"
-  ],
-  "razortine": [
-    "ed_dmg"
-  ],
-  "renewed-black-cleft": [],
-  "renewed-bone-break": [],
-  "renewed-cold-rupture": [],
-  "renewed-crack-of-the-heavens": [],
-  "renewed-flame-rift": [],
-  "renewed-rotting-fissure": [],
-  "rhyme": [],
-  "ribcracker": [
-    "ed_dmg"
-  ],
-  "rift": [
-    "all_attr"
-  ],
-  "rimeraven": [
-    "ed_dmg"
-  ],
-  "riphook": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "ripsaw": [
-    "ed_dmg"
-  ],
-  "rite-of-passage": [
-    "defense",
-    "stamina"
-  ],
-  "ritual": [
-    "ed_dmg"
-  ],
-  "rixots-keen": [],
-  "rockfleece": [
-    "defense",
-    "ed_def"
-  ],
-  "rockstopper": [
-    "cold_res",
-    "defense",
-    "ed_def",
-    "fire_res",
-    "light_res"
-  ],
-  "rogues-bow": [
-    "ed_dmg"
-  ],
-  "rotting-fissure": [
-    "poison_res"
-  ],
-  "rune-master": [
-    "ed_dmg",
-    "sockets"
-  ],
-  "runemaster": [
-    "ed_dmg",
-    "sockets"
-  ],
-  "runeword1": [],
-  "runeword10": [
-    "ed_dmg"
-  ],
-  "runeword103": [
-    "def_vs_missile",
-    "ed_dmg"
-  ],
-  "runeword106": [
-    "ed_dmg"
-  ],
-  "runeword109": [],
-  "runeword11": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "runeword110": [
-    "life"
-  ],
-  "runeword112": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "runeword116": [],
-  "runeword117": [
-    "mana"
-  ],
-  "runeword120": [],
-  "runeword121": [
-    "all_attr"
-  ],
-  "runeword122": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "runeword126": [],
-  "runeword128": [],
-  "runeword13": [
-    "ed_dmg"
-  ],
-  "runeword130": [
-    "fcr",
-    "mana"
-  ],
-  "runeword131": [
-    "defense",
-    "ed_def"
-  ],
-  "runeword133": [],
-  "runeword134": [],
-  "runeword137": [
-    "defense",
-    "ed_def"
-  ],
-  "runeword139": [],
-  "runeword14": [],
-  "runeword148": [],
-  "runeword151": [
-    "ed_dmg",
-    "ias",
-    "life_leech"
-  ],
-  "runeword154": [],
-  "runeword157": [
-    "all_attr"
-  ],
-  "runeword16": [
-    "ed_dmg"
-  ],
-  "runeword160": [],
-  "runeword162": [],
-  "runeword163": [
-    "ed_dmg"
-  ],
-  "runeword165": [
-    "mana_leech"
-  ],
-  "runeword168": [],
-  "runeword17": [
-    "ed_dmg"
-  ],
-  "runeword170": [],
-  "runeword171": [],
-  "runeword172": [
-    "ed_dmg"
-  ],
-  "runeword173": [
-    "ed_dmg",
-    "plus_elem"
-  ],
-  "runeword174": [
-    "defense",
-    "ed_def"
-  ],
-  "runeword175": [
-    "defense",
-    "ed_def",
-    "light_res"
-  ],
-  "runeword176": [
-    "defense",
-    "ed_def",
-    "fire_res"
-  ],
-  "runeword177": [
-    "cold_res",
-    "defense",
-    "ed_def"
-  ],
-  "runeword178": [
-    "defense",
-    "ed_def",
-    "poison_res"
-  ],
-  "runeword179": [
-    "defense",
-    "dr",
-    "ed_def",
-    "life_leech"
-  ],
-  "runeword180": [
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "runeword181": [
-    "all_res",
-    "defense",
-    "ed_def",
-    "life",
-    "mana"
-  ],
-  "runeword182": [
-    "ed_dmg"
-  ],
-  "runeword20": [
-    "ed_dmg"
-  ],
-  "runeword22": [],
-  "runeword25": [],
-  "runeword26": [
-    "ed_dmg",
-    "minus_cold_res",
-    "minus_res"
-  ],
-  "runeword27": [
-    "all_attr"
-  ],
-  "runeword29": [
-    "all_res",
-    "defense",
-    "fhr",
-    "mf",
-    "plus_def"
-  ],
-  "runeword3": [
-    "ed_dmg"
-  ],
-  "runeword30": [
-    "defense",
-    "ed_def",
-    "ed_dmg"
-  ],
-  "runeword31": [
-    "all_attr"
-  ],
-  "runeword33": [
-    "defense",
-    "plus_def"
-  ],
-  "runeword34": [],
-  "runeword36": [
-    "ed_dmg"
-  ],
-  "runeword37": [
-    "defense",
-    "ed_def"
-  ],
-  "runeword38": [],
-  "runeword39": [
-    "ed_dmg"
-  ],
-  "runeword4": [
-    "ed_dmg",
-    "str"
-  ],
-  "runeword40": [
-    "mana",
-    "minus_fire_res",
-    "minus_res"
-  ],
-  "runeword41": [
-    "all_res"
-  ],
-  "runeword44": [],
-  "runeword45": [
-    "defense",
-    "ed_def"
-  ],
-  "runeword47": [
-    "ias",
-    "minus_poison_res",
-    "minus_res"
-  ],
-  "runeword48": [
-    "ed_dmg"
-  ],
-  "runeword49": [
-    "ed_dmg"
-  ],
-  "runeword51": [
-    "all_res"
-  ],
-  "runeword54": [],
-  "runeword55": [],
-  "runeword59": [
-    "ed_dmg",
-    "plus_elem"
-  ],
-  "runeword6": [],
-  "runeword60": [
-    "ed_dmg",
-    "minus_light_res",
-    "minus_res"
-  ],
-  "runeword62": [
-    "ed_dmg"
-  ],
-  "runeword65": [],
-  "runeword66": [
-    "ed_dmg"
-  ],
-  "runeword69": [
-    "crushing_blow",
-    "ed_dmg"
-  ],
-  "runeword71": [
-    "def_vs_missile"
-  ],
-  "runeword72": [],
-  "runeword74": [],
-  "runeword75": [],
-  "runeword8": [
-    "mana"
-  ],
-  "runeword81": [],
-  "runeword82": [],
-  "runeword83": [],
-  "runeword84": [
-    "ed_dmg"
-  ],
-  "runeword87": [],
-  "runeword88": [],
-  "runeword9": [
-    "plus_elem"
-  ],
-  "runeword91": [
-    "ed_dmg"
-  ],
-  "runeword92": [
-    "all_res",
-    "defense",
-    "plus_def"
-  ],
-  "runeword94": [
-    "all_res"
-  ],
-  "runeword95": [
-    "ed_dmg"
-  ],
-  "runeword97": [
-    "ed_dmg"
-  ],
-  "runeword98": [],
-  "runeword99": [],
-  "rusthandle": [
-    "ed_dmg"
-  ],
-  "sanctuary": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "sanders-paragon": [
-    "defense"
-  ],
-  "sanders-riprap": [
-    "defense"
-  ],
-  "sanders-superstition": [],
-  "sanders-taboo": [
-    "defense",
-    "plus_def"
-  ],
-  "sandstorm-trek": [
-    "defense",
-    "ed_def",
-    "poison_res",
-    "str"
-  ],
-  "saracens-chance": [
-    "all_res"
-  ],
-  "sazabis-cobalt-redeemer": [],
-  "sazabis-ghost-liberator": [
-    "defense",
-    "life"
-  ],
-  "sazabis-mental-sheath": [
-    "defense",
-    "fire_res",
-    "light_res"
-  ],
-  "schaefers-hammer": [
-    "ed_dmg"
-  ],
-  "seraphs-hymn": [],
-  "serpent-lord": [
-    "ed_dmg"
-  ],
-  "shadow-dancer": [
-    "defense",
-    "dex",
-    "ed_def"
-  ],
-  "shadow-killer": [
-    "ed_dmg"
-  ],
-  "shadowdancer": [
-    "defense",
-    "dex",
-    "ed_def"
-  ],
-  "shadowfang": [],
-  "shadowkiller": [
-    "ed_dmg"
-  ],
-  "shaftstop": [
-    "defense",
-    "ed_def"
-  ],
-  "siggards-stealth": [],
-  "sigons-gage": [
-    "defense"
-  ],
-  "sigons-guard": [
-    "defense"
-  ],
-  "sigons-sabot": [
-    "defense"
-  ],
-  "sigons-shelter": [],
-  "sigons-visor": [
-    "defense"
-  ],
-  "sigons-wrap": [
-    "defense"
-  ],
-  "sigurds-staunch": [],
-  "silence": [],
-  "silks-of-the-victor": [
-    "defense",
-    "ed_def",
-    "ed_dmg"
-  ],
-  "silkweave": [
-    "defense",
-    "ed_def"
-  ],
-  "skewer-of-krintiz": [],
-  "skin-of-the-flayed-one": [
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "skin-of-the-flayerd-one": [
-    "defense",
-    "ed_def",
-    "life_leech"
-  ],
-  "skin-of-the-vipermagi": [
-    "all_res"
-  ],
-  "skull-collector": [],
-  "skull-splitter": [
-    "ar",
-    "ed_dmg"
-  ],
-  "skullcollector": [],
-  "skullders-ire": [
-    "defense",
-    "ed_def"
-  ],
-  "skystrike": [
-    "ed_dmg"
-  ],
-  "sling": [
-    "energy",
-    "mf"
-  ],
-  "smoke": [],
-  "snakecord": [
-    "defense",
-    "ed_def"
-  ],
-  "snowclash": [
-    "defense",
-    "ed_def"
-  ],
-  "soul-drainer": [
-    "defense",
-    "ed_def",
-    "life_leech",
-    "mana_leech"
-  ],
-  "soul-harvest": [
-    "ed_dmg"
-  ],
-  "souldrain": [
-    "defense",
-    "ed_def",
-    "life_leech",
-    "mana_leech"
-  ],
-  "soulfeast-tine": [
-    "ar",
-    "ed_dmg"
-  ],
-  "soulflay": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "sparking-mail": [
-    "atld",
-    "defense",
-    "ed_def"
-  ],
-  "spectral-shard": [],
-  "spellsteel": [],
-  "spike-thorn": [
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "spineripper": [
-    "ed_dmg"
-  ],
-  "spire-of-honor": [
-    "ed_dmg"
-  ],
-  "spire-of-lazarus": [],
-  "spirit": [
-    "fcr",
-    "mana"
-  ],
-  "spirit-forge": [
-    "defense",
-    "ed_def"
-  ],
-  "spirit-keeper": [
-    "defense",
-    "ed_def",
-    "fire_res",
-    "skill_druid"
-  ],
-  "spirit-ward": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "spiritforge": [
-    "defense",
-    "ed_def"
-  ],
-  "spiritkeeper": [
-    "defense",
-    "ed_def",
-    "fire_res",
-    "skill_druid"
-  ],
-  "spiritual-custodian": [
-    "defense",
-    "plus_def"
-  ],
-  "splendor": [
-    "defense",
-    "ed_def"
-  ],
-  "staff-of-kings": [],
-  "stealskull": [
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "stealth": [],
-  "steel": [],
-  "steel-carapace": [
-    "cold_res",
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "steel-carapice": [
-    "cold_res",
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "steel-pillar": [
-    "defense",
-    "ed_def",
-    "ed_dmg"
-  ],
-  "steel-shade": [
-    "defense",
-    "ed_def",
-    "mana_leech"
-  ],
-  "steelclash": [
-    "defense",
-    "ed_def"
-  ],
-  "steeldriver": [
-    "ed_dmg"
-  ],
-  "steelgoad": [
-    "ed_dmg"
-  ],
-  "steelpillar": [
-    "defense",
-    "ed_def",
-    "ed_dmg"
-  ],
-  "steelrend": [
-    "defense",
-    "ed_dmg",
-    "plus_def",
-    "str"
-  ],
-  "steelshade": [
-    "defense",
-    "ed_def",
-    "mana_leech"
-  ],
-  "stone": [
-    "defense",
-    "ed_def"
-  ],
-  "stone-crusher": [
-    "ed_dmg",
-    "str"
-  ],
-  "stoneraven": [
-    "all_res",
-    "defense",
-    "ed_dmg",
-    "plus_def",
-    "skill_jav_spear"
-  ],
-  "stormchaser": [
-    "defense",
-    "ed_def"
-  ],
-  "stormeye": [
-    "ed_dmg"
-  ],
-  "stormguild": [
-    "defense",
-    "ed_def"
-  ],
-  "stormlash": [
-    "ed_dmg"
-  ],
-  "stormrider": [],
-  "stormshield": [
-    "defense"
-  ],
-  "stormspike": [],
-  "stormspire": [
-    "ed_dmg"
-  ],
-  "stormstrike": [
-    "ed_dmg"
-  ],
-  "stoutnail": [
-    "atld"
-  ],
-  "strength": [],
-  "string-of-ears": [
-    "defense",
-    "dr",
-    "ed_def",
-    "life_leech"
-  ],
-  "suicide-branch": [],
-  "superkhalimflail": [],
-  "sureshrill-frost": [
-    "ed_dmg"
-  ],
-  "swordback-hold": [
-    "defense",
-    "ed_def"
-  ],
-  "swordguard": [
-    "all_res",
-    "atld",
-    "ed_dmg"
-  ],
-  "taebaeks-glory": [
-    "defense"
-  ],
-  "tal-rashas-adjudication": [],
-  "tal-rashas-fine-spun-cloth": [
-    "defense",
-    "mf"
-  ],
-  "tal-rashas-fire-spun-cloth": [
-    "defense",
-    "mf"
-  ],
-  "tal-rashas-guardianship": [
-    "defense"
-  ],
-  "tal-rashas-horadric-crest": [
-    "defense"
-  ],
-  "tal-rashas-howling-wind": [
-    "defense"
-  ],
-  "tal-rashas-lidless-eye": [],
-  "tancreds-crowbill": [],
-  "tancreds-hobnails": [
-    "defense"
-  ],
-  "tancreds-skull": [
-    "defense"
-  ],
-  "tancreds-spine": [
-    "defense"
-  ],
-  "tancreds-weird": [],
-  "tarnhelm": [
-    "defense",
-    "mf"
-  ],
-  "tearhaunch": [
-    "defense",
-    "ed_def"
-  ],
-  "telling-of-beads": [
-    "atld",
-    "poison_res"
-  ],
-  "temper": [
-    "defense",
-    "ed_def",
-    "fire_res"
-  ],
-  "templars-might": [
-    "def_vs_missile",
-    "defense",
-    "ed_def",
-    "stamina",
-    "str"
-  ],
-  "the-atlantean": [
-    "ar",
-    "ed_dmg"
-  ],
-  "the-atlantian": [
-    "ar",
-    "ed_dmg"
-  ],
-  "the-battlebranch": [
-    "ar",
-    "ed_dmg"
-  ],
-  "the-cats-eye": [],
-  "the-centurion": [
-    "defense"
-  ],
-  "the-chieftain": [
-    "all_res"
-  ],
-  "the-chieftan": [
-    "all_res"
-  ],
-  "the-cranium-basher": [
-    "ed_dmg"
-  ],
-  "the-diggler": [],
-  "the-dragon-chang": [],
-  "the-eye-of-etlich": [
-    "def_vs_missile",
-    "life_leech",
-    "light_radius"
-  ],
-  "the-face-of-horror": [
-    "defense"
-  ],
-  "the-fetid-sprinkler": [
-    "ar",
-    "ed_dmg"
-  ],
-  "the-gavel-of-pain": [
-    "ed_dmg"
-  ],
-  "the-generals-tan-do-li-ga": [
-    "ed_dmg"
-  ],
-  "the-gladiators-bane": [
-    "defense",
-    "dr",
-    "ed_def"
-  ],
-  "the-gnasher": [
-    "ed_dmg"
-  ],
-  "the-grandfather": [
-    "ed_dmg"
-  ],
-  "the-grim-reaper": [
-    "ed_dmg",
-    "mana_leech"
-  ],
-  "the-hand-of-broc": [
-    "defense",
-    "ed_def"
-  ],
-  "the-humongous": [
-    "ed_dmg",
-    "max_dmg",
-    "str"
-  ],
-  "the-impaler": [
-    "ed_dmg"
-  ],
-  "the-iron-jang-bong": [],
-  "the-jade-tan-do": [
-    "ar"
-  ],
-  "the-mahim-oak-curio": [],
-  "the-meat-scraper": [
-    "ed_dmg"
-  ],
-  "the-minataur": [
-    "ed_dmg",
-    "str"
-  ],
-  "the-minotaur": [
-    "ed_dmg",
-    "str"
-  ],
-  "the-oculus": [],
-  "the-patriarch": [
-    "ed_dmg"
-  ],
-  "the-reapers-toll": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "the-redeemer": [
-    "ed_dmg"
-  ],
-  "the-reedeemer": [
-    "ed_dmg"
-  ],
-  "the-rising-sun": [],
-  "the-salamander": [],
-  "the-scalper": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "the-spirit-shroud": [],
-  "the-stone-of-jordan": [],
-  "the-tannr-gorerod": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "the-vile-husk": [
-    "ed_dmg"
-  ],
-  "the-ward": [
-    "all_res"
-  ],
-  "thudergods-vigor": [
-    "defense",
-    "ed_def"
-  ],
-  "thundergods-vigor": [
-    "defense",
-    "ed_def"
-  ],
-  "thunderstroke": [
-    "ed_dmg",
-    "skill_jav_spear"
-  ],
-  "tiamats-rebuke": [
-    "all_res",
-    "defense",
-    "ed_def"
-  ],
-  "titans-revenge": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "todesfaelle-flamme": [
-    "ed_dmg"
-  ],
-  "tomb-reaver": [
-    "all_res",
-    "ed_dmg",
-    "mf",
-    "sockets"
-  ],
-  "toothrow": [
-    "atld",
-    "defense",
-    "ed_def",
-    "plus_def"
-  ],
-  "torch-of-iro": [],
-  "trang-ouls-claws": [
-    "defense"
-  ],
-  "trang-ouls-girth": [
-    "defense",
-    "mana",
-    "plus_def"
-  ],
-  "trang-ouls-guise": [
-    "defense",
-    "plus_def"
-  ],
-  "trang-ouls-scales": [],
-  "trang-ouls-wing": [
-    "defense",
-    "fire_res"
-  ],
-  "treachery": [],
-  "treads-of-cthon": [
-    "defense",
-    "ed_def"
-  ],
-  "twitchthroe": [
-    "defense"
-  ],
-  "tyraels-might": [
-    "all_res",
-    "defense",
-    "ed_def",
-    "str"
-  ],
-  "umbral-disk": [
-    "defense",
-    "ed_def"
-  ],
-  "umes-lament": [],
-  "unbending-will": [
-    "ed_dmg",
-    "ias",
-    "life_leech"
-  ],
-  "undead-crown": [
-    "defense",
-    "ed_def"
-  ],
-  "unique-warlock-helm": [
-    "defense",
-    "ed_def",
-    "minus_fire_res",
-    "minus_res"
-  ],
-  "valkiry-wing": [
-    "defense",
-    "ed_def",
-    "skill_amazon"
-  ],
-  "valkyrie-wing": [
-    "defense",
-    "ed_def",
-    "skill_amazon"
-  ],
-  "vampire-gaze": [
-    "dr",
-    "life_leech",
-    "mana_leech"
-  ],
-  "vampiregaze": [
-    "dr",
-    "life_leech",
-    "mana_leech"
-  ],
-  "veil-of-steel": [
-    "dr"
-  ],
-  "venom": [],
-  "venom-grip": [
-    "defense",
-    "ed_def",
-    "plus_def"
-  ],
-  "venom-ward": [
-    "defense",
-    "ed_def"
-  ],
-  "venomsward": [
-    "defense",
-    "ed_def"
-  ],
-  "verdugos-hearty-cord": [
-    "defense",
-    "dr",
-    "ed_def",
-    "stamina"
-  ],
-  "verdungos-hearty-cord": [
-    "defense",
-    "dr",
-    "ed_def",
-    "stamina"
-  ],
-  "victors-silk": [
-    "defense",
-    "ed_def",
-    "ed_dmg"
-  ],
-  "vidalas-ambush": [
-    "defense"
-  ],
-  "vidalas-barb": [],
-  "vidalas-fetlock": [
-    "defense"
-  ],
-  "vidalas-snare": [],
-  "vigilance": [
-    "all_res",
-    "defense",
-    "ed_def",
-    "life",
-    "mana"
-  ],
-  "viperfork": [
-    "ar",
-    "ed_dmg",
-    "poison_res"
-  ],
-  "visceratuant": [
-    "defense",
-    "ed_def"
-  ],
-  "voice-of-reason": [],
-  "void": [
-    "all_attr"
-  ],
-  "wall-of-the-eyeless": [
-    "defense",
-    "ed_def"
-  ],
-  "war-bonnet": [
-    "defense"
-  ],
-  "war-traveler": [
-    "atld",
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "warlords-authority": [
-    "defense"
-  ],
-  "warlords-conquest": [
-    "defense"
-  ],
-  "warlords-crushers": [
-    "defense"
-  ],
-  "warlords-lust": [
-    "defense"
-  ],
-  "warlords-mantle": [],
-  "warlords-trust": [],
-  "warpspear": [],
-  "warrivs-warder": [],
-  "warshrike": [
-    "ed_dmg"
-  ],
-  "wartraveler": [
-    "atld",
-    "defense",
-    "ed_def",
-    "mf"
-  ],
-  "waterwalk": [
-    "defense",
-    "ed_def",
-    "life"
-  ],
-  "wealth": [],
-  "whichwild-string": [
-    "ed_dmg"
-  ],
-  "white": [],
-  "whitstans-guard": [],
-  "widowmaker": [
-    "ed_dmg"
-  ],
-  "wihtstans-guard": [],
-  "wilhelms-pride": [],
-  "wind": [
-    "ed_dmg"
-  ],
-  "windforce": [
-    "mana_leech"
-  ],
-  "windhammer": [
-    "ed_dmg"
-  ],
-  "wisdom": [
-    "mana_leech"
-  ],
-  "wisp": [
-    "mf"
-  ],
-  "wisp-projector": [
-    "mf"
-  ],
-  "witchwild-string": [
-    "ed_dmg"
-  ],
-  "witherstring": [
-    "ed_dmg"
-  ],
-  "wizardspike": [],
-  "wizendraw": [
-    "ar",
-    "ed_dmg",
-    "minus_cold_res",
-    "minus_res"
-  ],
-  "woestave": [
-    "ed_dmg"
-  ],
-  "wolfhowl": [
-    "defense",
-    "dex",
-    "ed_def",
-    "str"
-  ],
-  "wormskull": [
-    "defense"
-  ],
-  "wraith-flight": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "wraithflight": [
-    "ed_dmg",
-    "life_leech"
-  ],
-  "wraithstep": [
-    "defense",
-    "dex",
-    "energy",
-    "plus_def"
-  ],
-  "wrath": [],
-  "zakarums-hand": [
-    "ed_dmg"
-  ],
-  "zakarums-salvation": [],
-  "zephyr": []
+  "aldurs-advance": {
+    "defense": [
+      39,
+      47
+    ],
+    "fire_res": [
+      40,
+      50
+    ]
+  },
+  "aldurs-deception": {
+    "defense": [
+      746,
+      857
+    ],
+    "light_res": [
+      40,
+      50
+    ]
+  },
+  "aldurs-gauntlet": {
+    "sockets": [
+      2,
+      5
+    ]
+  },
+  "aldurs-rhythm": {
+    "sockets": [
+      2,
+      5
+    ]
+  },
+  "aldurs-stony-gaze": {
+    "cold_res": [
+      40,
+      50
+    ],
+    "defense": [
+      157,
+      171
+    ]
+  },
+  "alma-negra": {
+    "defense": [
+      462,
+      511
+    ],
+    "ed_def": [
+      180,
+      210
+    ],
+    "ed_dmg": [
+      40,
+      75
+    ],
+    "mdr": [
+      5,
+      9
+    ],
+    "skill_paladin": [
+      1,
+      2
+    ]
+  },
+  "amulet-of-the-viper": {},
+  "ancients-pledge": {},
+  "andariels-visage": {
+    "defense": [
+      310,
+      387
+    ],
+    "ed_def": [
+      100,
+      150
+    ],
+    "life_leech": [
+      8,
+      10
+    ],
+    "str": [
+      25,
+      30
+    ]
+  },
+  "angelic-halo": {},
+  "angelic-mantle": {},
+  "angelic-sickle": {},
+  "angelic-wings": {},
+  "annihilus": {
+    "all_attr": [
+      10,
+      20
+    ],
+    "all_res": [
+      10,
+      20
+    ]
+  },
+  "arachnid-mesh": {
+    "defense": [
+      119,
+      138
+    ],
+    "ed_def": [
+      90,
+      120
+    ]
+  },
+  "arcannas-deathwand": {},
+  "arcannas-flesh": {
+    "defense": [
+      90,
+      107
+    ]
+  },
+  "arcannas-head": {
+    "defense": [
+      8,
+      11
+    ]
+  },
+  "arcannas-sign": {},
+  "arctic-binding": {},
+  "arctic-furs": {
+    "defense": [
+      45,
+      51
+    ],
+    "ed_def": [
+      275,
+      325
+    ]
+  },
+  "arctic-horn": {},
+  "arctic-mitts": {
+    "defense": [
+      9,
+      11
+    ]
+  },
+  "ariocs-needle": {
+    "ed_dmg": [
+      180,
+      230
+    ]
+  },
+  "arkaines-valor": {
+    "defense": [
+      1295,
+      1450
+    ],
+    "dr": [
+      10,
+      15
+    ],
+    "ed_def": [
+      150,
+      180
+    ]
+  },
+  "arm-of-king-leoric": {},
+  "arreats-face": {
+    "defense": [
+      302,
+      363
+    ],
+    "ed_def": [
+      150,
+      200
+    ],
+    "life_leech": [
+      3,
+      6
+    ]
+  },
+  "ars-aldiablolos": {
+    "defense": [
+      402,
+      447
+    ],
+    "ed_def": [
+      170,
+      200
+    ],
+    "fire_res": [
+      20,
+      30
+    ],
+    "light_radius": [
+      5,
+      10
+    ],
+    "plus_elem": [
+      15,
+      25
+    ]
+  },
+  "ars-aldiabolos": {
+    "defense": [
+      402,
+      447
+    ],
+    "ed_def": [
+      170,
+      200
+    ],
+    "fire_res": [
+      20,
+      30
+    ],
+    "light_radius": [
+      5,
+      10
+    ],
+    "plus_elem": [
+      15,
+      25
+    ]
+  },
+  "ars-dulmephistos": {
+    "defense": [
+      340,
+      383
+    ],
+    "ed_def": [
+      140,
+      170
+    ],
+    "ed_dmg": [
+      70,
+      115
+    ],
+    "fcr": [
+      20,
+      30
+    ],
+    "mf": [
+      10,
+      25
+    ]
+  },
+  "ars-torbaalos": {
+    "defense": [
+      323,
+      367
+    ],
+    "dr": [
+      5,
+      10
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "astreons-iron-ward": {
+    "dr": [
+      4,
+      7
+    ],
+    "ed_dmg": [
+      240,
+      290
+    ]
+  },
+  "athenas-wrath": {
+    "ed_dmg": [
+      150,
+      180
+    ],
+    "skill_druid": [
+      1,
+      3
+    ]
+  },
+  "atmas-scarab": {},
+  "atmas-wail": {
+    "defense": [
+      668,
+      790
+    ],
+    "ed_def": [
+      120,
+      160
+    ]
+  },
+  "authority": {
+    "ed_dmg": [
+      40,
+      60
+    ]
+  },
+  "axe-of-fechmar": {
+    "ed_dmg": [
+      70,
+      90
+    ]
+  },
+  "azurewrath": {
+    "all_attr": [
+      5,
+      10
+    ],
+    "ed_dmg": [
+      230,
+      270
+    ]
+  },
+  "baezils-vortex": {
+    "ed_dmg": [
+      160,
+      200
+    ]
+  },
+  "bane-ash": {},
+  "banes-authority": {},
+  "banes-oathmaker": {},
+  "banes-wraithskin": {
+    "defense": [
+      71,
+      74
+    ]
+  },
+  "baranars-star": {},
+  "bartucs-cut-throat": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "life_leech": [
+      5,
+      9
+    ]
+  },
+  "beast": {
+    "ed_dmg": [
+      240,
+      270
+    ],
+    "str": [
+      25,
+      40
+    ]
+  },
+  "berserkers-hatchet": {},
+  "berserkers-hauberk": {
+    "defense": [
+      90,
+      95
+    ]
+  },
+  "berserkers-headgear": {
+    "defense": [
+      30,
+      33
+    ]
+  },
+  "biggins-bonnet": {
+    "defense": [
+      17,
+      19
+    ]
+  },
+  "bing-sz-wang": {
+    "ed_dmg": [
+      130,
+      160
+    ]
+  },
+  "black": {},
+  "black-cleft": {},
+  "black-hades": {
+    "defense": [
+      823,
+      1029
+    ],
+    "ed_def": [
+      140,
+      200
+    ]
+  },
+  "blackbogs-sharp": {},
+  "blackhand-key": {},
+  "blackhorns-face": {
+    "defense": [
+      243,
+      278
+    ],
+    "ed_def": [
+      180,
+      220
+    ]
+  },
+  "blackleach-blade": {
+    "ed_dmg": [
+      100,
+      140
+    ]
+  },
+  "blackoak-shield": {
+    "defense": [
+      322,
+      372
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "blacktongue": {
+    "ed_dmg": [
+      50,
+      60
+    ]
+  },
+  "blade-of-ali-baba": {
+    "dex": [
+      5,
+      15
+    ],
+    "ed_dmg": [
+      60,
+      120
+    ]
+  },
+  "bladebone": {
+    "ed_dmg": [
+      30,
+      50
+    ]
+  },
+  "bladebuckle": {
+    "defense": [
+      51,
+      54
+    ],
+    "ed_def": [
+      80,
+      100
+    ]
+  },
+  "blastbark": {
+    "ed_dmg": [
+      70,
+      130
+    ]
+  },
+  "blinkbats-form": {
+    "defense": [
+      39,
+      42
+    ]
+  },
+  "blood-crescent": {
+    "ed_dmg": [
+      60,
+      80
+    ]
+  },
+  "blood-ravens-charge": {
+    "ed_dmg": [
+      180,
+      230
+    ],
+    "skill_bow_xbow": [
+      2,
+      4
+    ]
+  },
+  "bloodfist": {
+    "defense": [
+      17,
+      18
+    ],
+    "ed_def": [
+      10,
+      20
+    ]
+  },
+  "bloodletter": {},
+  "bloodmoon": {
+    "ed_dmg": [
+      210,
+      260
+    ],
+    "life_leech": [
+      10,
+      15
+    ]
+  },
+  "bloodpact-shard": {
+    "mf": [
+      20,
+      35
+    ]
+  },
+  "bloodravens-charge": {
+    "ed_dmg": [
+      180,
+      230
+    ],
+    "skill_bow_xbow": [
+      2,
+      4
+    ]
+  },
+  "bloodrise": {},
+  "bloodthief": {
+    "ed_dmg": [
+      50,
+      70
+    ],
+    "life_leech": [
+      8,
+      12
+    ]
+  },
+  "bloodtree-stump": {
+    "ed_dmg": [
+      180,
+      220
+    ]
+  },
+  "bone": {
+    "mana": [
+      100,
+      150
+    ]
+  },
+  "bone-break": {
+    "dr": [
+      -20,
+      -10
+    ]
+  },
+  "boneflame": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": [
+      323,
+      367
+    ],
+    "ed_def": [
+      120,
+      150
+    ],
+    "skill_necro": [
+      2,
+      3
+    ]
+  },
+  "boneflesh": {
+    "defense": [
+      234,
+      257
+    ],
+    "ed_def": [
+      100,
+      120
+    ]
+  },
+  "bonehew": {
+    "ed_dmg": [
+      270,
+      320
+    ]
+  },
+  "boneshade": {},
+  "boneslayer-blade": {
+    "ed_dmg": [
+      180,
+      220
+    ]
+  },
+  "bonesnap": {
+    "ed_dmg": [
+      200,
+      300
+    ]
+  },
+  "bonesob": {
+    "ed_dmg": [
+      200,
+      300
+    ]
+  },
+  "brainhew": {
+    "ed_dmg": [
+      50,
+      80
+    ],
+    "mana_leech": [
+      10,
+      13
+    ]
+  },
+  "bramble": {
+    "plus_elem": [
+      25,
+      50
+    ]
+  },
+  "brand": {
+    "ed_dmg": [
+      260,
+      340
+    ]
+  },
+  "breath-of-the-dying": {
+    "ed_dmg": [
+      350,
+      400
+    ],
+    "life_leech": [
+      12,
+      15
+    ]
+  },
+  "bul-kathos-sacred-charge": {},
+  "bul-kathos-tribal-guardian": {},
+  "bul-kathos-wedding-band": {
+    "life_leech": [
+      3,
+      5
+    ]
+  },
+  "bulwark": {
+    "defense": null,
+    "dr": [
+      10,
+      15
+    ],
+    "ed_def": [
+      75,
+      100
+    ],
+    "life_leech": [
+      4,
+      6
+    ]
+  },
+  "buriza-do-kyanon": {
+    "defense": null,
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "plus_def": [
+      75,
+      150
+    ]
+  },
+  "butchers-pupil": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "bverrit-keep": {
+    "defense": [
+      76,
+      87
+    ],
+    "ed_def": [
+      80,
+      120
+    ]
+  },
+  "call-to-arms": {
+    "ed_dmg": [
+      200,
+      240
+    ]
+  },
+  "carin-shard": {},
+  "carrion-wind": {
+    "def_vs_missile": [
+      100,
+      160
+    ],
+    "life_leech": [
+      6,
+      9
+    ]
+  },
+  "cathans-mesh": {
+    "defense": [
+      87,
+      90
+    ]
+  },
+  "cathans-rule": {},
+  "cathans-seal": {},
+  "cathans-sigil": {},
+  "cathans-visage": {
+    "defense": [
+      9,
+      27
+    ]
+  },
+  "cerebus": {
+    "defense": [
+      335,
+      350
+    ],
+    "ed_def": [
+      130,
+      140
+    ],
+    "life_leech": [
+      7,
+      10
+    ]
+  },
+  "cerebus-bite": {
+    "defense": [
+      335,
+      350
+    ],
+    "ed_def": [
+      130,
+      140
+    ],
+    "life_leech": [
+      7,
+      10
+    ]
+  },
+  "chains-of-honor": {},
+  "chance-guards": {
+    "defense": [
+      27,
+      28
+    ],
+    "ed_def": [
+      20,
+      30
+    ],
+    "mf": [
+      25,
+      40
+    ]
+  },
+  "chaos": {
+    "ed_dmg": [
+      240,
+      290
+    ]
+  },
+  "chromatic-ire": {
+    "all_res": [
+      20,
+      40
+    ]
+  },
+  "civerbs-cudgel": {
+    "max_dmg": [
+      17,
+      23
+    ]
+  },
+  "civerbs-icon": {},
+  "civerbs-ward": {
+    "defense": [
+      27,
+      29
+    ]
+  },
+  "cleglaws-claw": {
+    "defense": [
+      25,
+      27
+    ]
+  },
+  "cleglaws-pincers": {
+    "defense": [
+      8,
+      9
+    ]
+  },
+  "cleglaws-tooth": {},
+  "cliffkiller": {
+    "ed_dmg": [
+      190,
+      230
+    ],
+    "max_dmg": [
+      20,
+      30
+    ],
+    "min_dmg": [
+      5,
+      10
+    ]
+  },
+  "cloudcrack": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "coif-of-glory": {
+    "defense": [
+      25,
+      28
+    ]
+  },
+  "cold-rupture": {
+    "cold_res": [
+      -90,
+      -70
+    ]
+  },
+  "coldkill": {
+    "ed_dmg": [
+      160,
+      200
+    ]
+  },
+  "coldsteel-eye": {
+    "ed_dmg": [
+      200,
+      250
+    ]
+  },
+  "corpsemourn": {
+    "defense": [
+      1127,
+      1262
+    ],
+    "ed_def": [
+      150,
+      180
+    ]
+  },
+  "coven": {
+    "defense": null,
+    "ed_def": [
+      30,
+      50
+    ],
+    "mf": [
+      1,
+      15
+    ]
+  },
+  "cow-kings-hide": {},
+  "cow-kings-hoofs": {
+    "defense": [
+      30,
+      41
+    ],
+    "plus_def": [
+      25,
+      35
+    ]
+  },
+  "cow-kings-hooves": {
+    "defense": [
+      30,
+      41
+    ],
+    "plus_def": [
+      25,
+      35
+    ]
+  },
+  "cow-kings-horns": {
+    "defense": [
+      120,
+      128
+    ]
+  },
+  "crack-of-the-heavens": {
+    "light_res": [
+      -90,
+      -70
+    ]
+  },
+  "crafted-black-cleft": {},
+  "crafted-bone-break": {},
+  "crafted-cold-rupture": {},
+  "crafted-crack-of-the-heavens": {},
+  "crafted-flame-rift": {},
+  "crafted-rotting-fissure": {},
+  "crainte-vomir": {
+    "ed_dmg": [
+      160,
+      200
+    ]
+  },
+  "cranebeak": {
+    "ed_dmg": [
+      240,
+      300
+    ],
+    "mf": [
+      20,
+      50
+    ]
+  },
+  "credendum": {
+    "defense": [
+      108,
+      115
+    ]
+  },
+  "crescent-moon": {
+    "ed_dmg": [
+      180,
+      220
+    ],
+    "life_leech": [
+      3,
+      6
+    ],
+    "mana_leech": [
+      11,
+      15
+    ]
+  },
+  "crow-caw": {
+    "defense": [
+      477,
+      534
+    ],
+    "ed_def": [
+      150,
+      180
+    ]
+  },
+  "crown-of-ages": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": null,
+    "dr": [
+      10,
+      15
+    ],
+    "plus_def": [
+      100,
+      150
+    ],
+    "sockets": [
+      1,
+      2
+    ]
+  },
+  "crown-of-thieves": {
+    "defense": [
+      296,
+      342
+    ],
+    "ed_def": [
+      160,
+      200
+    ],
+    "life_leech": [
+      9,
+      12
+    ]
+  },
+  "crushflange": {
+    "ed_dmg": [
+      50,
+      60
+    ]
+  },
+  "culwens-point": {
+    "ed_dmg": [
+      70,
+      80
+    ]
+  },
+  "cure": {
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "poison_res": [
+      10,
+      30
+    ]
+  },
+  "cutthroat1": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "life_leech": [
+      5,
+      9
+    ]
+  },
+  "dangoons-teaching": {},
+  "dark-adherent": {
+    "defense": [
+      666,
+      882
+    ],
+    "plus_def": [
+      305,
+      415
+    ]
+  },
+  "dark-clan-crusher": {},
+  "darkfear": {
+    "defense": [
+      105,
+      149
+    ]
+  },
+  "darkforce-spawn": {
+    "defense": [
+      357,
+      417
+    ],
+    "ed_def": [
+      140,
+      180
+    ]
+  },
+  "darkforge-spawn": {
+    "defense": [
+      357,
+      417
+    ],
+    "ed_def": [
+      140,
+      180
+    ]
+  },
+  "darkglow": {
+    "defense": [
+      83,
+      98
+    ],
+    "ed_def": [
+      70,
+      100
+    ]
+  },
+  "darksight-helm": {
+    "defense": [
+      75,
+      84
+    ],
+    "fire_res": [
+      20,
+      40
+    ]
+  },
+  "death": {
+    "ed_dmg": [
+      300,
+      385
+    ]
+  },
+  "death-cleaver": {
+    "ed_dmg": [
+      230,
+      280
+    ]
+  },
+  "deathbit": {
+    "ar": [
+      200,
+      450
+    ],
+    "ed_dmg": [
+      130,
+      180
+    ],
+    "life_leech": [
+      7,
+      9
+    ],
+    "mana_leech": [
+      4,
+      6
+    ]
+  },
+  "deathcleaver": {
+    "ed_dmg": [
+      230,
+      280
+    ]
+  },
+  "deaths-fathom": {
+    "fire_res": [
+      25,
+      40
+    ],
+    "light_res": [
+      25,
+      40
+    ],
+    "plus_elem": [
+      15,
+      30
+    ]
+  },
+  "deaths-guard": {},
+  "deaths-hand": {
+    "defense": [
+      2,
+      3
+    ]
+  },
+  "deaths-touch": {},
+  "deaths-web": {
+    "minus_poison_res": [
+      40,
+      50
+    ],
+    "minus_res": null
+  },
+  "deathspade": {
+    "ed_dmg": [
+      60,
+      70
+    ]
+  },
+  "deathss-web": {
+    "minus_poison_res": [
+      40,
+      50
+    ],
+    "minus_res": null
+  },
+  "defenders-bile": {
+    "mf": [
+      15,
+      35
+    ],
+    "minus_poison_res": [
+      5,
+      10
+    ],
+    "minus_res": null,
+    "plus_elem": [
+      5,
+      10
+    ]
+  },
+  "defenders-fire": {
+    "mf": [
+      15,
+      35
+    ],
+    "minus_fire_res": [
+      5,
+      10
+    ],
+    "minus_res": null,
+    "plus_elem": [
+      5,
+      10
+    ]
+  },
+  "delirium": {},
+  "demon-limb": {
+    "ed_dmg": [
+      180,
+      230
+    ],
+    "fire_res": [
+      15,
+      20
+    ],
+    "life_leech": [
+      7,
+      13
+    ]
+  },
+  "demon-machine": {},
+  "demonhorns-edge": {
+    "atld": [
+      55,
+      77
+    ],
+    "defense": [
+      345,
+      408
+    ],
+    "ed_def": [
+      120,
+      160
+    ],
+    "life_leech": [
+      3,
+      6
+    ],
+    "skill_barb_combat": [
+      1,
+      3
+    ]
+  },
+  "demonlimb": {
+    "ed_dmg": [
+      180,
+      230
+    ],
+    "fire_res": [
+      15,
+      20
+    ],
+    "life_leech": [
+      7,
+      13
+    ]
+  },
+  "demons-arch": {
+    "ed_dmg": [
+      160,
+      210
+    ],
+    "life_leech": [
+      6,
+      12
+    ]
+  },
+  "destruction": {},
+  "dimoaks-hew": {
+    "ed_dmg": [
+      100,
+      150
+    ]
+  },
+  "djinn-slayer": {
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "mana_leech": [
+      3,
+      6
+    ],
+    "sockets": [
+      1,
+      2
+    ]
+  },
+  "djinnslayer": {
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "mana_leech": [
+      3,
+      6
+    ],
+    "sockets": [
+      1,
+      2
+    ]
+  },
+  "doom": {
+    "ed_dmg": [
+      280,
+      320
+    ],
+    "minus_cold_res": [
+      40,
+      60
+    ],
+    "minus_res": null
+  },
+  "doombringer": {
+    "ed_dmg": [
+      180,
+      250
+    ],
+    "life_leech": [
+      5,
+      7
+    ]
+  },
+  "doomslinger": {
+    "ed_dmg": [
+      60,
+      100
+    ]
+  },
+  "doomspittle": {
+    "ed_dmg": [
+      60,
+      100
+    ]
+  },
+  "draculs-grasp": {
+    "defense": [
+      125,
+      145
+    ],
+    "ed_def": [
+      90,
+      120
+    ],
+    "life_leech": [
+      7,
+      10
+    ],
+    "str": [
+      10,
+      15
+    ]
+  },
+  "dragon": {
+    "all_attr": [
+      3,
+      5
+    ]
+  },
+  "dragonscale": {
+    "defense": [
+      523,
+      582
+    ],
+    "ed_def": [
+      170,
+      200
+    ],
+    "str": [
+      15,
+      25
+    ]
+  },
+  "dreadfang": {
+    "ed_dmg": [
+      133,
+      166
+    ],
+    "mana_leech": [
+      3,
+      6
+    ]
+  },
+  "dream": {
+    "all_res": [
+      5,
+      20
+    ],
+    "defense": null,
+    "fhr": [
+      20,
+      30
+    ],
+    "mf": [
+      12,
+      25
+    ],
+    "plus_def": [
+      150,
+      220
+    ]
+  },
+  "duress": {
+    "defense": null,
+    "ed_def": [
+      150,
+      200
+    ],
+    "ed_dmg": [
+      10,
+      20
+    ]
+  },
+  "duriels-shell": {
+    "defense": [
+      527,
+      609
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "duskdeep": {
+    "defense": [
+      45,
+      60
+    ],
+    "ed_def": [
+      30,
+      50
+    ],
+    "plus_def": [
+      10,
+      20
+    ]
+  },
+  "dwarf-star": {
+    "mdr": [
+      12,
+      15
+    ]
+  },
+  "eaglehorn": {},
+  "earth-shifter": {
+    "ed_dmg": [
+      250,
+      300
+    ]
+  },
+  "earthshaker": {},
+  "earthshifter": {
+    "ed_dmg": [
+      250,
+      300
+    ]
+  },
+  "edge": {
+    "all_attr": [
+      5,
+      10
+    ]
+  },
+  "endlesshail": {
+    "ed_dmg": [
+      180,
+      220
+    ]
+  },
+  "enigma": {
+    "defense": null,
+    "plus_def": [
+      750,
+      775
+    ]
+  },
+  "enlightenment": {},
+  "entropy-locket": {
+    "fcr": [
+      5,
+      10
+    ],
+    "light_res": [
+      25,
+      40
+    ],
+    "mdr": [
+      8,
+      12
+    ]
+  },
+  "eschutas-temper": {
+    "energy": [
+      20,
+      30
+    ],
+    "plus_elem": [
+      10,
+      20
+    ],
+    "skill_sorc": [
+      1,
+      3
+    ]
+  },
+  "eternity": {
+    "ed_dmg": [
+      300,
+      390
+    ]
+  },
+  "ethereal-edge": {
+    "ar": [
+      270,
+      350
+    ],
+    "ed_dmg": [
+      220,
+      260
+    ]
+  },
+  "executioners-justice": {
+    "ed_dmg": [
+      260,
+      300
+    ]
+  },
+  "exile": {
+    "defense": null,
+    "ed_def": [
+      220,
+      260
+    ]
+  },
+  "faith": {},
+  "famine": {
+    "ed_dmg": [
+      270,
+      320
+    ]
+  },
+  "fathom": {
+    "fire_res": [
+      25,
+      40
+    ],
+    "light_res": [
+      25,
+      40
+    ],
+    "plus_elem": [
+      15,
+      30
+    ]
+  },
+  "fechmars-axe": {
+    "ed_dmg": [
+      70,
+      90
+    ]
+  },
+  "felloak": {
+    "ed_dmg": [
+      70,
+      80
+    ]
+  },
+  "firelizards-talons": {
+    "ed_dmg": [
+      200,
+      270
+    ],
+    "fire_res": [
+      40,
+      70
+    ]
+  },
+  "flame-rift": {
+    "fire_res": [
+      -90,
+      -70
+    ]
+  },
+  "flamebellow": {
+    "ed_dmg": [
+      170,
+      240
+    ],
+    "str": [
+      10,
+      20
+    ]
+  },
+  "fleshrender": {
+    "ed_dmg": [
+      130,
+      200
+    ]
+  },
+  "fleshripper": {
+    "ed_dmg": [
+      200,
+      300
+    ]
+  },
+  "flickering-flame": {
+    "mana": [
+      50,
+      75
+    ],
+    "minus_fire_res": [
+      10,
+      15
+    ],
+    "minus_res": null
+  },
+  "fortitude": {
+    "all_res": [
+      25,
+      30
+    ]
+  },
+  "frostburn": {
+    "defense": [
+      47,
+      49
+    ],
+    "ed_def": [
+      10,
+      20
+    ]
+  },
+  "frostwind": {
+    "ed_dmg": [
+      180,
+      230
+    ]
+  },
+  "fury": {},
+  "gargoyles-bite": {
+    "ed_dmg": [
+      180,
+      230
+    ],
+    "life_leech": [
+      9,
+      15
+    ]
+  },
+  "gerkes-sanctuary": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": [
+      221,
+      268
+    ],
+    "dr": [
+      11,
+      16
+    ],
+    "ed_def": [
+      180,
+      240
+    ],
+    "mdr": [
+      14,
+      18
+    ]
+  },
+  "gheeds-fortune": {
+    "mf": [
+      20,
+      40
+    ]
+  },
+  "gheeds-wager": {
+    "all_res": [
+      5,
+      15
+    ],
+    "defense": [
+      127,
+      167
+    ],
+    "ed_def": [
+      90,
+      150
+    ],
+    "fcr": [
+      10,
+      20
+    ],
+    "fhr": [
+      10,
+      20
+    ],
+    "frw": [
+      10,
+      20
+    ]
+  },
+  "ghostflame": {
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "mana_leech": [
+      10,
+      15
+    ]
+  },
+  "ghoulhide": {
+    "defense": [
+      112,
+      130
+    ],
+    "ed_def": [
+      150,
+      190
+    ],
+    "mana_leech": [
+      4,
+      5
+    ]
+  },
+  "giant-maimer": {},
+  "giant-skull": {
+    "defense": [
+      350,
+      477
+    ],
+    "plus_def": [
+      250,
+      320
+    ],
+    "sockets": [
+      1,
+      2
+    ],
+    "str": [
+      25,
+      35
+    ]
+  },
+  "giantmaimer": {},
+  "giantskull": {
+    "defense": [
+      350,
+      477
+    ],
+    "plus_def": [
+      250,
+      320
+    ],
+    "sockets": [
+      1,
+      2
+    ],
+    "str": [
+      25,
+      35
+    ]
+  },
+  "gimmershred": {
+    "ed_dmg": [
+      160,
+      210
+    ]
+  },
+  "ginthers-rift": {
+    "ed_dmg": [
+      100,
+      150
+    ],
+    "mdr": [
+      7,
+      12
+    ]
+  },
+  "gleamscythe": {
+    "ed_dmg": [
+      60,
+      100
+    ]
+  },
+  "gloom": {
+    "defense": null,
+    "ed_def": [
+      170,
+      230
+    ]
+  },
+  "glooms-trap": {
+    "defense": [
+      90,
+      102
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "gloomstrap": {
+    "defense": [
+      90,
+      102
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "goblin-toe": {
+    "defense": [
+      33,
+      34
+    ],
+    "ed_def": [
+      50,
+      60
+    ]
+  },
+  "godstrike-arch": {
+    "ed_dmg": [
+      200,
+      250
+    ]
+  },
+  "goldskin": {
+    "defense": [
+      356,
+      405
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "goldstrike-arch": {
+    "ed_dmg": [
+      200,
+      250
+    ]
+  },
+  "goldwrap": {
+    "defense": [
+      34,
+      36
+    ],
+    "ed_def": [
+      40,
+      60
+    ]
+  },
+  "gore-rider": {
+    "defense": [
+      140,
+      162
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "gore-ripper": {},
+  "gorefoot": {
+    "defense": [
+      20,
+      21
+    ],
+    "ed_def": [
+      20,
+      30
+    ]
+  },
+  "gorerider": {
+    "defense": [
+      140,
+      162
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "goreshovel": {
+    "ed_dmg": [
+      40,
+      50
+    ]
+  },
+  "gravenspine": {
+    "mana": [
+      25,
+      50
+    ]
+  },
+  "gravepalm": {
+    "defense": [
+      96,
+      112
+    ],
+    "ed_def": [
+      140,
+      180
+    ]
+  },
+  "greyform": {
+    "defense": [
+      28,
+      31
+    ]
+  },
+  "grief": {
+    "ias": [
+      30,
+      40
+    ],
+    "minus_poison_res": [
+      20,
+      25
+    ],
+    "minus_res": null
+  },
+  "griffons-eye": {
+    "defense": [
+      150,
+      260
+    ],
+    "minus_light_res": [
+      15,
+      20
+    ],
+    "minus_res": null,
+    "plus_def": [
+      100,
+      200
+    ],
+    "plus_elem": [
+      10,
+      15
+    ]
+  },
+  "grims-burning-dead": {
+    "ar": [
+      200,
+      250
+    ],
+    "ed_dmg": [
+      140,
+      180
+    ]
+  },
+  "griswolds-edge": {
+    "ed_dmg": [
+      100,
+      160
+    ]
+  },
+  "griswolds-heart": {
+    "defense": [
+      917,
+      950
+    ]
+  },
+  "griswolds-honor": {
+    "defense": [
+      290,
+      333
+    ]
+  },
+  "griswolds-redemption": {
+    "ed_dmg": [
+      200,
+      240
+    ],
+    "sockets": [
+      3,
+      4
+    ]
+  },
+  "griswolds-valor": {
+    "defense": [
+      249,
+      290
+    ],
+    "ed_def": [
+      50,
+      75
+    ],
+    "mf": [
+      20,
+      30
+    ]
+  },
+  "griswoldss-redemption": {
+    "ed_dmg": [
+      200,
+      240
+    ],
+    "sockets": [
+      3,
+      4
+    ]
+  },
+  "ground": {
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "light_res": [
+      10,
+      30
+    ]
+  },
+  "guardian-angel": {
+    "defense": [
+      770,
+      825
+    ],
+    "ed_def": [
+      180,
+      200
+    ]
+  },
+  "guardian-naga": {
+    "ed_dmg": [
+      150,
+      180
+    ]
+  },
+  "guardians-light": {
+    "mf": [
+      15,
+      35
+    ]
+  },
+  "guardians-thunder": {
+    "mf": [
+      15,
+      35
+    ],
+    "minus_light_res": [
+      5,
+      10
+    ],
+    "minus_res": null,
+    "plus_elem": [
+      5,
+      10
+    ]
+  },
+  "guillaumes-face": {},
+  "gull": {},
+  "gut-siphon": {
+    "ed_dmg": [
+      160,
+      220
+    ],
+    "life_leech": [
+      12,
+      18
+    ]
+  },
+  "gutsiphon": {
+    "ed_dmg": [
+      160,
+      220
+    ],
+    "life_leech": [
+      12,
+      18
+    ]
+  },
+  "haemosus-adamant": {
+    "defense": [
+      688,
+      702
+    ]
+  },
+  "haemosus-adament": {
+    "defense": [
+      688,
+      702
+    ]
+  },
+  "halaberds-reign": {
+    "defense": [
+      384,
+      432
+    ],
+    "ed_def": [
+      140,
+      170
+    ]
+  },
+  "hand-of-blessed-light": {
+    "ed_dmg": [
+      130,
+      160
+    ]
+  },
+  "hand-of-justice": {
+    "ed_dmg": [
+      280,
+      330
+    ]
+  },
+  "harlequin-crest": {
+    "defense": [
+      98,
+      141
+    ]
+  },
+  "harmony": {
+    "ed_dmg": [
+      200,
+      275
+    ]
+  },
+  "hawkmail": {
+    "defense": [
+      109,
+      122
+    ],
+    "ed_def": [
+      80,
+      100
+    ]
+  },
+  "head-hunters-glory": {
+    "def_vs_missile": [
+      300,
+      350
+    ],
+    "defense": [
+      478,
+      593
+    ],
+    "fire_res": [
+      20,
+      30
+    ],
+    "plus_def": [
+      320,
+      420
+    ],
+    "poison_res": [
+      30,
+      40
+    ],
+    "sockets": [
+      1,
+      3
+    ]
+  },
+  "headhunters-glory": {
+    "def_vs_missile": [
+      300,
+      350
+    ],
+    "defense": [
+      478,
+      593
+    ],
+    "fire_res": [
+      20,
+      30
+    ],
+    "plus_def": [
+      320,
+      420
+    ],
+    "poison_res": [
+      30,
+      40
+    ],
+    "sockets": [
+      1,
+      3
+    ]
+  },
+  "headstriker": {},
+  "heart-carver": {
+    "ed_dmg": [
+      190,
+      240
+    ]
+  },
+  "heart-of-the-oak": {
+    "all_res": [
+      30,
+      40
+    ]
+  },
+  "hearth": {
+    "cold_res": [
+      10,
+      30
+    ],
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ]
+  },
+  "heavenly-garb": {},
+  "heavens-light": {
+    "ed_dmg": [
+      250,
+      300
+    ],
+    "skill_paladin": [
+      2,
+      3
+    ],
+    "sockets": [
+      1,
+      3
+    ]
+  },
+  "heavens-taebaek": {
+    "defense": [
+      203,
+      220
+    ]
+  },
+  "hell-forge-hammer": {},
+  "hellcast": {
+    "ed_dmg": [
+      70,
+      80
+    ]
+  },
+  "hellclap": {
+    "ar": [
+      50,
+      75
+    ],
+    "ed_dmg": [
+      70,
+      90
+    ]
+  },
+  "hellfire-torch": {
+    "all_attr": [
+      10,
+      20
+    ],
+    "all_res": [
+      10,
+      20
+    ],
+    "skill_amazon": null,
+    "skill_assassin": null,
+    "skill_barb": null,
+    "skill_druid": null,
+    "skill_necro": null,
+    "skill_paladin": null,
+    "skill_sorc": null,
+    "skill_warlock": null
+  },
+  "hellmouth": {
+    "defense": [
+      135,
+      162
+    ],
+    "ed_def": [
+      150,
+      200
+    ]
+  },
+  "hellplague": {
+    "ed_dmg": [
+      70,
+      80
+    ]
+  },
+  "hellrack": {
+    "ed_dmg": [
+      180,
+      230
+    ]
+  },
+  "hellslayer": {},
+  "hellwardens-will": {
+    "defense": [
+      217,
+      274
+    ],
+    "ed_def": [
+      150,
+      215
+    ],
+    "minus_fire_res": [
+      5,
+      8
+    ],
+    "minus_res": null
+  },
+  "herald-of-zakarum": {
+    "defense": [
+      422,
+      507
+    ],
+    "ed_def": [
+      150,
+      200
+    ]
+  },
+  "hexfire": {
+    "ed_dmg": [
+      140,
+      160
+    ]
+  },
+  "highlords-wrath": {},
+  "holy-thunder": {},
+  "homunculus": {
+    "defense": [
+      177,
+      213
+    ],
+    "ed_def": [
+      150,
+      200
+    ]
+  },
+  "hone-sundan": {
+    "ed_dmg": [
+      160,
+      200
+    ]
+  },
+  "honor": {},
+  "horadric-staff": {},
+  "horazons-countenance": {
+    "defense": [
+      101,
+      154
+    ],
+    "mdr": [
+      7,
+      10
+    ],
+    "str": [
+      10,
+      20
+    ]
+  },
+  "horazons-dominion": {
+    "cold_res": [
+      15,
+      25
+    ],
+    "defense": [
+      427,
+      488
+    ],
+    "ed_def": [
+      75,
+      100
+    ],
+    "fire_res": [
+      15,
+      25
+    ],
+    "light_res": [
+      15,
+      25
+    ],
+    "mana": [
+      75,
+      100
+    ]
+  },
+  "horazons-hold": {
+    "ar": [
+      95,
+      150
+    ],
+    "defense": [
+      28,
+      35
+    ],
+    "dex": [
+      10,
+      15
+    ],
+    "life": [
+      30,
+      40
+    ]
+  },
+  "horazons-legacy": {
+    "defense": [
+      59,
+      68
+    ],
+    "dex": [
+      10,
+      15
+    ],
+    "str": [
+      10,
+      15
+    ]
+  },
+  "horazons-secrets": {
+    "defense": [
+      98,
+      142
+    ],
+    "life": [
+      30,
+      50
+    ]
+  },
+  "horizons-tornado": {
+    "ed_dmg": [
+      230,
+      280
+    ]
+  },
+  "hotspur": {
+    "defense": null,
+    "ed_def": [
+      10,
+      20
+    ]
+  },
+  "howltusk": {},
+  "hsarus-iron-fist": {
+    "defense": [
+      4,
+      6
+    ]
+  },
+  "hsarus-iron-heel": {
+    "defense": [
+      8,
+      9
+    ]
+  },
+  "hsarus-iron-stay": {},
+  "humongous": {
+    "ed_dmg": [
+      80,
+      120
+    ],
+    "max_dmg": [
+      15,
+      25
+    ],
+    "str": [
+      20,
+      30
+    ]
+  },
+  "husoldal-evo": {
+    "ar": [
+      200,
+      250
+    ],
+    "ed_dmg": [
+      160,
+      200
+    ]
+  },
+  "hustle-armor": {},
+  "hustle-weapon": {
+    "ed_dmg": [
+      180,
+      200
+    ]
+  },
+  "hwanins-blessing": {},
+  "hwanins-justice": {},
+  "hwanins-refuge": {
+    "defense": [
+      376,
+      390
+    ]
+  },
+  "hwanins-seal": {},
+  "hwanins-splendor": {},
+  "hysteria": {},
+  "ice": {
+    "ed_dmg": [
+      140,
+      210
+    ],
+    "plus_elem": [
+      25,
+      30
+    ]
+  },
+  "iceblink": {
+    "defense": [
+      163,
+      172
+    ],
+    "ed_def": [
+      70,
+      80
+    ]
+  },
+  "ichorsting": {},
+  "immortal-kings-detail": {
+    "defense": [
+      77,
+      88
+    ]
+  },
+  "immortal-kings-forge": {
+    "defense": [
+      108,
+      118
+    ]
+  },
+  "immortal-kings-pillar": {
+    "defense": [
+      118,
+      128
+    ]
+  },
+  "immortal-kings-soul-cage": {
+    "defense": [
+      887,
+      1000
+    ]
+  },
+  "immortal-kings-stone-crusher": {
+    "crushing_blow": [
+      35,
+      40
+    ]
+  },
+  "immortal-kings-will": {
+    "defense": [
+      160,
+      175
+    ],
+    "mf": [
+      25,
+      40
+    ]
+  },
+  "infernal-cranium": {
+    "defense": [
+      3,
+      5
+    ]
+  },
+  "infernal-sign": {},
+  "infernal-torch": {},
+  "infernostride": {
+    "defense": [
+      94,
+      105
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "infinity": {
+    "ed_dmg": [
+      255,
+      325
+    ],
+    "minus_light_res": [
+      45,
+      55
+    ],
+    "minus_res": null
+  },
+  "insight": {
+    "ed_dmg": [
+      200,
+      260
+    ]
+  },
+  "irathas-coil": {
+    "defense": [
+      25,
+      45
+    ]
+  },
+  "irathas-collar": {},
+  "irathas-cord": {},
+  "irathas-cuff": {
+    "defense": [
+      9,
+      11
+    ]
+  },
+  "irices-shard": {},
+  "iron-pelt": {
+    "defense": [
+      231,
+      308
+    ],
+    "dr": [
+      15,
+      20
+    ],
+    "ed_def": [
+      50,
+      100
+    ],
+    "mdr": [
+      10,
+      16
+    ]
+  },
+  "ironpelt": {
+    "defense": [
+      231,
+      308
+    ],
+    "dr": [
+      15,
+      20
+    ],
+    "ed_def": [
+      50,
+      100
+    ],
+    "mdr": [
+      10,
+      16
+    ]
+  },
+  "ironstone": {
+    "ar": [
+      100,
+      150
+    ],
+    "ed_dmg": [
+      100,
+      150
+    ]
+  },
+  "ironward": {
+    "dr": [
+      4,
+      7
+    ],
+    "ed_dmg": [
+      240,
+      290
+    ]
+  },
+  "iros-torch": {},
+  "isenharts-case": {
+    "defense": [
+      105,
+      108
+    ]
+  },
+  "isenharts-horns": {
+    "defense": [
+      23,
+      26
+    ]
+  },
+  "isenharts-lightbrand": {},
+  "isenharts-parry": {
+    "defense": [
+      70,
+      75
+    ]
+  },
+  "islestrike": {
+    "ed_dmg": [
+      170,
+      190
+    ]
+  },
+  "jade-talon": {
+    "all_res": [
+      40,
+      50
+    ],
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "mana_leech": [
+      10,
+      15
+    ]
+  },
+  "jadetalon": {
+    "all_res": [
+      40,
+      50
+    ],
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "mana_leech": [
+      10,
+      15
+    ]
+  },
+  "jalals-mane": {
+    "defense": [
+      247,
+      297
+    ],
+    "ed_def": [
+      150,
+      200
+    ]
+  },
+  "kelpie-snare": {
+    "ed_dmg": [
+      140,
+      180
+    ]
+  },
+  "kerkes-sanctuary": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": [
+      221,
+      268
+    ],
+    "dr": [
+      11,
+      16
+    ],
+    "ed_def": [
+      180,
+      240
+    ],
+    "mdr": [
+      14,
+      18
+    ]
+  },
+  "khalimflail": {},
+  "khalims-flail": {},
+  "khalims-will": {},
+  "kinemils-awl": {
+    "ar": [
+      100,
+      150
+    ],
+    "ed_dmg": [
+      80,
+      100
+    ]
+  },
+  "kings-grace": {},
+  "kingslayer": {
+    "ed_dmg": [
+      230,
+      270
+    ]
+  },
+  "kiras-guardian": {
+    "all_res": [
+      50,
+      70
+    ],
+    "defense": [
+      90,
+      170
+    ],
+    "plus_def": [
+      50,
+      120
+    ]
+  },
+  "knell-striker": {
+    "ed_dmg": [
+      70,
+      80
+    ]
+  },
+  "krintizs-skewer": {},
+  "kuko-shakaku": {
+    "ed_dmg": [
+      150,
+      180
+    ]
+  },
+  "lacerator": {
+    "ed_dmg": [
+      150,
+      210
+    ]
+  },
+  "lance-guard": {
+    "defense": [
+      134,
+      173
+    ],
+    "ed_def": [
+      70,
+      120
+    ]
+  },
+  "lance-of-yaggai": {},
+  "langer-briser": {
+    "ed_dmg": [
+      170,
+      200
+    ],
+    "max_dmg": [
+      10,
+      30
+    ],
+    "mf": [
+      30,
+      60
+    ]
+  },
+  "larzuks-champion": {},
+  "last-wish": {
+    "crushing_blow": [
+      40,
+      50
+    ],
+    "ed_dmg": [
+      330,
+      375
+    ]
+  },
+  "latent-black-cleft": {},
+  "latent-bone-break": {
+    "dr": [
+      -20,
+      -10
+    ]
+  },
+  "latent-cold-rupture": {
+    "cold_res": [
+      -90,
+      -70
+    ]
+  },
+  "latent-crack-of-the-heavens": {
+    "light_res": [
+      -90,
+      -70
+    ]
+  },
+  "latent-flame-rift": {
+    "fire_res": [
+      -90,
+      -70
+    ]
+  },
+  "latent-rotting-fissure": {
+    "poison_res": [
+      -90,
+      -70
+    ]
+  },
+  "lava-gout": {
+    "defense": [
+      120,
+      144
+    ],
+    "ed_def": [
+      150,
+      200
+    ]
+  },
+  "lavagout": {
+    "defense": [
+      120,
+      144
+    ],
+    "ed_def": [
+      150,
+      200
+    ]
+  },
+  "lawbringer": {
+    "def_vs_missile": [
+      200,
+      250
+    ]
+  },
+  "laying-of-hands": {
+    "defense": [
+      79,
+      87
+    ]
+  },
+  "lazarus-spire": {},
+  "leadcrow": {},
+  "leaf": {},
+  "lenymo": {},
+  "lenyms-cord": {},
+  "leviathan": {
+    "defense": [
+      1514,
+      1722
+    ],
+    "dr": [
+      15,
+      25
+    ],
+    "ed_def": [
+      170,
+      200
+    ],
+    "plus_def": [
+      100,
+      150
+    ],
+    "str": [
+      40,
+      50
+    ]
+  },
+  "lidless-wall": {
+    "defense": [
+      271,
+      347
+    ],
+    "ed_def": [
+      80,
+      130
+    ]
+  },
+  "lightsabre": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "mana_leech": [
+      5,
+      7
+    ]
+  },
+  "lionheart": {},
+  "lore": {},
+  "lycanders-aim": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "mana_leech": [
+      5,
+      8
+    ]
+  },
+  "lycanders-flank": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "life_leech": [
+      5,
+      9
+    ]
+  },
+  "maelstrom": {},
+  "maelstromwrath": {},
+  "magefist": {
+    "defense": [
+      24,
+      25
+    ],
+    "ed_def": [
+      20,
+      30
+    ]
+  },
+  "magewrath": {
+    "ar": [
+      200,
+      250
+    ],
+    "ed_dmg": [
+      120,
+      150
+    ],
+    "mdr": [
+      9,
+      13
+    ]
+  },
+  "magnus-skin": {},
+  "malice": {},
+  "manald-heal": {
+    "mana_leech": [
+      4,
+      7
+    ]
+  },
+  "mang-songs-lesson": {
+    "minus_cold_res": [
+      7,
+      15
+    ],
+    "minus_fire_res": [
+      7,
+      15
+    ],
+    "minus_light_res": [
+      7,
+      15
+    ],
+    "minus_res": null
+  },
+  "mania": {
+    "ed_dmg": [
+      180,
+      200
+    ]
+  },
+  "maras-kaleidoscope": {
+    "all_res": [
+      20,
+      30
+    ]
+  },
+  "marrowwalk": {
+    "defense": [
+      183,
+      204
+    ],
+    "ed_def": [
+      170,
+      200
+    ],
+    "str": [
+      10,
+      20
+    ]
+  },
+  "mavinas-caster": {},
+  "mavinas-embrace": {
+    "defense": [
+      767,
+      873
+    ],
+    "mdr": [
+      5,
+      12
+    ]
+  },
+  "mavinas-icy-clutch": {
+    "defense": [
+      84,
+      97
+    ],
+    "plus_def": [
+      45,
+      50
+    ]
+  },
+  "mavinas-tenet": {
+    "defense": [
+      81,
+      86
+    ]
+  },
+  "mavinas-true-sight": {
+    "defense": [
+      200,
+      210
+    ]
+  },
+  "mcauleys-paragon": {
+    "defense": [
+      3,
+      5
+    ]
+  },
+  "mcauleys-riprap": {
+    "defense": [
+      5,
+      6
+    ]
+  },
+  "mcauleys-superstition": {},
+  "mcauleys-taboo": {
+    "defense": [
+      25,
+      31
+    ],
+    "plus_def": [
+      20,
+      25
+    ]
+  },
+  "measured-wrath": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": [
+      112,
+      137
+    ],
+    "ed_def": [
+      130,
+      180
+    ]
+  },
+  "medusas-gaze": {
+    "cold_res": [
+      40,
+      80
+    ],
+    "defense": [
+      405,
+      453
+    ],
+    "ed_def": [
+      150,
+      180
+    ],
+    "life_leech": [
+      5,
+      9
+    ]
+  },
+  "melody": {},
+  "memory": {},
+  "mermans-speed": {},
+  "mermans-sprocket": {},
+  "messerschmidts-reaver": {},
+  "metalgrid": {
+    "all_res": [
+      25,
+      35
+    ],
+    "ar": [
+      400,
+      450
+    ],
+    "defense": null,
+    "plus_def": [
+      300,
+      350
+    ]
+  },
+  "metamorphosis": {
+    "defense": null,
+    "ed_def": [
+      50,
+      80
+    ]
+  },
+  "milabregas-diadem": {
+    "defense": [
+      25,
+      45
+    ]
+  },
+  "milabregas-orb": {
+    "defense": [
+      41,
+      43
+    ]
+  },
+  "milabregas-robe": {
+    "defense": [
+      218,
+      233
+    ]
+  },
+  "milabregas-rod": {},
+  "mindrend": {
+    "ar": [
+      50,
+      100
+    ],
+    "ed_dmg": [
+      60,
+      100
+    ]
+  },
+  "mist": {
+    "ed_dmg": [
+      325,
+      375
+    ]
+  },
+  "moonfall": {
+    "ed_dmg": [
+      120,
+      150
+    ],
+    "mdr": [
+      9,
+      12
+    ]
+  },
+  "mosaic": {
+    "ed_dmg": [
+      200,
+      250
+    ],
+    "plus_elem": [
+      8,
+      15
+    ]
+  },
+  "mosers-blessed-circle": {
+    "defense": [
+      156,
+      179
+    ],
+    "ed_def": [
+      180,
+      220
+    ]
+  },
+  "myth": {},
+  "nadir": {},
+  "nagelring": {
+    "ar": [
+      50,
+      75
+    ],
+    "mf": [
+      15,
+      30
+    ]
+  },
+  "najs-circlet": {
+    "defense": [
+      95,
+      105
+    ]
+  },
+  "najs-light-plate": {
+    "defense": [
+      721,
+      830
+    ]
+  },
+  "najs-puzzler": {},
+  "natalyas-mark": {},
+  "natalyas-shadow": {
+    "defense": [
+      540,
+      721
+    ],
+    "plus_def": [
+      150,
+      225
+    ],
+    "sockets": [
+      1,
+      3
+    ]
+  },
+  "natalyas-soul": {
+    "cold_res": [
+      15,
+      25
+    ],
+    "defense": [
+      112,
+      169
+    ],
+    "light_res": [
+      15,
+      25
+    ],
+    "plus_def": [
+      75,
+      125
+    ]
+  },
+  "natalyas-totem": {
+    "all_res": [
+      10,
+      20
+    ],
+    "defense": [
+      195,
+      300
+    ],
+    "dex": [
+      20,
+      30
+    ],
+    "plus_def": [
+      135,
+      175
+    ],
+    "str": [
+      10,
+      20
+    ]
+  },
+  "natures-peace": {
+    "dr": [
+      7,
+      11
+    ],
+    "poison_res": [
+      20,
+      30
+    ]
+  },
+  "nethercrow": {},
+  "nightsmoke": {
+    "defense": [
+      22,
+      24
+    ],
+    "ed_def": [
+      30,
+      50
+    ]
+  },
+  "nightwings-veil": {
+    "defense": [
+      304,
+      352
+    ],
+    "dex": [
+      10,
+      20
+    ],
+    "ed_def": [
+      90,
+      120
+    ],
+    "plus_elem": [
+      8,
+      15
+    ]
+  },
+  "nokozan-relic": {},
+  "nords-tenderizer": {
+    "ed_dmg": [
+      270,
+      330
+    ]
+  },
+  "nosferatus-coil": {
+    "defense": [
+      56,
+      63
+    ],
+    "life_leech": [
+      5,
+      7
+    ]
+  },
+  "oath": {
+    "ed_dmg": [
+      210,
+      340
+    ]
+  },
+  "obedience": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": null,
+    "plus_def": [
+      200,
+      300
+    ]
+  },
+  "obsession": {
+    "all_res": [
+      60,
+      70
+    ]
+  },
+  "odium": {},
+  "ondals-almighty": {
+    "defense": [
+      164,
+      209
+    ]
+  },
+  "ondals-wisdom": {
+    "defense": null,
+    "energy": [
+      40,
+      50
+    ],
+    "mdr": [
+      5,
+      8
+    ],
+    "plus_def": [
+      450,
+      550
+    ]
+  },
+  "opalvein": {
+    "all_res": [
+      6,
+      8
+    ]
+  },
+  "ormus-robes": {
+    "defense": [
+      371,
+      487
+    ],
+    "plus_def": [
+      10,
+      20
+    ],
+    "plus_elem": [
+      10,
+      15
+    ]
+  },
+  "passion": {
+    "ed_dmg": [
+      160,
+      210
+    ]
+  },
+  "pattern": {
+    "ed_dmg": [
+      40,
+      80
+    ]
+  },
+  "peace": {},
+  "peasant-crown": {},
+  "peasent-crown": {},
+  "pelta-lunata": {
+    "defense": null,
+    "ed_def": [
+      30,
+      40
+    ]
+  },
+  "phoenix": {
+    "def_vs_missile": [
+      350,
+      400
+    ],
+    "ed_dmg": [
+      350,
+      400
+    ]
+  },
+  "piercerib": {
+    "ed_dmg": [
+      40,
+      60
+    ]
+  },
+  "pierre-tombale-couant": {
+    "ar": [
+      100,
+      200
+    ],
+    "ed_dmg": [
+      160,
+      220
+    ]
+  },
+  "plague": {
+    "ed_dmg": [
+      220,
+      320
+    ]
+  },
+  "plague-bearer": {},
+  "pluckeye": {},
+  "pompeiis-wrath": {
+    "ed_dmg": [
+      140,
+      170
+    ]
+  },
+  "pompes-wrath": {
+    "ed_dmg": [
+      140,
+      170
+    ]
+  },
+  "precrafted-black-cleft": {},
+  "precrafted-bone-break": {
+    "dr": [
+      -20,
+      -10
+    ]
+  },
+  "precrafted-cold-rupture": {
+    "cold_res": [
+      -90,
+      -70
+    ]
+  },
+  "precrafted-crack-of-the-heavens": {
+    "light_res": [
+      -90,
+      -70
+    ]
+  },
+  "precrafted-flame-rift": {
+    "fire_res": [
+      -90,
+      -70
+    ]
+  },
+  "precrafted-rotting-fissure": {
+    "poison_res": [
+      -90,
+      -70
+    ]
+  },
+  "pride": {},
+  "principle": {
+    "life": [
+      100,
+      150
+    ]
+  },
+  "protectors-frost": {
+    "mf": [
+      15,
+      35
+    ],
+    "minus_cold_res": [
+      5,
+      10
+    ],
+    "minus_res": null,
+    "plus_elem": [
+      5,
+      10
+    ]
+  },
+  "protectors-stone": {
+    "ed_dmg": [
+      30,
+      50
+    ],
+    "mf": [
+      15,
+      35
+    ]
+  },
+  "prudence": {
+    "all_res": [
+      25,
+      35
+    ],
+    "defense": null,
+    "ed_def": [
+      140,
+      170
+    ]
+  },
+  "pullspite": {
+    "ed_dmg": [
+      70,
+      90
+    ]
+  },
+  "pus-spiter": {
+    "ed_dmg": [
+      150,
+      220
+    ]
+  },
+  "pus-spitter": {
+    "ed_dmg": [
+      150,
+      220
+    ]
+  },
+  "que-hegans-wisdom": {
+    "defense": [
+      628,
+      681
+    ],
+    "ed_def": [
+      140,
+      160
+    ],
+    "mdr": [
+      6,
+      10
+    ]
+  },
+  "que-hegans-wisdon": {
+    "defense": [
+      628,
+      681
+    ],
+    "ed_def": [
+      140,
+      160
+    ],
+    "mdr": [
+      6,
+      10
+    ]
+  },
+  "radaments-sphere": {
+    "defense": [
+      244,
+      282
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "radiance": {},
+  "radimants-sphere": {
+    "defense": [
+      244,
+      282
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "rain": {
+    "mana": [
+      100,
+      150
+    ]
+  },
+  "rainbow-facet": {
+    "minus_cold_res": [
+      3,
+      5
+    ],
+    "minus_fire_res": [
+      3,
+      5
+    ],
+    "minus_light_res": [
+      3,
+      5
+    ],
+    "minus_poison_res": [
+      3,
+      5
+    ],
+    "minus_res": null,
+    "plus_elem": [
+      3,
+      5
+    ]
+  },
+  "rakescar": {
+    "ed_dmg": [
+      75,
+      150
+    ]
+  },
+  "rattlecage": {
+    "defense": [
+      328,
+      335
+    ]
+  },
+  "raven-claw": {
+    "ed_dmg": [
+      60,
+      70
+    ]
+  },
+  "raven-frost": {
+    "ar": [
+      150,
+      250
+    ],
+    "dex": [
+      15,
+      20
+    ]
+  },
+  "ravenlore": {
+    "all_res": [
+      15,
+      25
+    ],
+    "defense": [
+      343,
+      390
+    ],
+    "ed_def": [
+      120,
+      150
+    ],
+    "energy": [
+      20,
+      30
+    ],
+    "minus_fire_res": [
+      10,
+      20
+    ],
+    "minus_res": null
+  },
+  "razoredge": {
+    "ed_dmg": [
+      175,
+      225
+    ]
+  },
+  "razors-edge": {
+    "ed_dmg": [
+      175,
+      225
+    ]
+  },
+  "razorswitch": {},
+  "razortail": {
+    "defense": [
+      96,
+      107
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "razortine": {
+    "ed_dmg": [
+      30,
+      50
+    ]
+  },
+  "renewed-black-cleft": {},
+  "renewed-bone-break": {},
+  "renewed-cold-rupture": {},
+  "renewed-crack-of-the-heavens": {},
+  "renewed-flame-rift": {},
+  "renewed-rotting-fissure": {},
+  "rhyme": {},
+  "ribcracker": {
+    "ed_dmg": [
+      200,
+      300
+    ]
+  },
+  "rift": {
+    "all_attr": [
+      5,
+      10
+    ]
+  },
+  "rimeraven": {
+    "ed_dmg": [
+      60,
+      70
+    ]
+  },
+  "riphook": {
+    "ed_dmg": [
+      180,
+      220
+    ],
+    "life_leech": [
+      7,
+      10
+    ]
+  },
+  "ripsaw": {
+    "ed_dmg": [
+      80,
+      100
+    ]
+  },
+  "rite-of-passage": {
+    "defense": [
+      53,
+      60
+    ],
+    "stamina": [
+      15,
+      25
+    ]
+  },
+  "ritual": {
+    "ed_dmg": [
+      200,
+      270
+    ]
+  },
+  "rixots-keen": {},
+  "rockfleece": {
+    "defense": [
+      212,
+      243
+    ],
+    "ed_def": [
+      100,
+      130
+    ]
+  },
+  "rockstopper": {
+    "cold_res": [
+      20,
+      40
+    ],
+    "defense": [
+      163,
+      201
+    ],
+    "ed_def": [
+      160,
+      220
+    ],
+    "fire_res": [
+      20,
+      50
+    ],
+    "light_res": [
+      20,
+      40
+    ]
+  },
+  "rogues-bow": {
+    "ed_dmg": [
+      40,
+      60
+    ]
+  },
+  "rotting-fissure": {
+    "poison_res": [
+      -90,
+      -70
+    ]
+  },
+  "rune-master": {
+    "ed_dmg": [
+      220,
+      270
+    ],
+    "sockets": [
+      3,
+      5
+    ]
+  },
+  "runemaster": {
+    "ed_dmg": [
+      220,
+      270
+    ],
+    "sockets": [
+      3,
+      5
+    ]
+  },
+  "runeword1": {},
+  "runeword10": {
+    "ed_dmg": [
+      260,
+      340
+    ]
+  },
+  "runeword103": {
+    "def_vs_missile": [
+      350,
+      400
+    ],
+    "ed_dmg": [
+      350,
+      400
+    ]
+  },
+  "runeword106": {
+    "ed_dmg": [
+      220,
+      320
+    ]
+  },
+  "runeword109": {},
+  "runeword11": {
+    "ed_dmg": [
+      350,
+      400
+    ],
+    "life_leech": [
+      12,
+      15
+    ]
+  },
+  "runeword110": {
+    "life": [
+      100,
+      150
+    ]
+  },
+  "runeword112": {
+    "all_res": [
+      25,
+      35
+    ],
+    "defense": null,
+    "ed_def": [
+      140,
+      170
+    ]
+  },
+  "runeword116": {},
+  "runeword117": {
+    "mana": [
+      100,
+      150
+    ]
+  },
+  "runeword120": {},
+  "runeword121": {
+    "all_attr": [
+      5,
+      10
+    ]
+  },
+  "runeword122": {
+    "all_res": [
+      50,
+      70
+    ],
+    "defense": null,
+    "ed_def": [
+      130,
+      160
+    ]
+  },
+  "runeword126": {},
+  "runeword128": {},
+  "runeword13": {
+    "ed_dmg": [
+      200,
+      240
+    ]
+  },
+  "runeword130": {
+    "fcr": [
+      25,
+      35
+    ],
+    "mana": [
+      89,
+      112
+    ]
+  },
+  "runeword131": {
+    "defense": null,
+    "ed_def": [
+      60,
+      100
+    ]
+  },
+  "runeword133": {},
+  "runeword134": {},
+  "runeword137": {
+    "defense": null,
+    "ed_def": [
+      220,
+      260
+    ]
+  },
+  "runeword139": {},
+  "runeword14": {},
+  "runeword148": {},
+  "runeword151": {
+    "ed_dmg": [
+      300,
+      350
+    ],
+    "ias": [
+      20,
+      30
+    ],
+    "life_leech": [
+      8,
+      10
+    ]
+  },
+  "runeword154": {},
+  "runeword157": {
+    "all_attr": [
+      8,
+      12
+    ]
+  },
+  "runeword16": {
+    "ed_dmg": [
+      240,
+      290
+    ]
+  },
+  "runeword160": {},
+  "runeword162": {},
+  "runeword163": {
+    "ed_dmg": [
+      120,
+      160
+    ]
+  },
+  "runeword165": {
+    "mana_leech": [
+      4,
+      8
+    ]
+  },
+  "runeword168": {},
+  "runeword17": {
+    "ed_dmg": [
+      180,
+      220
+    ]
+  },
+  "runeword170": {},
+  "runeword171": {},
+  "runeword172": {
+    "ed_dmg": [
+      180,
+      200
+    ]
+  },
+  "runeword173": {
+    "ed_dmg": [
+      200,
+      250
+    ],
+    "plus_elem": [
+      8,
+      15
+    ]
+  },
+  "runeword174": {
+    "defense": null,
+    "ed_def": [
+      50,
+      80
+    ]
+  },
+  "runeword175": {
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "light_res": [
+      10,
+      30
+    ]
+  },
+  "runeword176": {
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "fire_res": [
+      10,
+      30
+    ]
+  },
+  "runeword177": {
+    "cold_res": [
+      10,
+      30
+    ],
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ]
+  },
+  "runeword178": {
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "poison_res": [
+      10,
+      30
+    ]
+  },
+  "runeword179": {
+    "defense": null,
+    "dr": [
+      10,
+      15
+    ],
+    "ed_def": [
+      75,
+      100
+    ],
+    "life_leech": [
+      4,
+      6
+    ]
+  },
+  "runeword180": {
+    "defense": null,
+    "ed_def": [
+      30,
+      50
+    ],
+    "mf": [
+      1,
+      15
+    ]
+  },
+  "runeword181": {
+    "all_res": [
+      25,
+      35
+    ],
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "life": [
+      20,
+      40
+    ],
+    "mana": [
+      20,
+      40
+    ]
+  },
+  "runeword182": {
+    "ed_dmg": [
+      200,
+      270
+    ]
+  },
+  "runeword20": {
+    "ed_dmg": [
+      300,
+      385
+    ]
+  },
+  "runeword22": {},
+  "runeword25": {},
+  "runeword26": {
+    "ed_dmg": [
+      280,
+      320
+    ],
+    "minus_cold_res": [
+      40,
+      60
+    ],
+    "minus_res": null
+  },
+  "runeword27": {
+    "all_attr": [
+      3,
+      5
+    ]
+  },
+  "runeword29": {
+    "all_res": [
+      5,
+      20
+    ],
+    "defense": null,
+    "fhr": [
+      20,
+      30
+    ],
+    "mf": [
+      12,
+      25
+    ],
+    "plus_def": [
+      150,
+      220
+    ]
+  },
+  "runeword3": {
+    "ed_dmg": [
+      40,
+      60
+    ]
+  },
+  "runeword30": {
+    "defense": null,
+    "ed_def": [
+      150,
+      200
+    ],
+    "ed_dmg": [
+      10,
+      20
+    ]
+  },
+  "runeword31": {
+    "all_attr": [
+      5,
+      10
+    ]
+  },
+  "runeword33": {
+    "defense": null,
+    "plus_def": [
+      750,
+      775
+    ]
+  },
+  "runeword34": {},
+  "runeword36": {
+    "ed_dmg": [
+      300,
+      390
+    ]
+  },
+  "runeword37": {
+    "defense": null,
+    "ed_def": [
+      220,
+      260
+    ]
+  },
+  "runeword38": {},
+  "runeword39": {
+    "ed_dmg": [
+      270,
+      320
+    ]
+  },
+  "runeword4": {
+    "ed_dmg": [
+      240,
+      270
+    ],
+    "str": [
+      25,
+      40
+    ]
+  },
+  "runeword40": {
+    "mana": [
+      50,
+      75
+    ],
+    "minus_fire_res": [
+      10,
+      15
+    ],
+    "minus_res": null
+  },
+  "runeword41": {
+    "all_res": [
+      25,
+      30
+    ]
+  },
+  "runeword44": {},
+  "runeword45": {
+    "defense": null,
+    "ed_def": [
+      170,
+      230
+    ]
+  },
+  "runeword47": {
+    "ias": [
+      30,
+      40
+    ],
+    "minus_poison_res": [
+      20,
+      25
+    ],
+    "minus_res": null
+  },
+  "runeword48": {
+    "ed_dmg": [
+      280,
+      330
+    ]
+  },
+  "runeword49": {
+    "ed_dmg": [
+      200,
+      275
+    ]
+  },
+  "runeword51": {
+    "all_res": [
+      30,
+      40
+    ]
+  },
+  "runeword54": {},
+  "runeword55": {},
+  "runeword59": {
+    "ed_dmg": [
+      140,
+      210
+    ],
+    "plus_elem": [
+      25,
+      30
+    ]
+  },
+  "runeword6": {},
+  "runeword60": {
+    "ed_dmg": [
+      255,
+      325
+    ],
+    "minus_light_res": [
+      45,
+      55
+    ],
+    "minus_res": null
+  },
+  "runeword62": {
+    "ed_dmg": [
+      200,
+      260
+    ]
+  },
+  "runeword65": {},
+  "runeword66": {
+    "ed_dmg": [
+      230,
+      270
+    ]
+  },
+  "runeword69": {
+    "crushing_blow": [
+      40,
+      50
+    ],
+    "ed_dmg": [
+      330,
+      375
+    ]
+  },
+  "runeword71": {
+    "def_vs_missile": [
+      200,
+      250
+    ]
+  },
+  "runeword72": {},
+  "runeword74": {},
+  "runeword75": {},
+  "runeword8": {
+    "mana": [
+      100,
+      150
+    ]
+  },
+  "runeword81": {},
+  "runeword82": {},
+  "runeword83": {},
+  "runeword84": {
+    "ed_dmg": [
+      325,
+      375
+    ]
+  },
+  "runeword87": {},
+  "runeword88": {},
+  "runeword9": {
+    "plus_elem": [
+      25,
+      50
+    ]
+  },
+  "runeword91": {
+    "ed_dmg": [
+      210,
+      340
+    ]
+  },
+  "runeword92": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": null,
+    "plus_def": [
+      200,
+      300
+    ]
+  },
+  "runeword94": {
+    "all_res": [
+      60,
+      70
+    ]
+  },
+  "runeword95": {
+    "ed_dmg": [
+      160,
+      210
+    ]
+  },
+  "runeword97": {
+    "ed_dmg": [
+      40,
+      80
+    ]
+  },
+  "runeword98": {},
+  "runeword99": {},
+  "rusthandle": {
+    "ed_dmg": [
+      50,
+      60
+    ]
+  },
+  "sanctuary": {
+    "all_res": [
+      50,
+      70
+    ],
+    "defense": null,
+    "ed_def": [
+      130,
+      160
+    ]
+  },
+  "sanders-paragon": {
+    "defense": [
+      3,
+      5
+    ]
+  },
+  "sanders-riprap": {
+    "defense": [
+      5,
+      6
+    ]
+  },
+  "sanders-superstition": {},
+  "sanders-taboo": {
+    "defense": [
+      25,
+      31
+    ],
+    "plus_def": [
+      20,
+      25
+    ]
+  },
+  "sandstorm-trek": {
+    "defense": [
+      158,
+      178
+    ],
+    "ed_def": [
+      140,
+      170
+    ],
+    "poison_res": [
+      40,
+      70
+    ],
+    "str": [
+      10,
+      15
+    ]
+  },
+  "saracens-chance": {
+    "all_res": [
+      15,
+      25
+    ]
+  },
+  "sazabis-cobalt-redeemer": {},
+  "sazabis-ghost-liberator": {
+    "defense": [
+      810,
+      917
+    ],
+    "life": [
+      50,
+      75
+    ]
+  },
+  "sazabis-mental-sheath": {
+    "defense": [
+      175,
+      184
+    ],
+    "fire_res": [
+      15,
+      20
+    ],
+    "light_res": [
+      15,
+      20
+    ]
+  },
+  "schaefers-hammer": {
+    "ed_dmg": [
+      100,
+      130
+    ]
+  },
+  "seraphs-hymn": {},
+  "serpent-lord": {
+    "ed_dmg": [
+      40,
+      80
+    ]
+  },
+  "shadow-dancer": {
+    "defense": [
+      122,
+      144
+    ],
+    "dex": [
+      15,
+      25
+    ],
+    "ed_def": [
+      70,
+      100
+    ]
+  },
+  "shadow-killer": {
+    "ed_dmg": [
+      170,
+      220
+    ]
+  },
+  "shadowdancer": {
+    "defense": [
+      122,
+      144
+    ],
+    "dex": [
+      15,
+      25
+    ],
+    "ed_def": [
+      70,
+      100
+    ]
+  },
+  "shadowfang": {},
+  "shadowkiller": {
+    "ed_dmg": [
+      170,
+      220
+    ]
+  },
+  "shaftstop": {
+    "defense": [
+      599,
+      684
+    ],
+    "ed_def": [
+      180,
+      220
+    ]
+  },
+  "siggards-stealth": {},
+  "sigons-gage": {
+    "defense": [
+      12,
+      15
+    ]
+  },
+  "sigons-guard": {
+    "defense": [
+      22,
+      25
+    ]
+  },
+  "sigons-sabot": {
+    "defense": [
+      12,
+      15
+    ]
+  },
+  "sigons-shelter": {},
+  "sigons-visor": {
+    "defense": [
+      55,
+      60
+    ]
+  },
+  "sigons-wrap": {
+    "defense": [
+      8,
+      11
+    ]
+  },
+  "sigurds-staunch": {},
+  "silence": {},
+  "silks-of-the-victor": {
+    "defense": [
+      468,
+      514
+    ],
+    "ed_def": [
+      100,
+      120
+    ],
+    "ed_dmg": [
+      50,
+      100
+    ]
+  },
+  "silkweave": {
+    "defense": [
+      112,
+      130
+    ],
+    "ed_def": [
+      150,
+      190
+    ]
+  },
+  "skewer-of-krintiz": {},
+  "skin-of-the-flayed-one": {
+    "defense": [
+      342,
+      397
+    ],
+    "ed_def": [
+      150,
+      190
+    ],
+    "life_leech": [
+      5,
+      7
+    ]
+  },
+  "skin-of-the-flayerd-one": {
+    "defense": [
+      342,
+      397
+    ],
+    "ed_def": [
+      150,
+      190
+    ],
+    "life_leech": [
+      5,
+      7
+    ]
+  },
+  "skin-of-the-vipermagi": {
+    "all_res": [
+      20,
+      35
+    ],
+    "mdr": [
+      9,
+      13
+    ]
+  },
+  "skull-collector": {},
+  "skull-splitter": {
+    "ar": [
+      50,
+      100
+    ],
+    "ed_dmg": [
+      60,
+      100
+    ]
+  },
+  "skullcollector": {},
+  "skullders-ire": {
+    "defense": [
+      634,
+      732
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "skystrike": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "sling": {
+    "energy": [
+      10,
+      15
+    ],
+    "mf": [
+      10,
+      20
+    ]
+  },
+  "smoke": {},
+  "snakecord": {
+    "defense": [
+      14,
+      15
+    ],
+    "ed_def": [
+      20,
+      30
+    ]
+  },
+  "snowclash": {
+    "defense": [
+      98,
+      116
+    ],
+    "ed_def": [
+      130,
+      170
+    ]
+  },
+  "soul-drainer": {
+    "defense": [
+      129,
+      149
+    ],
+    "ed_def": [
+      90,
+      120
+    ],
+    "life_leech": [
+      4,
+      7
+    ],
+    "mana_leech": [
+      4,
+      7
+    ]
+  },
+  "soul-harvest": {
+    "ed_dmg": [
+      50,
+      90
+    ]
+  },
+  "souldrain": {
+    "defense": [
+      129,
+      149
+    ],
+    "ed_def": [
+      90,
+      120
+    ],
+    "life_leech": [
+      4,
+      7
+    ],
+    "mana_leech": [
+      4,
+      7
+    ]
+  },
+  "soulfeast-tine": {
+    "ar": [
+      150,
+      250
+    ],
+    "ed_dmg": [
+      150,
+      190
+    ]
+  },
+  "soulflay": {
+    "ed_dmg": [
+      70,
+      100
+    ],
+    "mana_leech": [
+      4,
+      10
+    ]
+  },
+  "sparking-mail": {
+    "atld": [
+      10,
+      14
+    ],
+    "defense": [
+      133,
+      140
+    ],
+    "ed_def": [
+      75,
+      85
+    ]
+  },
+  "spectral-shard": {},
+  "spellsteel": {
+    "mdr": [
+      12,
+      15
+    ]
+  },
+  "spike-thorn": {
+    "defense": [
+      360,
+      410
+    ],
+    "dr": [
+      15,
+      20
+    ],
+    "ed_def": [
+      120,
+      150
+    ]
+  },
+  "spineripper": {
+    "ed_dmg": [
+      200,
+      240
+    ]
+  },
+  "spire-of-honor": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "spire-of-lazarus": {},
+  "spirit": {
+    "fcr": [
+      25,
+      35
+    ],
+    "mana": [
+      89,
+      112
+    ]
+  },
+  "spirit-forge": {
+    "defense": [
+      380,
+      449
+    ],
+    "ed_def": [
+      120,
+      160
+    ]
+  },
+  "spirit-keeper": {
+    "defense": [
+      413,
+      443
+    ],
+    "ed_def": [
+      170,
+      190
+    ],
+    "fire_res": [
+      30,
+      40
+    ],
+    "skill_druid": [
+      1,
+      2
+    ]
+  },
+  "spirit-ward": {
+    "all_res": [
+      30,
+      40
+    ],
+    "defense": [
+      393,
+      478
+    ],
+    "ed_def": [
+      130,
+      180
+    ]
+  },
+  "spiritforge": {
+    "defense": [
+      380,
+      449
+    ],
+    "ed_def": [
+      120,
+      160
+    ]
+  },
+  "spiritkeeper": {
+    "defense": [
+      413,
+      443
+    ],
+    "ed_def": [
+      170,
+      190
+    ],
+    "fire_res": [
+      30,
+      40
+    ],
+    "skill_druid": [
+      1,
+      2
+    ]
+  },
+  "spiritual-custodian": {
+    "defense": [
+      666,
+      882
+    ],
+    "plus_def": [
+      305,
+      415
+    ]
+  },
+  "splendor": {
+    "defense": null,
+    "ed_def": [
+      60,
+      100
+    ]
+  },
+  "staff-of-kings": {},
+  "stealskull": {
+    "defense": [
+      219,
+      248
+    ],
+    "ed_def": [
+      200,
+      240
+    ],
+    "mf": [
+      30,
+      50
+    ]
+  },
+  "stealth": {},
+  "steel": {},
+  "steel-carapace": {
+    "cold_res": [
+      40,
+      60
+    ],
+    "defense": [
+      1618,
+      1785
+    ],
+    "dr": [
+      9,
+      14
+    ],
+    "ed_def": [
+      190,
+      220
+    ]
+  },
+  "steel-carapice": {
+    "cold_res": [
+      40,
+      60
+    ],
+    "defense": [
+      1618,
+      1785
+    ],
+    "dr": [
+      9,
+      14
+    ],
+    "ed_def": [
+      190,
+      220
+    ]
+  },
+  "steel-pillar": {
+    "defense": null,
+    "ed_def": [
+      50,
+      80
+    ],
+    "ed_dmg": [
+      210,
+      260
+    ]
+  },
+  "steel-shade": {
+    "defense": [
+      300,
+      345
+    ],
+    "ed_def": [
+      100,
+      130
+    ],
+    "mana_leech": [
+      4,
+      8
+    ]
+  },
+  "steelclash": {
+    "defense": [
+      50,
+      58
+    ],
+    "ed_def": [
+      60,
+      100
+    ]
+  },
+  "steeldriver": {
+    "ed_dmg": [
+      150,
+      250
+    ]
+  },
+  "steelgoad": {
+    "ed_dmg": [
+      60,
+      80
+    ]
+  },
+  "steelpillar": {
+    "defense": null,
+    "ed_def": [
+      50,
+      80
+    ],
+    "ed_dmg": [
+      210,
+      260
+    ]
+  },
+  "steelrend": {
+    "defense": [
+      232,
+      281
+    ],
+    "ed_dmg": [
+      30,
+      60
+    ],
+    "plus_def": [
+      170,
+      210
+    ],
+    "str": [
+      15,
+      20
+    ]
+  },
+  "steelshade": {
+    "defense": [
+      300,
+      345
+    ],
+    "ed_def": [
+      100,
+      130
+    ],
+    "mana_leech": [
+      4,
+      8
+    ]
+  },
+  "stone": {
+    "defense": null,
+    "ed_def": [
+      220,
+      260
+    ]
+  },
+  "stone-crusher": {
+    "ed_dmg": [
+      280,
+      320
+    ],
+    "str": [
+      20,
+      30
+    ]
+  },
+  "stoneraven": {
+    "all_res": [
+      30,
+      50
+    ],
+    "defense": null,
+    "ed_dmg": [
+      230,
+      280
+    ],
+    "plus_def": [
+      400,
+      600
+    ],
+    "skill_jav_spear": [
+      1,
+      3
+    ]
+  },
+  "stormchaser": {
+    "defense": [
+      161,
+      198
+    ],
+    "ed_def": [
+      160,
+      220
+    ]
+  },
+  "stormeye": {
+    "ed_dmg": [
+      80,
+      120
+    ]
+  },
+  "stormguild": {
+    "defense": [
+      52,
+      54
+    ],
+    "ed_def": [
+      50,
+      60
+    ]
+  },
+  "stormlash": {
+    "ed_dmg": [
+      240,
+      300
+    ]
+  },
+  "stormrider": {},
+  "stormshield": {
+    "defense": [
+      133,
+      148
+    ]
+  },
+  "stormspike": {},
+  "stormspire": {
+    "ed_dmg": [
+      150,
+      250
+    ]
+  },
+  "stormstrike": {
+    "ed_dmg": [
+      70,
+      90
+    ]
+  },
+  "stoutnail": {
+    "atld": [
+      3,
+      10
+    ]
+  },
+  "strength": {},
+  "string-of-ears": {
+    "defense": [
+      102,
+      113
+    ],
+    "dr": [
+      10,
+      15
+    ],
+    "ed_def": [
+      150,
+      180
+    ],
+    "life_leech": [
+      6,
+      8
+    ],
+    "mdr": [
+      10,
+      15
+    ]
+  },
+  "suicide-branch": {},
+  "superkhalimflail": {},
+  "sureshrill-frost": {
+    "ed_dmg": [
+      150,
+      180
+    ]
+  },
+  "swordback-hold": {
+    "defense": [
+      43,
+      51
+    ],
+    "ed_def": [
+      30,
+      60
+    ]
+  },
+  "swordguard": {
+    "all_res": [
+      20,
+      30
+    ],
+    "atld": [
+      15,
+      25
+    ],
+    "ed_dmg": [
+      180,
+      230
+    ]
+  },
+  "taebaeks-glory": {
+    "defense": [
+      203,
+      220
+    ]
+  },
+  "tal-rashas-adjudication": {},
+  "tal-rashas-fine-spun-cloth": {
+    "defense": [
+      35,
+      40
+    ],
+    "mf": [
+      10,
+      15
+    ]
+  },
+  "tal-rashas-fire-spun-cloth": {
+    "defense": [
+      35,
+      40
+    ],
+    "mf": [
+      10,
+      15
+    ]
+  },
+  "tal-rashas-guardianship": {
+    "defense": [
+      833,
+      941
+    ]
+  },
+  "tal-rashas-horadric-crest": {
+    "defense": [
+      99,
+      131
+    ]
+  },
+  "tal-rashas-howling-wind": {
+    "defense": [
+      833,
+      941
+    ]
+  },
+  "tal-rashas-lidless-eye": {},
+  "tancreds-crowbill": {},
+  "tancreds-hobnails": {
+    "defense": [
+      2,
+      3
+    ]
+  },
+  "tancreds-skull": {
+    "defense": [
+      33,
+      36
+    ]
+  },
+  "tancreds-spine": {
+    "defense": [
+      150,
+      161
+    ]
+  },
+  "tancreds-weird": {},
+  "tarnhelm": {
+    "defense": [
+      8,
+      11
+    ],
+    "mf": [
+      25,
+      50
+    ]
+  },
+  "tearhaunch": {
+    "defense": [
+      60,
+      63
+    ],
+    "ed_def": [
+      60,
+      80
+    ]
+  },
+  "telling-of-beads": {
+    "atld": [
+      8,
+      10
+    ],
+    "poison_res": [
+      35,
+      50
+    ]
+  },
+  "temper": {
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "fire_res": [
+      10,
+      30
+    ]
+  },
+  "templars-might": {
+    "def_vs_missile": [
+      250,
+      300
+    ],
+    "defense": [
+      1622,
+      1923
+    ],
+    "ed_def": [
+      170,
+      220
+    ],
+    "stamina": [
+      40,
+      50
+    ],
+    "str": [
+      10,
+      15
+    ]
+  },
+  "the-atlantean": {
+    "ar": [
+      100,
+      125
+    ],
+    "ed_dmg": [
+      250,
+      300
+    ]
+  },
+  "the-atlantian": {
+    "ar": [
+      100,
+      125
+    ],
+    "ed_dmg": [
+      250,
+      300
+    ]
+  },
+  "the-battlebranch": {
+    "ar": [
+      50,
+      100
+    ],
+    "ed_dmg": [
+      50,
+      70
+    ]
+  },
+  "the-cats-eye": {},
+  "the-centurion": {
+    "defense": [
+      51,
+      54
+    ]
+  },
+  "the-chieftain": {
+    "all_res": [
+      10,
+      20
+    ]
+  },
+  "the-chieftan": {
+    "all_res": [
+      10,
+      20
+    ]
+  },
+  "the-cranium-basher": {
+    "ed_dmg": [
+      200,
+      240
+    ]
+  },
+  "the-diggler": {},
+  "the-dragon-chang": {},
+  "the-eye-of-etlich": {
+    "def_vs_missile": [
+      10,
+      40
+    ],
+    "life_leech": [
+      3,
+      7
+    ],
+    "light_radius": [
+      1,
+      5
+    ]
+  },
+  "the-face-of-horror": {
+    "defense": [
+      34,
+      52
+    ]
+  },
+  "the-fetid-sprinkler": {
+    "ar": [
+      150,
+      200
+    ],
+    "ed_dmg": [
+      160,
+      190
+    ]
+  },
+  "the-gavel-of-pain": {
+    "ed_dmg": [
+      130,
+      160
+    ]
+  },
+  "the-generals-tan-do-li-ga": {
+    "ed_dmg": [
+      50,
+      60
+    ]
+  },
+  "the-gladiators-bane": {
+    "defense": [
+      1255,
+      1496
+    ],
+    "dr": [
+      15,
+      20
+    ],
+    "ed_def": [
+      150,
+      200
+    ],
+    "mdr": [
+      15,
+      20
+    ]
+  },
+  "the-gnasher": {
+    "ed_dmg": [
+      60,
+      70
+    ]
+  },
+  "the-grandfather": {
+    "ed_dmg": [
+      150,
+      250
+    ]
+  },
+  "the-grim-reaper": {
+    "ed_dmg": [
+      80,
+      120
+    ],
+    "mana_leech": [
+      5,
+      9
+    ]
+  },
+  "the-hand-of-broc": {
+    "defense": null,
+    "ed_def": [
+      10,
+      20
+    ]
+  },
+  "the-humongous": {
+    "ed_dmg": [
+      80,
+      120
+    ],
+    "max_dmg": [
+      15,
+      25
+    ],
+    "str": [
+      20,
+      30
+    ]
+  },
+  "the-impaler": {
+    "ed_dmg": [
+      170,
+      240
+    ]
+  },
+  "the-iron-jang-bong": {},
+  "the-jade-tan-do": {
+    "ar": [
+      100,
+      150
+    ]
+  },
+  "the-mahim-oak-curio": {},
+  "the-meat-scraper": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "the-minataur": {
+    "ed_dmg": [
+      140,
+      200
+    ],
+    "str": [
+      15,
+      20
+    ]
+  },
+  "the-minotaur": {
+    "ed_dmg": [
+      140,
+      200
+    ],
+    "str": [
+      15,
+      20
+    ]
+  },
+  "the-oculus": {},
+  "the-patriarch": {
+    "ed_dmg": [
+      100,
+      120
+    ]
+  },
+  "the-reapers-toll": {
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "life_leech": [
+      11,
+      15
+    ]
+  },
+  "the-redeemer": {
+    "ed_dmg": [
+      250,
+      300
+    ]
+  },
+  "the-reedeemer": {
+    "ed_dmg": [
+      250,
+      300
+    ]
+  },
+  "the-rising-sun": {},
+  "the-salamander": {},
+  "the-scalper": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "life_leech": [
+      4,
+      6
+    ]
+  },
+  "the-spirit-shroud": {
+    "mdr": [
+      7,
+      11
+    ]
+  },
+  "the-stone-of-jordan": {},
+  "the-tannr-gorerod": {
+    "ed_dmg": [
+      200,
+      220
+    ],
+    "life_leech": [
+      5,
+      9
+    ]
+  },
+  "the-vile-husk": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "the-ward": {
+    "all_res": [
+      30,
+      50
+    ]
+  },
+  "thudergods-vigor": {
+    "defense": [
+      137,
+      159
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "thundergods-vigor": {
+    "defense": [
+      137,
+      159
+    ],
+    "ed_def": [
+      160,
+      200
+    ]
+  },
+  "thunderstroke": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "skill_jav_spear": [
+      2,
+      4
+    ]
+  },
+  "tiamats-rebuke": {
+    "all_res": [
+      25,
+      35
+    ],
+    "defense": [
+      163,
+      204
+    ],
+    "ed_def": [
+      140,
+      200
+    ]
+  },
+  "titans-revenge": {
+    "ed_dmg": [
+      150,
+      200
+    ],
+    "life_leech": [
+      5,
+      9
+    ]
+  },
+  "todesfaelle-flamme": {
+    "ed_dmg": [
+      120,
+      160
+    ]
+  },
+  "tomb-reaver": {
+    "all_res": [
+      30,
+      50
+    ],
+    "ed_dmg": [
+      200,
+      280
+    ],
+    "mf": [
+      50,
+      80
+    ],
+    "sockets": [
+      1,
+      3
+    ]
+  },
+  "toothrow": {
+    "atld": [
+      20,
+      40
+    ],
+    "defense": [
+      713,
+      888
+    ],
+    "ed_def": [
+      160,
+      220
+    ],
+    "plus_def": [
+      40,
+      60
+    ]
+  },
+  "torch-of-iro": {},
+  "trang-ouls-claws": {
+    "defense": [
+      67,
+      74
+    ]
+  },
+  "trang-ouls-girth": {
+    "defense": [
+      134,
+      166
+    ],
+    "mana": [
+      25,
+      50
+    ],
+    "plus_def": [
+      75,
+      100
+    ]
+  },
+  "trang-ouls-guise": {
+    "defense": [
+      180,
+      257
+    ],
+    "plus_def": [
+      80,
+      100
+    ]
+  },
+  "trang-ouls-scales": {},
+  "trang-ouls-wing": {
+    "defense": [
+      175,
+      189
+    ],
+    "fire_res": [
+      38,
+      45
+    ]
+  },
+  "treachery": {},
+  "treads-of-cthon": {
+    "defense": [
+      25,
+      26
+    ],
+    "ed_def": [
+      30,
+      40
+    ]
+  },
+  "twitchthroe": {
+    "defense": [
+      57,
+      60
+    ]
+  },
+  "tyraels-might": {
+    "all_res": [
+      20,
+      30
+    ],
+    "defense": [
+      1322,
+      1502
+    ],
+    "ed_def": [
+      120,
+      150
+    ],
+    "str": [
+      20,
+      30
+    ]
+  },
+  "umbral-disk": {
+    "defense": [
+      45,
+      46
+    ],
+    "ed_def": [
+      40,
+      50
+    ]
+  },
+  "umes-lament": {},
+  "unbending-will": {
+    "ed_dmg": [
+      300,
+      350
+    ],
+    "ias": [
+      20,
+      30
+    ],
+    "life_leech": [
+      8,
+      10
+    ]
+  },
+  "undead-crown": {
+    "defense": [
+      99,
+      113
+    ],
+    "ed_def": [
+      30,
+      60
+    ]
+  },
+  "unique-warlock-helm": {
+    "defense": [
+      217,
+      274
+    ],
+    "ed_def": [
+      150,
+      215
+    ],
+    "minus_fire_res": [
+      5,
+      8
+    ],
+    "minus_res": null
+  },
+  "valkiry-wing": {
+    "defense": [
+      247,
+      297
+    ],
+    "ed_def": [
+      150,
+      200
+    ],
+    "skill_amazon": [
+      1,
+      2
+    ]
+  },
+  "valkyrie-wing": {
+    "defense": [
+      247,
+      297
+    ],
+    "ed_def": [
+      150,
+      200
+    ],
+    "skill_amazon": [
+      1,
+      2
+    ]
+  },
+  "vampire-gaze": {
+    "dr": [
+      15,
+      20
+    ],
+    "life_leech": [
+      6,
+      8
+    ],
+    "mana_leech": [
+      6,
+      8
+    ],
+    "mdr": [
+      10,
+      15
+    ]
+  },
+  "vampiregaze": {
+    "dr": [
+      15,
+      20
+    ],
+    "life_leech": [
+      6,
+      8
+    ],
+    "mana_leech": [
+      6,
+      8
+    ],
+    "mdr": [
+      10,
+      15
+    ]
+  },
+  "veil-of-steel": {
+    "dr": [
+      15,
+      25
+    ]
+  },
+  "venom": {},
+  "venom-grip": {
+    "defense": [
+      97,
+      118
+    ],
+    "ed_def": [
+      130,
+      160
+    ],
+    "plus_def": [
+      15,
+      25
+    ]
+  },
+  "venom-ward": {
+    "defense": [
+      110,
+      138
+    ],
+    "ed_def": [
+      60,
+      100
+    ]
+  },
+  "venomsward": {
+    "defense": [
+      110,
+      138
+    ],
+    "ed_def": [
+      60,
+      100
+    ]
+  },
+  "verdugos-hearty-cord": {
+    "defense": [
+      125,
+      158
+    ],
+    "dr": [
+      10,
+      15
+    ],
+    "ed_def": [
+      90,
+      140
+    ],
+    "stamina": [
+      100,
+      120
+    ]
+  },
+  "verdungos-hearty-cord": {
+    "defense": [
+      125,
+      158
+    ],
+    "dr": [
+      10,
+      15
+    ],
+    "ed_def": [
+      90,
+      140
+    ],
+    "stamina": [
+      100,
+      120
+    ]
+  },
+  "victors-silk": {
+    "defense": [
+      468,
+      514
+    ],
+    "ed_def": [
+      100,
+      120
+    ],
+    "ed_dmg": [
+      50,
+      100
+    ]
+  },
+  "vidalas-ambush": {
+    "defense": [
+      64,
+      67
+    ]
+  },
+  "vidalas-barb": {},
+  "vidalas-fetlock": {
+    "defense": [
+      9,
+      11
+    ]
+  },
+  "vidalas-snare": {},
+  "vigilance": {
+    "all_res": [
+      25,
+      35
+    ],
+    "defense": null,
+    "ed_def": [
+      75,
+      100
+    ],
+    "life": [
+      20,
+      40
+    ],
+    "mana": [
+      20,
+      40
+    ]
+  },
+  "viperfork": {
+    "ar": [
+      200,
+      250
+    ],
+    "ed_dmg": [
+      190,
+      240
+    ],
+    "poison_res": [
+      30,
+      50
+    ]
+  },
+  "visceratuant": {
+    "defense": [
+      100,
+      125
+    ],
+    "ed_def": [
+      100,
+      150
+    ]
+  },
+  "voice-of-reason": {},
+  "void": {
+    "all_attr": [
+      8,
+      12
+    ]
+  },
+  "wall-of-the-eyeless": {
+    "defense": [
+      50,
+      53
+    ],
+    "ed_def": [
+      30,
+      40
+    ]
+  },
+  "war-bonnet": {
+    "defense": [
+      17,
+      19
+    ]
+  },
+  "war-traveler": {
+    "atld": [
+      5,
+      10
+    ],
+    "defense": [
+      120,
+      139
+    ],
+    "ed_def": [
+      150,
+      190
+    ],
+    "mf": [
+      30,
+      50
+    ]
+  },
+  "warlords-authority": {
+    "defense": [
+      8,
+      11
+    ]
+  },
+  "warlords-conquest": {
+    "defense": [
+      12,
+      15
+    ]
+  },
+  "warlords-crushers": {
+    "defense": [
+      12,
+      15
+    ]
+  },
+  "warlords-lust": {
+    "defense": [
+      45,
+      50
+    ]
+  },
+  "warlords-mantle": {},
+  "warlords-trust": {},
+  "warpspear": {},
+  "warrivs-warder": {},
+  "warshrike": {
+    "ed_dmg": [
+      200,
+      250
+    ]
+  },
+  "wartraveler": {
+    "atld": [
+      5,
+      10
+    ],
+    "defense": [
+      120,
+      139
+    ],
+    "ed_def": [
+      150,
+      190
+    ],
+    "mf": [
+      30,
+      50
+    ]
+  },
+  "waterwalk": {
+    "defense": [
+      112,
+      124
+    ],
+    "ed_def": [
+      180,
+      210
+    ],
+    "life": [
+      45,
+      65
+    ]
+  },
+  "wealth": {},
+  "whichwild-string": {
+    "ed_dmg": [
+      150,
+      170
+    ]
+  },
+  "white": {},
+  "whitstans-guard": {},
+  "widowmaker": {
+    "ed_dmg": [
+      150,
+      200
+    ]
+  },
+  "wihtstans-guard": {},
+  "wilhelms-pride": {},
+  "wind": {
+    "ed_dmg": [
+      120,
+      160
+    ]
+  },
+  "windforce": {
+    "mana_leech": [
+      6,
+      8
+    ]
+  },
+  "windhammer": {
+    "ed_dmg": [
+      180,
+      230
+    ]
+  },
+  "wisdom": {
+    "mana_leech": [
+      4,
+      8
+    ]
+  },
+  "wisp": {
+    "mf": [
+      10,
+      20
+    ]
+  },
+  "wisp-projector": {
+    "mf": [
+      10,
+      20
+    ]
+  },
+  "witchwild-string": {
+    "ed_dmg": [
+      150,
+      170
+    ]
+  },
+  "witherstring": {
+    "ed_dmg": [
+      40,
+      50
+    ]
+  },
+  "wizardspike": {},
+  "wizendraw": {
+    "ar": [
+      50,
+      100
+    ],
+    "ed_dmg": [
+      70,
+      80
+    ],
+    "minus_cold_res": [
+      20,
+      35
+    ],
+    "minus_res": null
+  },
+  "woestave": {
+    "ed_dmg": [
+      20,
+      40
+    ]
+  },
+  "wolfhowl": {
+    "defense": [
+      332,
+      377
+    ],
+    "dex": [
+      8,
+      15
+    ],
+    "ed_def": [
+      120,
+      150
+    ],
+    "str": [
+      8,
+      15
+    ]
+  },
+  "wormskull": {
+    "defense": [
+      33,
+      36
+    ]
+  },
+  "wraith-flight": {
+    "ed_dmg": [
+      150,
+      190
+    ],
+    "life_leech": [
+      9,
+      13
+    ]
+  },
+  "wraithflight": {
+    "ed_dmg": [
+      150,
+      190
+    ],
+    "life_leech": [
+      9,
+      13
+    ]
+  },
+  "wraithstep": {
+    "defense": [
+      99,
+      128
+    ],
+    "dex": [
+      10,
+      15
+    ],
+    "energy": [
+      10,
+      15
+    ],
+    "plus_def": [
+      40,
+      60
+    ]
+  },
+  "wrath": {},
+  "zakarums-hand": {
+    "ed_dmg": [
+      180,
+      220
+    ]
+  },
+  "zakarums-salvation": {},
+  "zephyr": {}
 }

@@ -245,6 +245,71 @@
       font-size: 0.78rem;
       margin-top: 2px;
     }
+    .roll-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 7px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      vertical-align: middle;
+      letter-spacing: 0.01em;
+    }
+    .roll-perfect {
+      background: linear-gradient(135deg, rgba(242, 207, 126, 0.28), rgba(255, 196, 54, 0.16));
+      border: 1px solid var(--gold-bright);
+      color: #ffe28a;
+      box-shadow: 0 0 8px rgba(242, 207, 126, 0.28);
+    }
+    .roll-high {
+      background: rgba(76, 175, 80, 0.16);
+      border: 1px solid rgba(76, 175, 80, 0.55);
+      color: #8ee092;
+    }
+    .roll-mid {
+      background: rgba(199, 169, 107, 0.14);
+      border: 1px solid rgba(199, 169, 107, 0.45);
+      color: var(--gold-bright);
+    }
+    .roll-low {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .roll-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 0.73rem;
+    }
+    .roll-stat-pill {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: Consolas, monospace;
+    }
+    .roll-stat-pill.is-max {
+      border-color: rgba(242, 207, 126, 0.55);
+      color: #ffe28a;
+      background: rgba(242, 207, 126, 0.1);
+    }
+    .socket-rune-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      vertical-align: middle;
+      background: rgba(255, 165, 0, 0.16);
+      border: 1px solid rgba(255, 165, 0, 0.55);
+      color: #ffc266;
+    }
     .inline-input {
       width: 110px;
       padding: 4px 7px;
@@ -707,7 +772,7 @@
           </label>
           <label class="toggle-label">
             <input type="checkbox" id="opt-auto-open" />
-            Auto-open Traderie product page on hotkey scan
+            Auto-open Traderie Price Check on hotkey scan
           </label>
         </div>
       </div>
@@ -786,7 +851,15 @@
     <section class="card">
       <h2>
         <span>Trade Inventory</span>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; color:var(--muted);">
+            PC opens:
+            <select id="cfg-pc-target" style="padding:4px 8px; font-size:0.8rem; border-color:var(--gold); color:var(--gold-bright);" title="Choose which Traderie page opens when clicking PC Exact / ±% / ±pts or Batch PC">
+              <option value="price-check">Price Check Tool (Completed)</option>
+              <option value="recent">Recent Trades (Auto-load)</option>
+              <option value="listings">Active Listings</option>
+            </select>
+          </label>
           <button class="small" id="btn-copy-tradelist">Copy For Trade List</button>
           <button class="small" id="btn-export-csv">Export CSV</button>
           <button class="small" id="btn-refresh">Refresh</button>
@@ -1448,6 +1521,7 @@
       $("cfg-game-version").value = s.game_version || "reign of the warlock";
       $("cfg-mode").value = s.mode || "Softcore";
       $("cfg-ladder").value = s.ladder || "Ladder";
+      $("cfg-pc-target").value = s.price_check_target || "price-check";
     }
 
     async function saveSettings(silent = false) {
@@ -1470,6 +1544,7 @@
         game_version: $("cfg-game-version").value,
         mode: $("cfg-mode").value,
         ladder: $("cfg-ladder").value,
+        price_check_target: $("cfg-pc-target").value || "price-check",
       };
       await api("/api/settings", {
         method: "PUT",
@@ -1554,6 +1629,42 @@
       renderTable(data.items);
     }
 
+    function renderSocketedRunesBadge(it) {
+      const runes = it.stats?.socketed_runes;
+      if (!Array.isArray(runes) || !runes.length || it.rarity === "Runeword") return "";
+      const label = runes.length === 1 ? `${runes[0]} Rune` : runes.join(" + ");
+      return `<span class="socket-rune-badge" title="Socketed inside item (${escapeHtml(label)})">Socketed: ${escapeHtml(label)}</span>`;
+    }
+
+    function renderRollBadge(it) {
+      const rq = it.roll_quality;
+      if (!rq) return "";
+      const tip = (rq.stats || [])
+        .map((s) => {
+          const bonusTxt = s.socket_bonus ? ` [base ${s.value}, ${s.raw_value} w/ ${(s.socket_runes || []).join("+")}]` : "";
+          return `${s.label}: ${s.value}${bonusTxt} (${s.min}–${s.max}, ${s.pct}%)`;
+        })
+        .join(" | ");
+      if (rq.is_perfect) {
+        return `<span class="roll-badge roll-perfect" title="${escapeHtml(tip)}">★ PERFECT</span>`;
+      }
+      return `<span class="roll-badge roll-${escapeHtml(rq.tier || "mid")}" title="${escapeHtml(tip)}">${rq.overall_pct}% Roll</span>`;
+    }
+
+    function renderRollBreakdown(it) {
+      const rq = it.roll_quality;
+      if (!rq || !rq.stats || !rq.stats.length) return "";
+      const pills = rq.stats.map((s) => {
+        const cls = s.perfect ? "roll-stat-pill is-max" : "roll-stat-pill";
+        const star = s.perfect ? "★ " : "";
+        const valText = s.socket_bonus
+          ? `${s.value} (+${s.socket_bonus} ${(s.socket_runes || []).join("+")})`
+          : `${s.value}`;
+        return `<span class="${cls}" title="${s.pct}% of ${s.min}–${s.max}">${star}${escapeHtml(s.label)}: ${escapeHtml(valText)} (${s.min}–${s.max})</span>`;
+      }).join("");
+      return `<div class="roll-breakdown">${pills}</div>`;
+    }
+
     function renderSkinPicker(it) {
       const opts = it.variant_options || [];
       if (!opts.length) return "";
@@ -1608,8 +1719,9 @@
               : "—"}
           </td>
           <td>
-            <div class="item-title rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)}</div>
+            <div class="item-title rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)}${renderSocketedRunesBadge(it)}${renderRollBadge(it)}</div>
             <div class="item-sub">${escapeHtml(it.summary_note)}</div>
+            ${renderRollBreakdown(it)}
             <div class="item-sub">
               Traderie search:
               <input class="inline-input" style="width:140px; padding:2px 6px; font-size:0.78rem;"
@@ -1869,6 +1981,11 @@
     $("cfg-game-version").onchange = () => saveSettings(true);
     $("cfg-mode").onchange = () => saveSettings(true);
     $("cfg-ladder").onchange = () => saveSettings(true);
+    $("cfg-pc-target").onchange = async () => {
+      await saveSettings(true);
+      const label = $("cfg-pc-target").selectedOptions[0]?.textContent || "Price Check Tool";
+      showToast(`Price Check buttons now open: ${label}`);
+    };
     $("current-character").onchange = () => {
       const ch = $("current-character").value;
       const tb = defaultTabForChar(ch, $("current-tab").value);

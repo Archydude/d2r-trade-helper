@@ -71,6 +71,7 @@ PROP_CODE_TO_STAT_KEYS: dict[str, list[str]] = {
     "stack": ["stack_size"],
     "red-dmg%": ["dr"],
     "red-dmg": ["dr"],
+    "red-mag": ["mdr"],
     "ama": ["skill_amazon"],
     "ass": ["skill_assassin"],
     "bar": ["skill_barb"],
@@ -102,27 +103,60 @@ SKILLTAB_MAP = {
 }
 
 
-def extract_variable_keys(
+def _to_int(val: object) -> int | None:
+    if val is None:
+        return None
+    try:
+        return int(round(float(val)))
+    except (TypeError, ValueError):
+        return None
+
+
+def extract_variable_ranges(
     props: list[tuple[object, object, object, object]],
     armor_table: dict,
     armor_code: str | None = None,
-) -> list[str]:
-    keys: set[str] = set()
+) -> dict[str, list[int] | None]:
+    """Return {stat_key: [min_val, max_val] | None} for all variable stats on an item.
+
+    A value of `[min, max]` means the stat rolls numerically between `min` and `max` (inclusive).
+    A value of `None` means the stat is variable for Traderie filtering (e.g. random class on Torch)
+    but not a numeric min-to-max roll quality metric.
+    """
+    ranges: dict[str, list[int] | None] = {}
     has_ed_def = False
+    flat_ac_min = 0
+    flat_ac_max = 0
+
+    def _put(key: str, rng: list[int] | None) -> None:
+        if key not in ranges or ranges[key] is None:
+            ranges[key] = rng
+        elif rng is not None:
+            prev = ranges[key]
+            assert prev is not None
+            ranges[key] = [min(prev[0], rng[0]), max(prev[1], rng[1])]
+
     for code, par, mn, mx in props:
         if not code:
             continue
         c = str(code).strip().lower()
         if c == "ac%":
             has_ed_def = True
+        if c == "ac":
+            lo_ac, hi_ac = _to_int(mn), _to_int(mx)
+            if lo_ac is not None and hi_ac is not None:
+                flat_ac_min += min(lo_ac, hi_ac)
+                flat_ac_max += max(lo_ac, hi_ac)
         if c == "randclassskill":
-            keys.update(PROP_CODE_TO_STAT_KEYS["randclassskill"])
+            for sk in PROP_CODE_TO_STAT_KEYS["randclassskill"]:
+                _put(sk, None)
             continue
         if mn is None or mx is None:
             continue
-        try:
-            is_var = float(mn) != float(mx)
-        except (TypeError, ValueError):
+        lo_i, hi_i = _to_int(mn), _to_int(mx)
+        if lo_i is not None and hi_i is not None:
+            is_var = lo_i != hi_i
+        else:
             is_var = str(mn) != str(mx)
         if not is_var:
             continue
@@ -130,22 +164,49 @@ def extract_variable_keys(
             try:
                 sk = SKILLTAB_MAP.get(int(par))
                 if sk:
-                    keys.add(sk)
+                    rng = [min(lo_i, hi_i), max(lo_i, hi_i)] if (lo_i is not None and hi_i is not None) else None
+                    _put(sk, rng)
             except (TypeError, ValueError):
                 pass
             continue
         if c in PROP_CODE_TO_STAT_KEYS:
-            keys.update(PROP_CODE_TO_STAT_KEYS[c])
+            # For negative enemy res (pierce-*), parser extracts positive magnitude (e.g. 45..55)
+            if c.startswith("pierce-") and lo_i is not None and hi_i is not None:
+                a, b = abs(lo_i), abs(hi_i)
+                rng = [min(a, b), max(a, b)]
+            elif lo_i is not None and hi_i is not None:
+                rng = [min(lo_i, hi_i), max(lo_i, hi_i)]
+            else:
+                rng = None
+            for stat_key in PROP_CODE_TO_STAT_KEYS[c]:
+                # Do not copy ac%/ac raw percentage into total 'defense' range
+                if stat_key == "defense" and c in {"ac%", "ac"}:
+                    _put("defense", None)
+                elif stat_key == "minus_res" and c.startswith("pierce-"):
+                    _put("minus_res", None)
+                else:
+                    _put(stat_key, rng)
 
-    # In D2R, armor items WITH fixed ac% spawn at maxac+1 (fixed defense);
-    # armor items WITHOUT ac% roll random base defense when minac < maxac.
+    # In D2R, armor items WITH ac% spawn at fixed base maxac+1 (so ed_def is the exact roll);
+    # armor items WITHOUT ac% roll random base defense [minac..maxac] (+ any flat +Defense 'ac').
     if armor_code and armor_code in armor_table and not has_ed_def:
         a = armor_table[armor_code]
-        minac, maxac = a.get("minac"), a.get("maxac")
-        if isinstance(minac, (int, float)) and isinstance(maxac, (int, float)) and minac < maxac:
-            keys.add("defense")
+        minac, maxac = _to_int(a.get("minac")), _to_int(a.get("maxac"))
+        if minac is not None and maxac is not None and (minac < maxac or flat_ac_min < flat_ac_max):
+            _put("defense", [minac + flat_ac_min, maxac + flat_ac_max])
+    elif armor_code and armor_code in armor_table and has_ed_def and "ed_def" in ranges and ranges["ed_def"]:
+        # Also compute exact total Defense range for armor with variable ac% (base = maxac + 1)
+        a = armor_table[armor_code]
+        maxac = _to_int(a.get("maxac"))
+        ed_lo, ed_hi = ranges["ed_def"]
+        if maxac is not None:
+            base_ac = maxac + 1
+            def_lo = int(base_ac * (100 + ed_lo) // 100) + flat_ac_min
+            def_hi = int(base_ac * (100 + ed_hi) // 100) + flat_ac_max
+            if def_lo < def_hi:
+                ranges["defense"] = [def_lo, def_hi]
 
-    return sorted(keys)
+    return dict(sorted(ranges.items()))
 
 
 def main() -> None:
@@ -165,13 +226,21 @@ def main() -> None:
                 names.append(clean)
         return names
 
-    db_out: dict[str, list[str]] = {}
+    db_out: dict[str, dict[str, list[int] | None]] = {}
 
-    def record(raw_name: str, var_keys: list[str]) -> None:
+    def record(raw_name: str, var_ranges: dict[str, list[int] | None]) -> None:
         for nm in resolve_names(raw_name):
             slug = slugify(nm)
-            if slug:
-                db_out[slug] = sorted(set(db_out.get(slug, [])) | set(var_keys))
+            if not slug:
+                continue
+            existing = db_out.setdefault(slug, {})
+            for k, rng in var_ranges.items():
+                if k not in existing or existing[k] is None:
+                    existing[k] = rng
+                elif rng is not None:
+                    prev = existing[k]
+                    assert prev is not None
+                    existing[k] = [min(prev[0], rng[0]), max(prev[1], rng[1])]
 
     for v in uniqueitems.values():
         if not isinstance(v, dict) or not v.get("index"):
@@ -180,29 +249,29 @@ def main() -> None:
             if v.get("index") not in ("Hellfire Torch", "Annihilus", "Gheed's Fortune"):
                 continue
         props = [(v.get(f"prop{i}"), v.get(f"par{i}"), v.get(f"min{i}"), v.get(f"max{i}")) for i in range(1, 13)]
-        var_keys = extract_variable_keys(props, armor, armor_code=str(v.get("code") or ""))
-        record(str(v["index"]).strip(), var_keys)
+        var_ranges = extract_variable_ranges(props, armor, armor_code=str(v.get("code") or ""))
+        record(str(v["index"]).strip(), var_ranges)
 
     for v in setitems.values():
         if not isinstance(v, dict) or not v.get("index"):
             continue
         props = [(v.get(f"prop{i}"), v.get(f"par{i}"), v.get(f"min{i}"), v.get(f"max{i}")) for i in range(1, 10)]
-        var_keys = extract_variable_keys(props, armor, armor_code=str(v.get("item") or ""))
-        record(str(v["index"]).strip(), var_keys)
+        var_ranges = extract_variable_ranges(props, armor, armor_code=str(v.get("item") or ""))
+        record(str(v["index"]).strip(), var_ranges)
 
     for k, v in runes.items():
         if not isinstance(v, dict) or not v.get("complete"):
             continue
         props = [(v.get(f"T1Code{i}"), v.get(f"T1Param{i}"), v.get(f"T1Min{i}"), v.get(f"T1Max{i}")) for i in range(1, 8)]
-        var_keys = extract_variable_keys(props, armor, armor_code=None)
+        var_ranges = extract_variable_ranges(props, armor, armor_code=None)
         rw_name = str(v.get("*Rune Name") or k).strip()
-        record(rw_name, var_keys)
+        record(rw_name, var_ranges)
         if v.get("Name"):
-            record(str(v["Name"]).strip(), var_keys)
+            record(str(v["Name"]).strip(), var_ranges)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(db_out, indent=2, sort_keys=True), encoding="utf-8")
-    print(f"Wrote {len(db_out)} slugs to {OUT_PATH}")
+    print(f"Wrote {len(db_out)} slugs with min-max ranges to {OUT_PATH}")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from d2r_trade_helper.ocr_engine import detect_tooltip_crop, run_ocr_on_image
 from d2r_trade_helper.parser import (
     build_traderie_create_url,
     build_traderie_url,
+    compute_roll_quality,
     parse_tooltip_lines,
 )
 from d2r_trade_helper.server import create_app
@@ -83,6 +84,22 @@ def test_unique_shako_ocr_and_parse():
         settings={"variable_stats_only": "false"},
     )
     assert "prop_461Min=50&prop_461Max=50" in shako_all
+
+    # Roll Quality % & Perfect indicator checks
+    from d2r_trade_helper.parser import compute_roll_quality
+
+    rq_shako = compute_roll_quality("Harlequin Crest", {"defense": 138}, "Unique")
+    assert rq_shako is not None and rq_shako["overall_pct"] == 93 and rq_shako["tier"] == "high"
+    rq_shako_perf = compute_roll_quality("Harlequin Crest", {"defense": 141}, "Unique")
+    assert rq_shako_perf is not None and rq_shako_perf["is_perfect"] is True and rq_shako_perf["tier"] == "perfect"
+    rq_inf = compute_roll_quality("Infinity", {"ed_dmg": "+287% EDmg", "minus_light_res": 51}, "Runeword")
+    assert rq_inf is not None and rq_inf["overall_pct"] == 53 and len(rq_inf["stats"]) == 2
+    rq_torch = compute_roll_quality("Hellfire Torch", {"all_attr": "+20 Attr", "all_res": "+20 All Res", "skill_druid": 3}, "Unique")
+    assert rq_torch is not None and rq_torch["is_perfect"] is True and rq_torch["overall_pct"] == 100
+    rq_unid = compute_roll_quality("Chance Guards", {"defense": 28, "unidentified": "Unid"}, "Unique")
+    assert rq_unid is None
+    rq_rare = compute_roll_quality("Ring", {"fcr": "10% FCR"}, "Rare")
+    assert rq_rare is None
 
 
 def test_eth_4os_thresher_ocr_and_parse():
@@ -971,6 +988,147 @@ def test_wide_runeword_tooltip_broken_by_vertical_inventory_pillar():
     assert parsed.stats.get("ed_dmg") == "+344% EDmg"
 
 
+def test_borderless_equipped_tooltip_over_inventory_grid_not_sliced():
+    """Regression test: borderless equipped Unique tooltip (Skin of the Vipermagi) over Inventory grid lines."""
+    bg = Image.new("RGB", (1920, 1080), (54, 48, 42))
+    draw = ImageDraw.Draw(bg)
+    # Inventory backpack panel with brass horizontal grid dividers running behind the tooltip
+    draw.rectangle([1230, 110, 1798, 860], fill=(38, 34, 30), outline=(120, 112, 96), width=2)
+    draw.line([(1270, 466), (1712, 466)], fill=(125, 118, 102), width=1)
+    draw.line([(1270, 601), (1712, 601)], fill=(125, 118, 102), width=1)
+
+    # Borderless translucent black equipped tooltip spanning y=468..820 right over the y=601 divider
+    x0, y0, box_w, box_h = 1339, 468, 365, 352
+    draw.rectangle([x0, y0, x0 + box_w, y0 + box_h], fill=(8, 8, 10))
+    # Faint Inventory divider peeking at sides (y=466 and y=601 outside/faintly inside)
+    draw.line([(1270, 466), (1712, 466)], fill=(115, 110, 98), width=1)
+    draw.line([(1270, 601), (1338, 601)], fill=(115, 110, 98), width=1)
+    draw.line([(1705, 601), (1712, 601)], fill=(115, 110, 98), width=1)
+
+    font = _load_font(19)
+    lines = [
+        ("SKIN OF THE VIPERMAGI", (199, 179, 119)),
+        ("SERPENTSKIN ARMOR", (199, 179, 119)),
+        ("Defense: 279", (105, 105, 255)),
+        ("Durability: 16 of 24", (235, 235, 235)),
+        ("Required Strength: 43", (235, 235, 235)),
+        ("Required Level: 47", (235, 235, 235)),
+        ("+1 to All Skills", (105, 105, 255)),
+        ("+30% Faster Cast Rate", (105, 105, 255)),
+        ("+120% Enhanced Defense", (105, 105, 255)),
+        ("All Resistances +35", (105, 105, 255)),
+        ("Magic Damage Reduced by 11", (105, 105, 255)),
+        ("Socketed (1)", (105, 105, 255)),
+    ]
+    y = y0 + 10
+    for txt, col in lines:
+        bb = draw.textbbox((0, 0), txt, font=font)
+        tw = bb[2] - bb[0]
+        draw.text((x0 + (box_w - tw) // 2, y), txt, fill=col, font=font)
+        y += 27
+
+    cropped = detect_tooltip_crop(bg, cursor_pos=(1510, 365))
+    assert cropped.height >= 330, f"Borderless equipped tooltip was sliced! Got height={cropped.height}"
+    ocr = run_ocr_on_image(bg, cursor_pos=(1510, 365), auto_crop=True)
+    parsed = parse_tooltip_lines([l.text for l in ocr.lines], detected_rarity=ocr.detected_rarity)
+    assert parsed.rarity == "Unique"
+    assert parsed.name == "Skin of the Vipermagi"
+    assert parsed.stats.get("fcr") == "30% FCR"
+    assert parsed.stats.get("all_res") == "+35 All Res"
+    assert parsed.stats.get("mdr") == "MDR 11"
+    assert parsed.sockets == 1
+    rq = compute_roll_quality(parsed.name, parsed.stats, parsed.rarity, base_type=parsed.base_type)
+    assert rq is not None
+    assert rq["overall_pct"] == 75  # All Res 35/35 (100%) + MDR 11/13 (50%) -> avg 75%
+    assert rq["is_perfect"] is False
+
+
+def test_socketed_um_rune_in_vipermagi_and_base_roll_quality():
+    """Socketed runes ('Um', 'UmMm' stutter, 'BerBer') stay Unique, emit prop_Sockets + prop_402 + prop_414, and subtract rune bonus for Roll Quality %."""
+    # 1. Perfect 35 All Res Vipermagi socketed with Um -> displays +50 All Res, base roll 35 (100% ★)
+    parsed = parse_tooltip_lines(
+        [
+            "Skin of the Vipermagi",
+            "Serpentskin Armor",
+            "'UmMm'",  # also tests Exocet LSTM stutter recovery -> ['Um']
+            "Defense: 279",
+            "+1 to all Skills",
+            "+30% Faster Cast Rate",
+            "+120% Enhanced Defense",
+            "All Resistances +50",
+            "Magic Damage Reduced by 11",
+            "Socketed (1)",
+        ],
+        detected_rarity="Unique",
+    )
+    assert parsed.rarity == "Unique"  # Must NOT be misclassified as Runeword!
+    assert parsed.sockets == 1
+    assert parsed.stats.get("socketed_runes") == ["Um"]
+    assert "1os [Um]" in parsed.summary_note
+
+    rq = compute_roll_quality(parsed.name, parsed.stats, parsed.rarity, sockets=parsed.sockets, base_type=parsed.base_type)
+    assert rq is not None
+    assert rq["overall_pct"] == 75
+    res_entry = next(s for s in rq["stats"] if s["key"] == "all_res")
+    assert res_entry["value"] == 35
+    assert res_entry["raw_value"] == 50
+    assert res_entry["socket_bonus"] == 15
+    assert res_entry["perfect"] is True
+
+    # 2. Mid-roll 28 All Res Vipermagi socketed with Um -> displays +43 All Res, base roll 28 (53%, NOT fake 100%!)
+    mid = parse_tooltip_lines(
+        [
+            "Skin of the Vipermagi",
+            "Serpentskin Armor",
+            "'Um'",
+            "All Resistances +43",
+            "Magic Damage Reduced by 11",
+            "Socketed (1)",
+        ],
+        detected_rarity="Unique",
+    )
+    rq_mid = compute_roll_quality(mid.name, mid.stats, mid.rarity, sockets=mid.sockets, base_type=mid.base_type)
+    assert rq_mid is not None
+    mid_res = next(s for s in rq_mid["stats"] if s["key"] == "all_res")
+    assert mid_res["value"] == 28
+    assert mid_res["pct"] == 53
+    assert mid_res["perfect"] is False
+
+    # 3. Traderie Create Listing & Price Check URLs separate base roll (All Res 35) from socketed rune (Um Rune)
+    create_u = build_traderie_create_url(
+        parsed.traderie_search_term,
+        stats=parsed.stats,
+        sockets=parsed.sockets,
+        rarity=parsed.rarity,
+        base_type=parsed.base_type,
+    )
+    assert "prop_Sockets=Um%20Rune" in create_u
+    assert "prop_402=1" in create_u
+    assert "prop_414=11" in create_u
+    assert "prop_441=35" in create_u
+
+    pc_u = build_traderie_url(
+        parsed.traderie_search_term,
+        stats=parsed.stats,
+        sockets=parsed.sockets,
+        rarity=parsed.rarity,
+        base_type=parsed.base_type,
+    )
+    assert "prop_Sockets=Um%20Rune" in pc_u
+    assert "prop_402Min=1&prop_402Max=1" in pc_u
+    assert "prop_414Min=11&prop_414Max=11" in pc_u
+    assert "prop_441Min=35&prop_441Max=35" in pc_u
+
+    # 4. Double identical rune ('BerBer') in Unique Crown of Ages stays Unique, NOT Runeword
+    coa = parse_tooltip_lines(
+        ["Crown of Ages", "Corona", "'BerBer'", "All Resistances +30", "Socketed (2)"],
+        detected_rarity="Unique",
+    )
+    assert coa.rarity == "Unique"
+    assert coa.stats.get("socketed_runes") == ["Ber", "Ber"]
+    assert coa.sockets == 2
+
+
 def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     db_file = tmp_path / "test.db"
     cap_dir = tmp_path / "captures"
@@ -1001,6 +1159,10 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert created["rarity"] == "Unique"
     assert created["mule_location"] == "Mule-Jewelry / Tab 1"
     assert created["stats"].get("all_res") == "+29 All Res"
+    assert created["roll_quality"] is not None
+    assert created["roll_quality"]["overall_pct"] == 90
+    assert created["roll_quality"]["tier"] == "high"
+    assert created["roll_quality"]["is_perfect"] is False
 
     # 2. Update asking price and status -> listed_at tracked & stale listing reminders work
     r = client.patch(
@@ -1090,14 +1252,25 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     all_ids = [it["id"] for it in client.get("/api/items").json()["items"]]
     assert len(all_ids) == 2
 
-    # Check Exact, Percent, and Fixed Price Check URLs directly on an item
+    # Check Exact, Percent, and Fixed Price Check URLs directly on an item (defaults to Traderie Price Check Tool)
     first_item = client.get("/api/items").json()["items"][0]
+    assert "/price-check/maras-kaleidoscope?" in first_item["traderie_url_exact"]
     assert "prop_441Min=29&prop_441Max=29" in first_item["traderie_url_exact"]
     assert "prop_441Min=26&prop_441Max=32" in first_item["traderie_url_percent"]
     assert "prop_441Min=27&prop_441Max=31" in first_item["traderie_url_fixed"]
     r_pc_pts = client.post(f"/api/items/{first_item['id']}/open-traderie?target=product&mode=fixed")
     assert r_pc_pts.status_code == 200
+    assert "/price-check/maras-kaleidoscope?" in r_pc_pts.json()["url"]
     assert "prop_441Min=27&prop_441Max=31" in r_pc_pts.json()["url"]
+
+    # Switch price_check_target -> Recent Trades (/product/<slug>/recent) and Active Listings (/product/<slug>)
+    client.put("/api/settings", json={"settings": {"price_check_target": "recent"}})
+    item_recent = client.get("/api/items").json()["items"][0]
+    assert "/product/maras-kaleidoscope/recent?" in item_recent["traderie_url_exact"]
+    client.put("/api/settings", json={"settings": {"price_check_target": "listings"}})
+    item_listings = client.get("/api/items").json()["items"][0]
+    assert "/product/maras-kaleidoscope?" in item_listings["traderie_url_exact"]
+    client.put("/api/settings", json={"settings": {"price_check_target": "price-check"}})
     opened_urls.clear()
 
     r_bo = client.post("/api/items/batch-open", json={"item_ids": all_ids, "target": "create"})

@@ -317,7 +317,9 @@ def _find_floating_d2r_tooltip(
 
         if score > best_score:
             best_score = score
-            best_box = (max(0, cx1), max(0, cy1), min(w, cx2), min(h, cy2))
+            # Add a small horizontal/vertical safety margin so wide stat lines (e.g. 'Magic Damage Reduced by 11')
+            # never touch the exact crop boundary and lose their first/last character.
+            best_box = (max(0, cx1 - 10), max(0, cy1 - 4), min(w, cx2 + 10), min(h, cy2 + 4))
 
     return best_box
 
@@ -414,13 +416,15 @@ def _find_framed_d2r_tooltip(
             continue
 
         # Trim 1-line (~35-48px) OR 2-line/3-line (~58-140px) bottom action footer ONLY when genuine bottom border was found
-        # Allow single-line item titles (e.g. Essences, Tokens, Keys, Runes) with upper_h >= 24px
+        # AND the region below the divider has NO colored item stats (action footers are always neutral gray/white).
         crop_bot = full_bot
         if not expanded_down and len(y_lines) >= 3:
             last_gap = y_lines[-1] - y_lines[-2]
             upper_h = y_lines[-2] - full_top
             if 22 <= last_gap <= 140 and upper_h >= 24:
-                crop_bot = y_lines[-2]
+                footer_patch = rgb[y_lines[-2] + 2 : max(y_lines[-2] + 3, y_lines[-1] - 1), x + 4 : min(w, x + bw - 4)]
+                if not _has_colored_stat_text(footer_patch):
+                    crop_bot = y_lines[-2]
 
         body_h = crop_bot - full_top
         if body_h < 22:
@@ -480,6 +484,48 @@ def _find_framed_d2r_tooltip(
     return best_box
 
 
+def _has_colored_stat_text(rgb_patch: np.ndarray) -> bool:
+    """Return True if a tooltip patch contains colored D2R text (blue/gold/green/yellow/orange).
+
+    D2R action footers ('Ctrl + Left Click...', 'Hold Shift to Compare') are pure neutral gray/white
+    (HSV saturation < 45), whereas item titles and magic/unique stats have high saturation (>= 85).
+    """
+    if rgb_patch.size == 0:
+        return False
+    hsv = cv2.cvtColor(rgb_patch, cv2.COLOR_RGB2HSV)
+    max_ch = rgb_patch.max(axis=2)
+    colored = (max_ch >= 115) & (hsv[:, :, 1] >= 85)
+    return int(np.sum(colored)) >= 25
+
+
+def _trim_gray_action_footer(
+    rgb: np.ndarray,
+    box: tuple[int, int, int, int],
+) -> tuple[int, int, int, int]:
+    """Trim a genuine 1px-divided neutral-gray D2R action footer from the bottom of a tooltip box."""
+    x1, y1, x2, y2 = box
+    bh, bw = y2 - y1, x2 - x1
+    if bw < 140 or bh < 60:
+        return box
+
+    sub = rgb[y1:y2, x1:x2]
+    gray = cv2.cvtColor(sub, cv2.COLOR_RGB2GRAY)
+    hsv = cv2.cvtColor(sub, cv2.COLOR_RGB2HSV)
+    tophat_h = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 5)))
+    thin_h = (tophat_h >= 14) & (hsv[:, :, 1] < 75)
+
+    # Scan bottom 140px from top to bottom for a crisp full-width neutral divider line
+    scan_start = max(24, bh - 140)
+    scan_end = max(scan_start, bh - 20)
+    for ry in range(scan_start, scan_end):
+        cov = float(np.mean(thin_h[ry, 6 : max(7, bw - 6)]))
+        if cov >= 0.72:
+            below = sub[ry + 2 : max(ry + 3, bh - 2), 6 : max(7, bw - 6)]
+            if not _has_colored_stat_text(below):
+                return (x1, y1, x2, y1 + ry - 1)
+    return box
+
+
 def _is_already_cropped_tooltip(bgr: np.ndarray) -> bool:
     h, w = bgr.shape[:2]
     if w <= 950 and h <= 950:
@@ -498,17 +544,42 @@ def detect_tooltip_crop(
     rgb = np.array(rgb_img)
     h, w = rgb.shape[:2]
 
-    # 1. Exact D2R 1px gray-framed tooltip detector (works on full-screen AND loose snips)
+    # 1. Run BOTH the 1px gray-framed detector AND the borderless floating pitch-black detector
     framed = _find_framed_d2r_tooltip(rgb, cursor_pos=cursor_pos)
+    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    already_cropped = _is_already_cropped_tooltip(bgr)
+    floating_raw = None if already_cropped else _find_floating_d2r_tooltip(rgb, cursor_pos=cursor_pos)
+    floating = _trim_gray_action_footer(rgb, floating_raw) if floating_raw is not None else None
+
+    if framed is not None and floating is not None:
+        fx1, fy1, fx2, fy2 = framed
+        lx1, ly1, lx2, ly2 = floating
+        overlap_x = max(0, min(fx2, lx2) - max(fx1, lx1))
+        min_w = max(1, min(fx2 - fx1, lx2 - lx1))
+        if overlap_x >= 0.40 * min_w:
+            # If framed locked onto a background Inventory grid line and sliced off the bottom or top
+            # of a borderless equipped tooltip (e.g. Skin of the Vipermagi over Inventory grid),
+            # floating captures the full pitch-black tooltip including all colored stat lines!
+            below_extra = ly2 - fy2
+            above_extra = fy1 - ly1
+            if below_extra > 25:
+                extra_below = rgb[min(h - 1, fy2) : min(h, ly2), lx1:lx2]
+                below_txt = float(np.mean(extra_below.max(axis=2) >= 120)) if extra_below.size else 0.0
+                if below_txt >= 0.010 and (below_extra > 135 or _has_colored_stat_text(extra_below)):
+                    return rgb_img.crop(floating)
+            if above_extra > 25:
+                extra_above = rgb[max(0, ly1) : max(1, fy1), lx1:lx2]
+                above_txt = float(np.mean(extra_above.max(axis=2) >= 120)) if extra_above.size else 0.0
+                if above_txt >= 0.010:
+                    return rgb_img.crop(floating)
+        return rgb_img.crop(framed)
+
     if framed is not None:
         return rgb_img.crop(framed)
 
-    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-    if _is_already_cropped_tooltip(bgr):
+    if already_cropped:
         return rgb_img
 
-    # 2. Borderless floating tooltip detector (equipped slots / tooltips floating over open game world)
-    floating = _find_floating_d2r_tooltip(rgb, cursor_pos=cursor_pos)
     if floating is not None:
         return rgb_img.crop(floating)
 
@@ -781,13 +852,28 @@ def run_ocr_on_image(
         line_boxes = _detect_line_boxes(rgb, bgr, scale, pad, engine)
         if line_boxes:
             with _EXOCET_LOCK:
-                for (ox1, oy1, ox2, oy2) in line_boxes:
+                for line_idx, (ox1, oy1, ox2, oy2) in enumerate(line_boxes):
                     crop_rgb = rgb[oy1:oy2, ox1:ox2]
                     if crop_rgb.size == 0:
                         continue
                     exocet_api.SetImage(_prep_crop_for_exocet(crop_rgb))
-                    txt = exocet_api.GetUTF8Text().strip()
+                    txt = exocet_api.GetUTF8Text().strip().replace("\u2018", "'").replace("\u2019", "'")
                     conf = max(0.0, min(1.0, float(exocet_api.MeanTextConf()) / 100.0))
+
+                    # Short quoted socketed-rune lines (e.g. "'Um'", "'Ist'", "'BerBer'") in the header area
+                    # are tiny (~50-140px) and read much cleaner at 3.0x upscale with Exocet.
+                    bw_line = ox2 - ox1
+                    is_short_quoted = (
+                        line_idx <= 3
+                        and bw_line <= 260
+                        and (txt.startswith(("'", '"', "`")) or txt.endswith(("'", '"', "`")))
+                    )
+                    if is_short_quoted and (not txt or conf < 0.88):
+                        exocet_api.SetImage(_prep_crop_for_exocet(crop_rgb, scale=3.0))
+                        txt3 = exocet_api.GetUTF8Text().strip().replace("\u2018", "'").replace("\u2019", "'")
+                        conf3 = max(0.0, min(1.0, float(exocet_api.MeanTextConf()) / 100.0))
+                        if txt3 and (conf3 >= conf or (not txt and txt3)):
+                            txt, conf = txt3, conf3
 
                     # Dual-engine confidence handoff: Exocet d2r.traineddata scores 0.90-0.96 on real D2R
                     # Exocet lines (skipping RapidOCR rec completely for speed), whereas on tricky lines
@@ -800,9 +886,25 @@ def run_ocr_on_image(
                             )
                             rec_res, _ = engine.text_rec([rec_crop])
                             if rec_res and rec_res[0]:
-                                r_txt, r_conf = str(rec_res[0][0]).strip(), float(rec_res[0][1])
+                                r_txt = str(rec_res[0][0]).strip().replace("\u2018", "'").replace("\u2019", "'")
+                                r_conf = float(rec_res[0][1])
                                 has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in r_txt)
-                                if r_txt and not has_cjk and (not txt or r_conf > conf + 0.03):
+                                exocet_letters = sum(ch.isalpha() for ch in txt)
+                                rapid_letters = sum(ch.isalpha() for ch in r_txt)
+                                # Never let RapidOCR overwrite a quoted Exocet rune reading (e.g. "'Um'")
+                                # with non-D2R symbol garbage (e.g. "'C='").
+                                has_garbage_sym = any(ch in r_txt for ch in "=~_^<>") and exocet_letters >= 2
+                                exocet_is_quoted_alpha = (
+                                    (txt.startswith("'") or txt.endswith("'")) and exocet_letters >= 2
+                                )
+                                rapid_weak_alpha = exocet_is_quoted_alpha and rapid_letters < 2
+                                if (
+                                    r_txt
+                                    and not has_cjk
+                                    and not has_garbage_sym
+                                    and not rapid_weak_alpha
+                                    and (not txt or r_conf > conf + 0.03)
+                                ):
                                     txt, conf = r_txt, r_conf
                         except Exception:
                             pass

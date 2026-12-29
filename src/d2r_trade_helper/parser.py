@@ -12,7 +12,75 @@ from urllib.parse import quote
 from .skins import get_variant_spec
 
 _VARIABLE_STATS_PATH = Path(__file__).resolve().parent / "data" / "variable_stats.json"
-_VARIABLE_STATS_DB: dict[str, frozenset[str]] | None = None
+_VARIABLE_STATS_RAW: dict[str, dict[str, tuple[int, int] | None]] | None = None
+
+_ROLL_STAT_LABELS: dict[str, str] = {
+    "ed_dmg": "EDmg%",
+    "ed_def": "EDef%",
+    "defense": "Def",
+    "plus_def": "+Def",
+    "all_res": "All Res",
+    "fire_res": "Fire Res",
+    "light_res": "Light Res",
+    "cold_res": "Cold Res",
+    "poison_res": "Poison Res",
+    "minus_light_res": "-Enemy Light Res",
+    "minus_fire_res": "-Enemy Fire Res",
+    "minus_cold_res": "-Enemy Cold Res",
+    "minus_poison_res": "-Enemy Poison Res",
+    "plus_elem": "+Elem Dmg%",
+    "all_attr": "All Attr",
+    "mf": "MF%",
+    "fcr": "FCR%",
+    "ias": "IAS%",
+    "frw": "FRW%",
+    "fhr": "FHR%",
+    "life": "Life",
+    "mana": "Mana",
+    "str": "Str",
+    "dex": "Dex",
+    "energy": "Energy",
+    "stamina": "Stamina",
+    "life_leech": "LL%",
+    "mana_leech": "ML%",
+    "ar": "AR",
+    "dr": "DR",
+    "mdr": "MDR",
+    "crushing_blow": "CB%",
+    "sockets": "Sockets",
+    "min_dmg": "Min Dmg",
+    "max_dmg": "Max Dmg",
+    "plr": "PLR%",
+    "atld": "ATLD",
+    "def_vs_missile": "Def vs Miss",
+    "hit_blinds": "Hit Blinds",
+    "light_radius": "Light Rad",
+    "max_dur": "Max Dura%",
+    "stack_size": "Stack",
+}
+
+
+def _load_variable_stats_db() -> dict[str, dict[str, tuple[int, int] | None]]:
+    global _VARIABLE_STATS_RAW
+    if _VARIABLE_STATS_RAW is None:
+        loaded: dict[str, dict[str, tuple[int, int] | None]] = {}
+        try:
+            raw = json.loads(_VARIABLE_STATS_PATH.read_text(encoding="utf-8"))
+            for slug, entry in raw.items():
+                if isinstance(entry, dict):
+                    clean_map: dict[str, tuple[int, int] | None] = {}
+                    for k, rng in entry.items():
+                        if isinstance(rng, list) and len(rng) == 2:
+                            clean_map[k] = (int(rng[0]), int(rng[1]))
+                        else:
+                            clean_map[k] = None
+                    loaded[slug] = clean_map
+                elif isinstance(entry, list):
+                    loaded[slug] = {str(k): None for k in entry}
+        except Exception:
+            loaded = {}
+        _VARIABLE_STATS_RAW = loaded
+    return _VARIABLE_STATS_RAW
 
 
 def get_variable_stat_keys(slug: str, rarity: str) -> frozenset[str] | None:
@@ -23,14 +91,187 @@ def get_variable_stat_keys(slug: str, rarity: str) -> frozenset[str] | None:
     """
     if (rarity or "").strip() not in {"Unique", "Set", "Runeword"}:
         return None
-    global _VARIABLE_STATS_DB
-    if _VARIABLE_STATS_DB is None:
-        try:
-            raw = json.loads(_VARIABLE_STATS_PATH.read_text(encoding="utf-8"))
-            _VARIABLE_STATS_DB = {k: frozenset(v) for k, v in raw.items() if isinstance(v, list)}
-        except Exception:
-            _VARIABLE_STATS_DB = {}
-    return _VARIABLE_STATS_DB.get((slug or "").strip().lower())
+    entry = _load_variable_stats_db().get((slug or "").strip().lower())
+    return frozenset(entry.keys()) if entry is not None else None
+
+
+def get_variable_stat_ranges(slug: str, rarity: str) -> dict[str, tuple[int, int]] | None:
+    """Return {stat_key: (min_val, max_val)} for numeric rollable stats on a Unique, Set, or Runeword."""
+    if (rarity or "").strip() not in {"Unique", "Set", "Runeword"}:
+        return None
+    entry = _load_variable_stats_db().get((slug or "").strip().lower())
+    if entry is None:
+        return None
+    return {
+        k: rng
+        for k, rng in entry.items()
+        if rng is not None and rng[1] > rng[0]
+    }
+
+
+# Official D2R stat bonuses added by socketed runes in non-Runeword items (used to compute true base roll quality)
+_SOCKETED_RUNE_STAT_BONUSES: dict[str, dict[str, dict[str, int]]] = {
+    "um": {"armor_helm": {"all_res": 15}, "shield": {"all_res": 22}},
+    "ist": {"armor_helm": {"mf": 25}, "shield": {"mf": 25}, "weapon": {"mf": 30}},
+    "mal": {"armor_helm": {"mdr": 7}, "shield": {"mdr": 7}},
+    "sol": {"armor_helm": {"dr": 7}, "shield": {"dr": 7}, "weapon": {"min_dmg": 9}},
+    "shael": {"armor_helm": {"fhr": 20}, "weapon": {"ias": 20}},
+    "ral": {"armor_helm": {"fire_res": 30}, "shield": {"fire_res": 35}},
+    "ort": {"armor_helm": {"light_res": 30}, "shield": {"light_res": 35}},
+    "thul": {"armor_helm": {"cold_res": 30}, "shield": {"cold_res": 35}},
+    "tal": {"armor_helm": {"poison_res": 30}, "shield": {"poison_res": 35}},
+    "ohm": {"weapon": {"ed_dmg": 50}},
+    "pul": {"armor_helm": {"ed_def": 30}, "shield": {"ed_def": 30}},
+    "fal": {"armor_helm": {"str": 10}, "shield": {"str": 10}, "weapon": {"str": 10}},
+    "ko": {"armor_helm": {"dex": 10}, "shield": {"dex": 10}, "weapon": {"dex": 10}},
+    "lum": {"armor_helm": {"energy": 10}, "shield": {"energy": 10}, "weapon": {"energy": 10}},
+    "amn": {"weapon": {"life_leech": 7}},
+    "ber": {"weapon": {"crushing_blow": 20}},
+}
+
+_SHIELD_SLOT_WORDS = (
+    "shield", "targe", "rondache", "monarch", "aegis", "ward", "barrier", "pavise",
+    "buckler", "defender", "heater", "luna", "hyperion", "troll nest", "kurast",
+    "zakarum", "vortex", "head", "fetish", "hierophant", "succubus", "bloodlord",
+    "cantor", "minion", "hellspawn", "overseer", "gargoyle", "unraveller", "mummified",
+    "zombie", "preserved",
+)
+
+_WEAPON_SLOT_WORDS = (
+    "sword", "axe", "mace", "hammer", "maul", "club", "scepter", "wand", "staff",
+    "bow", "crossbow", "spear", "pike", "polearm", "thresher", "scythe", "voulge",
+    "halberd", "partizan", "bill", "bardiche", "lochaber", "dagger", "knife", "blade",
+    "dirk", "kriss", "katar", "claw", "talons", "suwayyah", "cestus", "scissors",
+    "javelin", "pilum", "glaive", "harpoon", "orb", "crystal", "shard", "flail",
+    "knout", "scourge", "cudgel", "morning star", "pick", "cleaver", "ettin",
+    "decapitator", "colossus", "phase", "berserker", "caduceus", "trident",
+    "brandistock", "spetum", "mancatcher", "matriarchal", "grand matron", "ceremonial",
+    "maiden", "stag", "reflex", "ashwood", "ali baba", "oculus", "wizardspike",
+    "windforce", "death's fathom", "eschuta", "death's web", "reaper's toll", "tomb reaver",
+)
+
+
+def _infer_socket_slot(base_type: str = "", search_term: str = "") -> str:
+    combined = f"{base_type} {search_term}".lower()
+    if any(w in combined for w in _SHIELD_SLOT_WORDS):
+        return "shield"
+    if any(w in combined for w in _WEAPON_SLOT_WORDS):
+        return "weapon"
+    return "armor_helm"
+
+
+def _compute_socketed_rune_bonuses(
+    socketed_runes: list[str],
+    base_type: str = "",
+    search_term: str = "",
+) -> dict[str, int]:
+    slot = _infer_socket_slot(base_type=base_type, search_term=search_term)
+    totals: dict[str, int] = {}
+    for rune in socketed_runes:
+        slot_map = _SOCKETED_RUNE_STAT_BONUSES.get(str(rune).strip().lower(), {})
+        for stat_key, add_val in slot_map.get(slot, {}).items():
+            totals[stat_key] = totals.get(stat_key, 0) + add_val
+    return totals
+
+
+def compute_roll_quality(
+    search_term: str,
+    stats: dict[str, str | int | list[str]] | None,
+    rarity: str,
+    ethereal: bool = False,
+    sockets: int = 0,
+    base_type: str = "",
+) -> dict[str, object] | None:
+    """Score a Unique, Set, or Runeword's scanned variable stats against official D2R min-max ranges."""
+    if not stats or stats.get("unidentified"):
+        return None
+    if (rarity or "").strip() not in {"Unique", "Set", "Runeword"}:
+        return None
+    slug = slugify_traderie_name(search_term)
+    if not slug:
+        return None
+    ranges = get_variable_stat_ranges(slug, rarity)
+    if not ranges:
+        return None
+
+    # Subtract known bonuses added by socketed runes (e.g. 'Um' +15 All Res in Armor) so Roll Quality %
+    # reflects the item's true base roll instead of falsely inflating to 100% Perfect.
+    raw_sock_runes = stats.get("socketed_runes")
+    sock_runes = [str(r) for r in raw_sock_runes] if (rarity != "Runeword" and isinstance(raw_sock_runes, list)) else []
+    rune_bonuses = _compute_socketed_rune_bonuses(sock_runes, base_type=base_type, search_term=search_term) if sock_runes else {}
+
+    # Avoid double-counting derived total Defense when ED% Defense or +Defense is already present
+    skip_defense = ("ed_def" in ranges and "ed_def" in stats) or (
+        "plus_def" in ranges and "plus_def" in stats
+    )
+
+    scored: list[dict[str, object]] = []
+    for stat_key, (lo, hi) in ranges.items():
+        if stat_key == "defense" and skip_defense:
+            continue
+        if stat_key == "sockets":
+            val = sockets if sockets > 0 else None
+        else:
+            raw_val = stats.get(stat_key)
+            if raw_val is None:
+                continue
+            val = _extract_first_int(raw_val)
+        if val is None:
+            continue
+
+        eff_lo, eff_hi = lo, hi
+        if stat_key == "defense" and ethereal and val > hi:
+            eff_lo = int(lo * 1.5)
+            eff_hi = int(hi * 1.5)
+
+        socket_bonus = rune_bonuses.get(stat_key, 0)
+        raw_displayed = val
+        if socket_bonus > 0 and val - socket_bonus >= eff_lo - 2:
+            val = val - socket_bonus
+        else:
+            socket_bonus = 0
+
+        span = eff_hi - eff_lo
+        if span <= 0:
+            continue
+        raw_pct = (val - eff_lo) / span * 100.0
+        pct = max(0, min(100, int(round(raw_pct))))
+        is_stat_perfect = val >= eff_hi
+        entry: dict[str, object] = {
+            "key": stat_key,
+            "label": _ROLL_STAT_LABELS.get(stat_key, stat_key.replace("_", " ").title()),
+            "value": val,
+            "min": eff_lo,
+            "max": eff_hi,
+            "pct": pct,
+            "perfect": is_stat_perfect,
+        }
+        if socket_bonus > 0:
+            entry["raw_value"] = raw_displayed
+            entry["socket_bonus"] = socket_bonus
+            entry["socket_runes"] = sock_runes
+        scored.append(entry)
+
+    if not scored:
+        return None
+
+    overall_pct = int(round(sum(int(s["pct"]) for s in scored) / len(scored)))
+    is_perfect = all(bool(s["perfect"]) for s in scored) and overall_pct == 100
+    if is_perfect:
+        tier = "perfect"
+    elif overall_pct >= 80:
+        tier = "high"
+    elif overall_pct >= 45:
+        tier = "mid"
+    else:
+        tier = "low"
+
+    return {
+        "overall_pct": overall_pct,
+        "is_perfect": is_perfect,
+        "tier": tier,
+        "stats": scored,
+    }
 
 RUNES = {
     "el", "eld", "tir", "nef", "eth", "ith", "tal", "ral", "ort", "thul",
@@ -662,28 +903,58 @@ def _match_runeword(text: str) -> str | None:
     return _COMPACT_RUNEWORDS.get(compact)
 
 
+def _parse_rune_sequence(line: str) -> list[str] | None:
+    """Parse a quoted D2R rune sequence line like \"'Um'\", \"'BerBer'\", or \"'HelElVexOrtGul'\" into rune names.
+
+    Also recovers mild Exocet LSTM character stutters (e.g. \"'UmMm'\" -> ['Um']) because no D2R rune
+    contains double identical letters; exact DP matching always runs first to preserve adjacent rune pairs
+    like 'HelLum' or 'BerRal'.
+    """
+    stripped = line.strip().replace("\u2018", "'").replace("\u2019", "'")
+    if not (
+        stripped.startswith(("'", '"', "`"))
+        or stripped.endswith(("'", '"', "`"))
+    ):
+        return None
+    inner = re.sub(r"[\s'\"`]+", "", stripped).lower()
+    if len(inner) < 2 or not inner.isalpha():
+        return None
+
+    def _dp_split(text: str) -> list[str] | None:
+        memo: dict[int, list[str] | None] = {}
+
+        def solve(idx: int) -> list[str] | None:
+            if idx == len(text):
+                return []
+            if idx in memo:
+                return memo[idx]
+            for end in range(min(len(text), idx + 5), idx + 1, -1):
+                tok = text[idx:end]
+                if tok in RUNES:
+                    rest = solve(end)
+                    if rest is not None:
+                        res = [tok.title()] + rest
+                        memo[idx] = res
+                        return res
+            memo[idx] = None
+            return None
+
+        return solve(0)
+
+    exact = _dp_split(inner)
+    if exact:
+        return exact
+
+    # CTC stutter fallback (e.g. "'UmMm'" -> "um" -> ['Um'])
+    collapsed = re.sub(r"([a-z])\1+", r"\1", inner)
+    if collapsed != inner and len(collapsed) >= 2:
+        return _dp_split(collapsed)
+    return None
+
+
 def _is_rune_formula_line(line: str) -> bool:
-    stripped = line.strip()
-    if not (stripped.startswith("'") or stripped.endswith("'") or stripped.startswith('"')):
-        return False
-    inner = stripped.strip("'\"` ").lower()
-    if len(inner) < 4:
-        return False
-    memo: dict[int, bool] = {}
-
-    def can_split(idx: int) -> bool:
-        if idx == len(inner):
-            return True
-        if idx in memo:
-            return memo[idx]
-        for end in range(idx + 2, min(len(inner), idx + 6) + 1):
-            if inner[idx:end] in RUNES and can_split(end):
-                memo[idx] = True
-                return True
-        memo[idx] = False
-        return False
-
-    return can_split(0)
+    seq = _parse_rune_sequence(line)
+    return seq is not None and len(seq) >= 2
 
 
 def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], bool, int]:
@@ -845,9 +1116,13 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["all_attr"] = f"+{m.group(1)} Attr"
 
-        m = re.search(r"damage reduced by\s*(\d+%?)", low)
+        m = re.search(r"magic\s+damage\s+reduced\s+by\s*(\d+)", low)
         if m:
-            stats["dr"] = f"DR {m.group(1)}"
+            stats["mdr"] = f"MDR {m.group(1)}"
+        else:
+            m = re.search(r"damage\s+reduced\s+by\s*(\d+%?)", low)
+            if m:
+                stats["dr"] = f"DR {m.group(1)}"
 
         m = re.search(r"-\s*(\d+)%\s*to\s+enemy\s+(\w+)\s+resistance", low)
         if m:
@@ -947,6 +1222,7 @@ TRADERIE_STAT_PROP_IDS: dict[str, int] = {
     "sockets": 402,         # Socketed (X)
     "skill_barb": 403,      # +X to Barbarian Skill Levels
     "skill_barb_combat": 404,  # +X to Combat Skills (Barbarian Only)
+    "mdr": 414,             # Magic Damage Reduced by X
     "min_dmg": 416,         # +X to Minimum Damage
     "life": 418,            # +X to Life
     "plr": 419,             # Poison Length Reduced by X%
@@ -1285,6 +1561,22 @@ def _append_variant_param(params: list[tuple[str, str]], slug: str, variant: str
     params.append((param_name, val))
 
 
+def _subtract_socketed_rune_bonus(
+    stat_key: str,
+    num: int,
+    rune_bonuses: dict[str, int],
+    var_ranges: dict[str, tuple[int, int]] | None,
+) -> int:
+    """Separate base item stat from socketed rune bonus (e.g. Vipermagi +50 All Res w/ Um -> base 35 + Um Rune)."""
+    bonus = rune_bonuses.get(stat_key, 0)
+    if bonus <= 0:
+        return num
+    if var_ranges and stat_key in var_ranges:
+        lo = var_ranges[stat_key][0]
+        return (num - bonus) if (num - bonus) >= lo - 2 else num
+    return max(0, num - bonus) if num >= bonus else num
+
+
 def build_traderie_create_url(
     search_term: str,
     stats: dict[str, str | int | list[str]] | None = None,
@@ -1321,15 +1613,25 @@ def build_traderie_create_url(
     include_stats = cfg.get("include_stat_filters", "true").lower() == "true"
     variable_only = cfg.get("variable_stats_only", "true").lower() == "true"
     allowed_var_keys = get_variable_stat_keys(slug, rarity) if variable_only else None
+    var_ranges = get_variable_stat_ranges(slug, rarity)
+    rune_bonuses: dict[str, int] = {}
     if include_stats:
         if stats and stats.get("unidentified"):
             params.append(("prop_Unidentified", "true"))
         if ethereal:
             params.append(("prop_Ethereal", "true"))
         if sockets > 0 and rarity != "Runeword":
-            if allowed_var_keys is None or "sockets" in allowed_var_keys:
-                sid = TRADERIE_STAT_PROP_IDS["sockets"]
-                params.append((f"prop_{sid}", str(sockets)))
+            sid = TRADERIE_STAT_PROP_IDS["sockets"]
+            params.append((f"prop_{sid}", str(sockets)))
+        if stats and rarity != "Runeword":
+            sock_runes = stats.get("socketed_runes")
+            if isinstance(sock_runes, list) and sock_runes:
+                clean_runes = [str(r).strip().title() for r in sock_runes if str(r).strip()]
+                if clean_runes:
+                    params.append(("prop_Sockets", f"{clean_runes[0]} Rune"))
+                    rune_bonuses = _compute_socketed_rune_bonuses(
+                        clean_runes, base_type=base_type, search_term=search_term
+                    )
         if stats:
             create_props = {**TRADERIE_STAT_PROP_IDS, **TRADERIE_CREATE_ONLY_PROP_IDS}
             for stat_key, prop_id in sorted(create_props.items(), key=lambda kv: kv[1]):
@@ -1338,6 +1640,8 @@ def build_traderie_create_url(
                 if allowed_var_keys is not None and stat_key not in allowed_var_keys:
                     continue
                 num = _extract_first_int(stats[stat_key])
+                if num is not None and rune_bonuses:
+                    num = _subtract_socketed_rune_bonus(stat_key, num, rune_bonuses, var_ranges)
                 if num is not None and num > 0:
                     params.append((f"prop_{prop_id}", str(num)))
 
@@ -1379,6 +1683,8 @@ def build_traderie_url(
     include_stats = cfg.get("include_stat_filters", "true").lower() == "true"
     variable_only = cfg.get("variable_stats_only", "true").lower() == "true"
     allowed_var_keys = get_variable_stat_keys(slug, rarity) if variable_only else None
+    var_ranges = get_variable_stat_ranges(slug, rarity)
+    rune_bonuses: dict[str, int] = {}
     tol_mode = cfg.get("stat_tolerance_mode", "exact").strip().lower()
     if tol_mode not in {"exact", "percent", "fixed"}:
         tol_mode = "exact"
@@ -1394,11 +1700,19 @@ def build_traderie_url(
         if ethereal:
             params.append(("prop_Ethereal", "true"))
         if sockets > 0 and rarity != "Runeword":
-            if allowed_var_keys is None or "sockets" in allowed_var_keys:
-                # Sockets are always exact (e.g. 4os stays 4..4 even when stat tolerance > 0)
-                sid = TRADERIE_STAT_PROP_IDS["sockets"]
-                params.append((f"prop_{sid}Min", str(sockets)))
-                params.append((f"prop_{sid}Max", str(sockets)))
+            # Sockets are always exact (e.g. 4os stays 4..4, Larzuk 1os stays 1..1 even when stat tolerance > 0)
+            sid = TRADERIE_STAT_PROP_IDS["sockets"]
+            params.append((f"prop_{sid}Min", str(sockets)))
+            params.append((f"prop_{sid}Max", str(sockets)))
+        if stats and rarity != "Runeword":
+            sock_runes = stats.get("socketed_runes")
+            if isinstance(sock_runes, list) and sock_runes:
+                clean_runes = [str(r).strip().title() for r in sock_runes if str(r).strip()]
+                if clean_runes:
+                    params.append(("prop_Sockets", f"{clean_runes[0]} Rune"))
+                    rune_bonuses = _compute_socketed_rune_bonuses(
+                        clean_runes, base_type=base_type, search_term=search_term
+                    )
         if stats:
             skip_keys = _PRICE_CHECK_SKIP_STATS_BY_SLUG.get(slug, set())
             for stat_key, prop_id in TRADERIE_STAT_PROP_IDS.items():
@@ -1407,6 +1721,8 @@ def build_traderie_url(
                 if allowed_var_keys is not None and stat_key not in allowed_var_keys:
                     continue
                 num = _extract_first_int(stats[stat_key])
+                if num is not None and rune_bonuses:
+                    num = _subtract_socketed_rune_bonus(stat_key, num, rune_bonuses, var_ranges)
                 if num is not None and num > 0:
                     if tol_mode == "exact" or tolerance == 0 or stat_key in _EXACT_ONLY_STAT_KEYS:
                         delta = 0
@@ -1420,6 +1736,11 @@ def build_traderie_url(
                     params.append((f"prop_{prop_id}Max", str(max_val)))
 
     query = "&".join(f"{quote(k, safe='')}={quote(v, safe='')}" for k, v in params)
+    pc_target = cfg.get("price_check_target", "listings").strip().lower()
+    if pc_target == "price-check":
+        return f"https://traderie.com/diablo2resurrected/price-check/{slug}?{query}"
+    if pc_target == "recent":
+        return f"https://traderie.com/diablo2resurrected/product/{slug}/recent?{query}"
     return f"https://traderie.com/diablo2resurrected/product/{slug}?{query}"
 
 
@@ -1491,10 +1812,11 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
     # Single-line headers for Magic, Normal, Socketed; 2-line headers for Unique, Set, Rare, Crafted, Runeword
     max_header_lines = 1 if detected_rarity in {"Magic", "Normal", "Socketed"} else 2
     header_lines: list[str] = []
-    has_rune_formula = False
+    rune_seq: list[str] | None = None
     for ln in lines[:4]:
-        if _is_rune_formula_line(ln):
-            has_rune_formula = True
+        seq = _parse_rune_sequence(ln)
+        if seq:
+            rune_seq = seq
             break
         if _is_stat_line(ln):
             break
@@ -1509,14 +1831,32 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
 
     matched_rw = _match_runeword(name)
     rarity = detected_rarity
-    if has_rune_formula or matched_rw:
+    snapped_candidate = _snap_canonical_name(name, rarity, lines, base_type=base_type)
+    is_known_unique_or_set = snapped_candidate.lower() in _CANONICAL_LOWER_MAP
+
+    # Only treat a quoted rune line as a Runeword when the item title is a known Runeword OR it's a
+    # 2+ distinct-rune formula on a non-Set/Rare/Magic/Crafted/Unique item. Single runes like "'Um'" or
+    # identical pairs like "'BerBer'" inside a Unique/Set/Rare/Magic item are socketed runes, NOT Runewords!
+    is_runeword = bool(matched_rw) or (
+        rune_seq is not None
+        and len(rune_seq) >= 2
+        and len(set(rune_seq)) >= 2
+        and detected_rarity not in {"Set", "Rare", "Magic", "Crafted"}
+        and not is_known_unique_or_set
+    )
+
+    if is_runeword:
         rarity = "Runeword"
         if matched_rw:
             name = matched_rw
         if not base_type and len(lines) >= 2 and not _is_stat_line(lines[1]):
             base_type = _normalize_known_base(_clean_title(lines[1]))
-    elif rarity == "Normal" and (sockets > 0 or ethereal):
-        rarity = "Socketed"
+    else:
+        if rune_seq:
+            stats["socketed_runes"] = rune_seq
+            sockets = max(sockets, len(rune_seq))
+        if rarity == "Normal" and (sockets > 0 or ethereal):
+            rarity = "Socketed"
 
     # Snap noisy Set/Unique line-1 titles (e.g. 'Ceif of Glery' -> 'Coif of Glory', 'Tancred'Sfskurl' -> 'Tancred's Skull')
     name = _snap_canonical_name(name, rarity, lines, base_type=base_type)
@@ -1594,7 +1934,11 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
     if ethereal:
         prefix_tags.append("Eth")
     if sockets > 0 and rarity != "Runeword":
-        prefix_tags.append(f"{sockets}os")
+        sock_runes = stats.get("socketed_runes")
+        if isinstance(sock_runes, list) and sock_runes:
+            prefix_tags.append(f"{sockets}os [{''.join(str(r) for r in sock_runes)}]")
+        else:
+            prefix_tags.append(f"{sockets}os")
 
     title_str = name
     if base_type and base_type.lower() not in name.lower():
@@ -1618,7 +1962,7 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
         "mf", "minus_res", "plus_elem", "plr",
         "all_attr", "min_dmg", "max_dmg", "light_dmg", "poison_dmg", "crushing_blow",
         "ar", "life_leech", "mana_leech",
-        "life", "mana", "energy", "stamina", "str", "dex", "dr",
+        "life", "mana", "energy", "stamina", "str", "dex", "dr", "mdr",
         "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "stack_size",
     ):
         if key in stats:

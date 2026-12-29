@@ -25,6 +25,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "stat_tolerance": "10",
     "stat_tolerance_percent": "10",
     "stat_tolerance_fixed": "2",
+    "price_check_target": "price-check",
     "stale_listing_hours": "24",
     "current_character": "Main",
     "current_tab": "Personal",

@@ -16,6 +16,7 @@ from .parser import (
     build_traderie_search_url,
     build_traderie_url,
     classify_auto_shared_tab,
+    compute_roll_quality,
     slugify_traderie_name,
 )
 from .skins import get_variant_options_for_ui
@@ -265,6 +266,14 @@ def _row_to_dict(row: sqlite3.Row, settings: dict[str, str] | None = None) -> di
         base_type=base_val,
     )
     d["variant_options"] = get_variant_options_for_ui(slug)
+    d["roll_quality"] = compute_roll_quality(
+        search_term=term,
+        stats=d["stats"],
+        rarity=str(d.get("rarity") or ""),
+        ethereal=bool(d.get("ethereal")),
+        sockets=int(d.get("sockets") or 0),
+        base_type=base_val,
+    )
     listed_hours, is_stale = _compute_listing_age(
         status=str(d.get("status") or ""),
         listed_at=str(d.get("listed_at") or ""),
