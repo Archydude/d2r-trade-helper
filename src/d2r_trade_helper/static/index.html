@@ -789,7 +789,8 @@
     <div class="hotkey-bar">
       <span class="hotkey-pill">Scan near cursor: <kbd>Ctrl+Alt+S</kbd></span>
       <span class="hotkey-pill">Scan clipboard: <kbd>Ctrl+Alt+V</kbd></span>
-      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright); cursor:pointer;" title="Click to view Release Notes" onclick="openReleaseNotes()">v0.2.4</span>
+      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright); cursor:pointer;" title="Click to view Release Notes" onclick="openReleaseNotes()">v0.2.8</span>
+      <button class="small" id="btn-backup-data" type="button" onclick="openBackupModal()">Backup &amp; Data</button>
       <button class="small" id="btn-release-notes" type="button" onclick="openReleaseNotes()">Release Notes</button>
       <button class="small" id="btn-check-update" type="button">Check Updates</button>
     </div>
@@ -1238,6 +1239,58 @@
         <button type="button" class="small" id="notes-close">Close</button>
       </div>
       <div id="notes-body" style="overflow-y:auto; max-height:66vh; display:grid; gap:12px; padding-right:4px;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="backup-modal">
+    <div class="modal-box" style="width:min(640px, 92vw); max-height:86vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <div>
+          <strong style="color:var(--gold-bright); font-size:1.05rem;">Backup, Restore &amp; Storage</strong>
+          <span style="margin-left:8px; font-size:0.78rem; color:var(--muted);">100% local SQLite + tooltip captures</span>
+        </div>
+        <button type="button" class="small" id="backup-close">Close</button>
+      </div>
+
+      <div id="backup-stats-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px;">
+        <div class="stat-box" style="padding:9px;"><div class="num" id="bk-items" style="font-size:1.15rem;">—</div><div class="lbl">Items</div></div>
+        <div class="stat-box" style="padding:9px;"><div class="num" id="bk-chars" style="font-size:1.15rem;">—</div><div class="lbl">Characters</div></div>
+        <div class="stat-box" style="padding:9px;"><div class="num" id="bk-db-size" style="font-size:1.15rem;">—</div><div class="lbl">Database Size</div></div>
+        <div class="stat-box" style="padding:9px;"><div class="num" id="bk-cap-size" style="font-size:1.15rem;">—</div><div class="lbl">Captures</div></div>
+      </div>
+
+      <div style="border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:12px 14px; display:grid; gap:8px;">
+        <strong style="color:var(--gold-bright); font-size:0.9rem;">Download Backup</strong>
+        <div style="font-size:0.82rem; color:var(--muted); line-height:1.4;">
+          Save a consistent snapshot of your inventory, characters, settings, and tooltip screenshots — ideal before reinstalling Windows or moving to a new PC.
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="primary small" id="btn-dl-backup-zip">Download Full Backup (.zip)</button>
+          <button type="button" class="small" id="btn-dl-backup-db">Download Database Only (.db)</button>
+        </div>
+      </div>
+
+      <div style="border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:12px 14px; display:grid; gap:8px;">
+        <strong style="color:var(--gold-bright); font-size:0.9rem;">Restore from Backup</strong>
+        <div style="font-size:0.82rem; color:var(--muted); line-height:1.4;">
+          Select a previously downloaded <code style="color:var(--text);">.zip</code> backup or <code style="color:var(--text);">inventory.db</code> file.
+          Before overwriting anything, an automatic safety copy is saved to <code style="color:var(--text);">data/backups/</code>.
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="file" id="restore-file-input" accept=".zip,.db,.sqlite,.sqlite3" hidden />
+          <button type="button" class="small" id="btn-choose-restore" style="border-color:var(--gold); color:var(--gold-bright);">Choose Backup File (.zip / .db)...</button>
+          <span id="restore-status" style="font-size:0.8rem; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <div style="border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:12px 14px; display:grid; gap:8px;">
+        <strong style="color:var(--gold-bright); font-size:0.9rem;">Captures Maintenance</strong>
+        <div id="bk-maint-summary" style="font-size:0.82rem; color:var(--muted); line-height:1.4;">Loading storage details...</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="small" id="btn-clean-orphans">Clean Orphan Captures</button>
+          <button type="button" class="small" id="btn-prune-sold-imgs">Prune Sold / Archived Thumbnails</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2748,9 +2801,108 @@
 
     $("notes-close").onclick = () => $("notes-modal").classList.remove("open");
     $("notes-modal").onclick = (e) => { if (e.target.id === "notes-modal") $("notes-modal").classList.remove("open"); };
+
+    function formatBytes(bytes) {
+      const n = Number(bytes || 0);
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    async function refreshBackupStats() {
+      try {
+        const st = await api("/api/backup/info");
+        $("bk-items").textContent = st.item_count ?? 0;
+        $("bk-chars").textContent = st.character_count ?? 0;
+        $("bk-db-size").textContent = formatBytes(st.db_bytes);
+        $("bk-cap-size").textContent = `${st.capture_count ?? 0} (${formatBytes(st.capture_bytes)})`;
+        const parts = [
+          `Orphan capture files: ${st.orphan_count ?? 0} (${formatBytes(st.orphan_bytes)})`,
+          `Sold/Archived items with thumbnails: ${st.sold_archived_with_images ?? 0}`,
+          `Auto safety backups in data/backups/: ${st.auto_backup_count ?? 0}`,
+        ];
+        $("bk-maint-summary").textContent = parts.join(" • ");
+        $("btn-clean-orphans").disabled = (st.orphan_count || 0) === 0;
+        $("btn-prune-sold-imgs").disabled = (st.sold_archived_with_images || 0) === 0;
+      } catch (err) {
+        $("bk-maint-summary").textContent = `Could not load storage stats: ${err.message}`;
+      }
+    }
+
+    async function openBackupModal() {
+      $("restore-status").textContent = "";
+      $("backup-modal").classList.add("open");
+      await refreshBackupStats();
+    }
+
+    $("backup-close").onclick = () => $("backup-modal").classList.remove("open");
+    $("backup-modal").onclick = (e) => { if (e.target.id === "backup-modal") $("backup-modal").classList.remove("open"); };
+    $("btn-dl-backup-zip").onclick = () => {
+      window.location.href = "/api/backup/download?include_captures=true";
+      showToast("Downloading full backup (.zip)...");
+    };
+    $("btn-dl-backup-db").onclick = () => {
+      window.location.href = "/api/backup/download?include_captures=false";
+      showToast("Downloading database backup (.db)...");
+    };
+    $("btn-choose-restore").onclick = () => $("restore-file-input").click();
+    $("restore-file-input").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      const ok = await uiConfirm(
+        "Restore Backup",
+        `Restore "${file.name}"?\n\nThis will replace your current inventory, characters, and settings with the backup.\nAn automatic safety snapshot of your current database will be saved to data/backups/ first.`,
+        "Restore Backup"
+      );
+      if (!ok) return;
+      $("restore-status").textContent = "Validating & restoring...";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await api("/api/backup/restore", { method: "POST", body: fd });
+        await loadCharacters();
+        await loadSettings();
+        await loadItems();
+        await refreshBackupStats();
+        const extra = res.restored_captures ? ` & ${res.restored_captures} capture(s)` : "";
+        $("restore-status").textContent = `Restored ${res.item_count} item(s), ${res.character_count} character(s)${extra}.`;
+        showToast(`Backup restored (${res.item_count} items, ${res.character_count} characters)!`);
+      } catch (err) {
+        $("restore-status").textContent = `Restore failed: ${err.message}`;
+        showToast(`Restore failed: ${err.message}`);
+      }
+    };
+    $("btn-clean-orphans").onclick = async () => {
+      try {
+        const res = await api("/api/maintenance/cleanup-captures", { method: "POST" });
+        await refreshBackupStats();
+        showToast(`Removed ${res.removed_count} orphan capture(s) (${formatBytes(res.freed_bytes)} freed)`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+    $("btn-prune-sold-imgs").onclick = async () => {
+      const ok = await uiConfirm(
+        "Prune Sold / Archived Thumbnails",
+        "Delete tooltip thumbnail images for items already marked Sold or Archived?\n\nYour Sold/Archived rows, prices, and notes remain safely in your history — only their PNG images are removed to save disk space.",
+        "Prune Thumbnails"
+      );
+      if (!ok) return;
+      try {
+        const res = await api("/api/maintenance/cleanup-captures?purge_sold_archived=true", { method: "POST" });
+        await loadItems();
+        await refreshBackupStats();
+        showToast(`Pruned ${res.purged_item_images} thumbnail(s) (${formatBytes(res.freed_bytes)} freed)`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && $("notes-modal").classList.contains("open")) {
-        $("notes-modal").classList.remove("open");
+      if (e.key === "Escape") {
+        if ($("notes-modal").classList.contains("open")) $("notes-modal").classList.remove("open");
+        if ($("backup-modal").classList.contains("open")) $("backup-modal").classList.remove("open");
       }
     });
 

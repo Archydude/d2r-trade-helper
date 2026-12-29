@@ -2260,3 +2260,95 @@ def test_capture_image_cleanup_on_delete_and_orphans(tmp_path: Path):
     assert db.get_item(id_live, db_path=db_file) is not None
 
 
+def test_backup_and_restore_zip_and_db(tmp_path: Path):
+    """Verify full .zip backup, .db backup, corruption rejection, safety snapshot, and restore."""
+    import zipfile
+    from d2r_trade_helper import db
+
+    db_file = tmp_path / "inventory.db"
+    cap_dir = tmp_path / "captures"
+    cap_dir.mkdir(parents=True, exist_ok=True)
+    app = create_app(db_path=db_file, captures_dir=cap_dir)
+    client = TestClient(app)
+
+    # Seed character, settings, and 2 items with tooltip PNGs
+    db.create_character("BackupSorc", char_class="Sorceress", role="Main", mode="Softcore", ladder="Non-Ladder", db_path=db_file)
+    db.update_settings({"current_character": "BackupSorc", "stale_listing_hours": "48"}, db_path=db_file)
+    (cap_dir / "shako_thumb.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"S" * 96)
+    (cap_dir / "torch_thumb.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"T" * 120)
+    shako = parse_tooltip_lines(["Harlequin Crest", "Shako", "Defense: 141"], detected_rarity="Unique")
+    torch = parse_tooltip_lines(["Hellfire Torch", "Large Charm", "+3 to Sorceress Skill Levels"], detected_rarity="Unique")
+    it1 = db.add_item(shako, 0.96, image_filename="shako_thumb.png", character_override="BackupSorc", tab_override="Personal", db_path=db_file)
+    it2 = db.add_item(torch, 0.94, image_filename="torch_thumb.png", character_override="BackupSorc", tab_override="Inventory", db_path=db_file)
+
+    # 1. Check /api/backup/info storage stats
+    r_info = client.get("/api/backup/info")
+    assert r_info.status_code == 200
+    info = r_info.json()
+    assert info["item_count"] == 2
+    assert info["character_count"] >= 2
+    assert info["capture_count"] == 2
+    assert info["orphan_count"] == 0
+    assert info["db_bytes"] > 0
+
+    # 2. Download full .zip backup and verify contents
+    r_zip = client.get("/api/backup/download?include_captures=true")
+    assert r_zip.status_code == 200
+    assert "d2r-trade-helper-backup-" in r_zip.headers.get("content-disposition", "")
+    zip_bytes = r_zip.content
+    with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+        names = set(zf.namelist())
+        assert "inventory.db" in names
+        assert "backup_meta.json" in names
+        assert "captures/shako_thumb.png" in names
+        assert "captures/torch_thumb.png" in names
+
+    # 3. Download DB-only .db snapshot
+    r_db = client.get("/api/backup/download?include_captures=false")
+    assert r_db.status_code == 200
+    assert r_db.content[:16] == b"SQLite format 3\x00"
+    db_bytes = r_db.content
+
+    # 4. Reject invalid / corrupt restore uploads without touching live data
+    r_bad = client.post(
+        "/api/backup/restore",
+        files={"file": ("broken.db", b"not a sqlite database at all", "application/octet-stream")},
+    )
+    assert r_bad.status_code == 400
+    assert len(db.list_items(db_path=db_file)) == 2
+
+    # 5. Simulate data loss (delete all items & captures + change setting), then restore full .zip
+    db.delete_item(it1["id"], db_path=db_file, captures_dir=cap_dir)
+    db.delete_item(it2["id"], db_path=db_file, captures_dir=cap_dir)
+    db.update_settings({"stale_listing_hours": "12"}, db_path=db_file)
+    assert len(db.list_items(db_path=db_file)) == 0
+    assert not (cap_dir / "shako_thumb.png").exists()
+
+    r_rest = client.post(
+        "/api/backup/restore",
+        files={"file": ("backup.zip", zip_bytes, "application/zip")},
+    )
+    assert r_rest.status_code == 200
+    body = r_rest.json()
+    assert body["restored"] is True
+    assert body["item_count"] == 2
+    assert body["restored_captures"] == 2
+    assert body["safety_backup"].startswith("pre-restore-")
+    assert (tmp_path / "backups" / body["safety_backup"]).is_file()
+    assert (cap_dir / "shako_thumb.png").is_file()
+    assert (cap_dir / "torch_thumb.png").is_file()
+    assert db.get_settings(db_path=db_file)["stale_listing_hours"] == "48"
+
+    # 6. Also verify standalone .db restore works cleanly
+    db.delete_item(it1["id"], db_path=db_file, captures_dir=cap_dir)
+    assert len(db.list_items(db_path=db_file)) == 1
+    r_rest_db = client.post(
+        "/api/backup/restore",
+        files={"file": ("inventory.db", db_bytes, "application/x-sqlite3")},
+    )
+    assert r_rest_db.status_code == 200
+    assert r_rest_db.json()["item_count"] == 2
+    assert len(db.list_items(db_path=db_file)) == 2
+
+
+

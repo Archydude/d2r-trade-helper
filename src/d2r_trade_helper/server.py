@@ -552,6 +552,37 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             purge_statuses=statuses,
         )
 
+    @app.get("/api/backup/info")
+    def api_backup_info() -> dict[str, Any]:
+        return db.get_storage_stats(db_path=db_path, captures_dir=captures_dir)
+
+    @app.get("/api/backup/download")
+    def api_backup_download(include_captures: bool = Query(default=True)) -> StreamingResponse:
+        payload, filename, media_type = db.create_backup_bytes(
+            include_captures=include_captures,
+            app_version=__version__,
+            db_path=db_path,
+            captures_dir=captures_dir,
+        )
+        return StreamingResponse(
+            io.BytesIO(payload),
+            media_type=media_type,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    @app.post("/api/backup/restore")
+    async def api_backup_restore(file: UploadFile = File(...)) -> dict[str, Any]:
+        raw = await file.read()
+        try:
+            return db.restore_backup_bytes(
+                raw,
+                filename=file.filename or "",
+                db_path=db_path,
+                captures_dir=captures_dir,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.get("/api/export/csv")
     def api_export_csv(status: str | None = Query(default=None)) -> StreamingResponse:
         items = db.list_items(status=status, db_path=db_path)

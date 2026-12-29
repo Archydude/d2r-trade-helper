@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import tempfile
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -1557,6 +1559,291 @@ def cleanup_orphan_captures(
         "removed_count": removed_count,
         "freed_bytes": freed_bytes,
         "purged_item_images": purged_item_images,
+    }
+
+
+def get_storage_stats(
+    db_path: Path = DB_PATH,
+    captures_dir: Path = CAPTURES_DIR,
+) -> dict[str, Any]:
+    """Return local database, tooltip captures, orphan files, and auto-backup storage metrics."""
+    init_db(db_path)
+    image_exts = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+    db_bytes = int(db_path.stat().st_size) if db_path.is_file() else 0
+
+    with _connect(db_path) as conn:
+        item_count = int(conn.execute("SELECT COUNT(*) FROM items").fetchone()[0])
+        char_count = int(conn.execute("SELECT COUNT(*) FROM characters").fetchone()[0])
+        sold_arch_imgs = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM items WHERE LOWER(status) IN ('sold', 'archived') AND image_filename != ''"
+            ).fetchone()[0]
+        )
+        referenced = {
+            Path(r["image_filename"]).name
+            for r in conn.execute(
+                "SELECT DISTINCT image_filename FROM items WHERE image_filename != ''"
+            ).fetchall()
+            if r["image_filename"]
+        }
+
+    capture_count = 0
+    capture_bytes = 0
+    orphan_count = 0
+    orphan_bytes = 0
+    if captures_dir.exists():
+        for entry in captures_dir.iterdir():
+            if not entry.is_file() or entry.suffix.lower() not in image_exts:
+                continue
+            try:
+                sz = int(entry.stat().st_size)
+            except OSError:
+                continue
+            capture_count += 1
+            capture_bytes += sz
+            if entry.name not in referenced:
+                orphan_count += 1
+                orphan_bytes += sz
+
+    backups_dir = db_path.parent / "backups"
+    auto_backup_count = (
+        sum(1 for p in backups_dir.glob("pre-restore-*.db") if p.is_file())
+        if backups_dir.exists()
+        else 0
+    )
+
+    return {
+        "db_bytes": db_bytes,
+        "item_count": item_count,
+        "character_count": char_count,
+        "sold_archived_with_images": sold_arch_imgs,
+        "capture_count": capture_count,
+        "capture_bytes": capture_bytes,
+        "orphan_count": orphan_count,
+        "orphan_bytes": orphan_bytes,
+        "auto_backup_count": auto_backup_count,
+    }
+
+
+def _sqlite_snapshot_to_file(src_db: Path, dst_db: Path) -> None:
+    """Create a transactionally consistent SQLite copy using SQLite's online backup API."""
+    dst_db.parent.mkdir(parents=True, exist_ok=True)
+    src = sqlite3.connect(str(src_db))
+    dst = sqlite3.connect(str(dst_db))
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+
+
+def create_backup_bytes(
+    include_captures: bool = True,
+    app_version: str = "",
+    db_path: Path = DB_PATH,
+    captures_dir: Path = CAPTURES_DIR,
+) -> tuple[bytes, str, str]:
+    """Build a downloadable full backup (.zip with DB + captures) or DB-only (.db) snapshot."""
+    init_db(db_path)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+
+    with tempfile.TemporaryDirectory(prefix="d2r_backup_") as tmp:
+        tmp_db = Path(tmp) / "inventory.db"
+        _sqlite_snapshot_to_file(db_path, tmp_db)
+
+        if not include_captures:
+            return (
+                tmp_db.read_bytes(),
+                f"d2r-trade-helper-db-{stamp}.db",
+                "application/x-sqlite3",
+            )
+
+        conn = _connect(tmp_db)
+        try:
+            item_count = int(conn.execute("SELECT COUNT(*) FROM items").fetchone()[0])
+            char_count = int(conn.execute("SELECT COUNT(*) FROM characters").fetchone()[0])
+            referenced = sorted(
+                {
+                    Path(r["image_filename"]).name
+                    for r in conn.execute(
+                        "SELECT DISTINCT image_filename FROM items WHERE image_filename != ''"
+                    ).fetchall()
+                    if r["image_filename"]
+                }
+            )
+        finally:
+            conn.close()
+
+        zip_path = Path(tmp) / f"d2r-trade-helper-backup-{stamp}.zip"
+        captured_files = 0
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+            zf.write(tmp_db, arcname="inventory.db")
+            if captures_dir.exists():
+                resolved_dir = captures_dir.resolve()
+                for fname in referenced:
+                    img_path = (captures_dir / fname).resolve()
+                    if img_path.parent == resolved_dir and img_path.is_file():
+                        zf.write(img_path, arcname=f"captures/{fname}")
+                        captured_files += 1
+            meta = {
+                "format": "d2r-trade-helper-backup-v1",
+                "app_version": app_version,
+                "created_at": _now_iso(),
+                "item_count": item_count,
+                "character_count": char_count,
+                "capture_count": captured_files,
+            }
+            zf.writestr("backup_meta.json", json.dumps(meta, indent=2))
+
+        return (
+            zip_path.read_bytes(),
+            f"d2r-trade-helper-backup-{stamp}.zip",
+            "application/zip",
+        )
+
+
+def _save_pre_restore_safety_snapshot(db_path: Path, keep_last: int = 5) -> str:
+    """Save an automatic pre-restore safety snapshot under `data/backups/` and prune older ones."""
+    if not db_path.is_file():
+        return ""
+    backups_dir = db_path.parent / "backups"
+    backups_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    safety_file = backups_dir / f"pre-restore-{stamp}.db"
+    suffix = 1
+    while safety_file.exists():
+        safety_file = backups_dir / f"pre-restore-{stamp}-{suffix}.db"
+        suffix += 1
+    _sqlite_snapshot_to_file(db_path, safety_file)
+
+    existing = sorted(
+        (p for p in backups_dir.glob("pre-restore-*.db") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for old in existing[keep_last:]:
+        try:
+            old.unlink()
+        except OSError:
+            pass
+    return safety_file.name
+
+
+def restore_backup_bytes(
+    raw_bytes: bytes,
+    filename: str = "",
+    db_path: Path = DB_PATH,
+    captures_dir: Path = CAPTURES_DIR,
+) -> dict[str, Any]:
+    """Validate and restore a `.zip` full backup or `.db` SQLite snapshot safely.
+
+    Always validates SQLite integrity BEFORE touching live data and saves an automatic
+    pre-restore safety copy under `data/backups/`.
+    """
+    if not raw_bytes:
+        raise ValueError("Uploaded backup file is empty.")
+    if len(raw_bytes) > 250 * 1024 * 1024:
+        raise ValueError("Backup file exceeds the 250 MB safety limit.")
+
+    init_db(db_path)
+    captures_dir.mkdir(parents=True, exist_ok=True)
+    image_exts = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+
+    with tempfile.TemporaryDirectory(prefix="d2r_restore_") as tmp:
+        tmp_dir = Path(tmp)
+        candidate_db = tmp_dir / "candidate.db"
+        extracted_captures: list[Path] = []
+        is_zip = raw_bytes[:4] in {b"PK\x03\x04", b"PK\x05\x06"} or filename.lower().endswith(".zip")
+
+        if is_zip:
+            zip_file = tmp_dir / "upload.zip"
+            zip_file.write_bytes(raw_bytes)
+            try:
+                with zipfile.ZipFile(zip_file, "r") as zf:
+                    db_member = None
+                    cap_members: list[zipfile.ZipInfo] = []
+                    for info in zf.infolist():
+                        if info.is_dir():
+                            continue
+                        norm = info.filename.replace("\\", "/").lstrip("/")
+                        parts = [p for p in norm.split("/") if p]
+                        if not parts or any(p == ".." for p in parts):
+                            raise ValueError(f"Unsafe path in backup archive: {info.filename}")
+                        base = parts[-1]
+                        if base.lower() == "inventory.db" and db_member is None:
+                            db_member = info
+                        elif "captures" in [p.lower() for p in parts[:-1]] and Path(base).suffix.lower() in image_exts:
+                            cap_members.append(info)
+                    if db_member is None:
+                        raise ValueError("ZIP backup does not contain an inventory.db file.")
+                    candidate_db.write_bytes(zf.read(db_member))
+                    cap_stage = tmp_dir / "captures"
+                    cap_stage.mkdir(exist_ok=True)
+                    for info in cap_members:
+                        safe_name = Path(info.filename.replace("\\", "/")).name
+                        if safe_name and safe_name not in {".", ".."}:
+                            out_p = cap_stage / safe_name
+                            out_p.write_bytes(zf.read(info))
+                            extracted_captures.append(out_p)
+            except zipfile.BadZipFile as exc:
+                raise ValueError("Invalid or corrupted ZIP backup file.") from exc
+        else:
+            candidate_db.write_bytes(raw_bytes)
+
+        # Verify SQLite header, integrity, and required schema before replacing live DB
+        header = candidate_db.read_bytes()[:16]
+        if header != b"SQLite format 3\x00":
+            raise ValueError("File is not a valid D2R Trade Helper backup (.zip) or SQLite database (.db).")
+
+        try:
+            chk_conn = sqlite3.connect(str(candidate_db))
+            try:
+                integrity = chk_conn.execute("PRAGMA integrity_check").fetchone()
+                if not integrity or str(integrity[0]).lower() != "ok":
+                    raise ValueError("SQLite integrity check failed — backup database may be corrupted.")
+                tables = {
+                    r[0]
+                    for r in chk_conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    ).fetchall()
+                }
+                if "items" not in tables or "settings" not in tables:
+                    raise ValueError("Database is missing required D2R Trade Helper tables (items / settings).")
+            finally:
+                chk_conn.close()
+        except sqlite3.DatabaseError as exc:
+            raise ValueError(f"Invalid SQLite database: {exc}") from exc
+
+        # Save pre-restore safety copy of current DB, then restore atomically via SQLite backup API
+        safety_name = _save_pre_restore_safety_snapshot(db_path)
+        _sqlite_snapshot_to_file(candidate_db, db_path)
+        # Auto-migrate any older backup schema cleanly to the current version
+        init_db(db_path)
+
+        restored_captures = 0
+        if extracted_captures:
+            resolved_dir = captures_dir.resolve()
+            for src_img in extracted_captures:
+                dest = (captures_dir / src_img.name).resolve()
+                if dest.parent == resolved_dir:
+                    dest.write_bytes(src_img.read_bytes())
+                    restored_captures += 1
+            cleanup_orphan_captures(db_path=db_path, captures_dir=captures_dir, min_age_seconds=0.0)
+
+        conn = _connect(db_path)
+        try:
+            item_count = int(conn.execute("SELECT COUNT(*) FROM items").fetchone()[0])
+            char_count = int(conn.execute("SELECT COUNT(*) FROM characters").fetchone()[0])
+        finally:
+            conn.close()
+
+    return {
+        "restored": True,
+        "backup_type": "zip" if is_zip else "db",
+        "item_count": item_count,
+        "character_count": char_count,
+        "restored_captures": restored_captures,
+        "safety_backup": safety_name,
     }
 
 
