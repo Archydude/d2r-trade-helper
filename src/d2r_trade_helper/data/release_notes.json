@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.4",
+    "date": "2026-12-29",
+    "title": "Reliable Windows Supervisor for One-Click App Restarts",
+    "highlights": [
+      "Added a lightweight parent supervisor loop in cli.py so clicking Restart App Now cleanly respawns the server on Windows without being terminated by OS job objects.",
+      "Added an end-to-end integration test verifying /api/system/restart reliably recovers and serves the updated server."
+    ]
+  },
+  {
     "version": "0.2.3",
     "date": "2026-12-29",
     "title": "One-Click Restart, In-Dashboard Release Notes, Mark Sold & Full README",

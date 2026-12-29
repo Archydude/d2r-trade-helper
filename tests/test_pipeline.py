@@ -1417,3 +1417,69 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     assert notes_data["current_version"]
     versions = [r["version"] for r in notes_data["releases"]]
     assert "0.2.3" in versions and "0.2.2" in versions and "0.2.1" in versions and "0.2.0" in versions
+
+
+def test_supervised_cli_restart_recovers_cleanly():
+    """Verify the cli.py supervisor reliably restarts the worker when /api/system/restart is called."""
+    import socket
+    import subprocess
+    import sys
+    import time
+    import urllib.request
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "d2r_trade_helper.cli", "--no-browser", "--no-hotkeys", "--port", str(port)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        base = f"http://127.0.0.1:{port}"
+        # Wait for initial worker boot
+        ready = False
+        for _ in range(40):
+            try:
+                with urllib.request.urlopen(f"{base}/api/settings", timeout=1.0) as resp:
+                    if resp.status == 200:
+                        ready = True
+                        break
+            except Exception:
+                time.sleep(0.35)
+        assert ready, "Supervised server failed to boot initially"
+
+        # Trigger in-app restart
+        req = urllib.request.Request(f"{base}/api/system/restart", method="POST")
+        with urllib.request.urlopen(req, timeout=3.0) as resp:
+            assert resp.status == 200
+
+        # Wait briefly for worker exit (code 75) + supervisor respawn, then confirm it recovers HTTP 200
+        time.sleep(1.5)
+        assert proc.poll() is None, "Supervisor exited instead of staying alive to respawn worker!"
+
+        recovered = False
+        for _ in range(40):
+            try:
+                with urllib.request.urlopen(f"{base}/api/settings", timeout=1.0) as resp:
+                    if resp.status == 200:
+                        recovered = True
+                        break
+            except Exception:
+                time.sleep(0.35)
+        assert recovered, "Supervised server did not come back up after /api/system/restart"
+    finally:
+        if sys.platform == "win32":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True,
+                timeout=5,
+            )
+        else:
+            proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()

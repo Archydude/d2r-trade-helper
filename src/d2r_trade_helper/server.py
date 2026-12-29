@@ -116,6 +116,7 @@ class BatchDeleteRequest(BaseModel):
 
 
 MAX_BATCH_TABS = 15
+RESTART_EXIT_CODE = 75
 
 
 def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> FastAPI:
@@ -344,25 +345,31 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     def api_restart_server() -> dict[str, Any]:
         """Gracefully restart the local D2R Trade Helper server into the newly updated code."""
         def _do_restart() -> None:
-            time.sleep(0.45)
+            time.sleep(0.4)
+            if os.environ.get("D2R_SUPERVISED_WORKER") == "1":
+                os._exit(RESTART_EXIT_CODE)
+            # Standalone fallback when not launched under the cli.py supervisor
             launcher_code = (
                 "import subprocess, sys, time; "
                 "time.sleep(1.1); "
                 "flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | "
-                "getattr(subprocess, 'DETACHED_PROCESS', 0) | "
                 "getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0); "
                 "subprocess.Popen([sys.executable, '-m', 'd2r_trade_helper.cli', '--no-browser'], "
-                f"cwd={str(PROJECT_ROOT)!r}, creationflags=flags)"
+                f"cwd={str(PROJECT_ROOT)!r}, creationflags=flags, "
+                "stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)"
             )
             flags = (
                 getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                | getattr(subprocess, "DETACHED_PROCESS", 0)
                 | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
             )
             subprocess.Popen(
                 [sys.executable, "-c", launcher_code],
                 cwd=str(PROJECT_ROOT),
                 creationflags=flags,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
             )
             os._exit(0)
 
