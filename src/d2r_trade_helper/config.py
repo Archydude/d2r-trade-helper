@@ -30,6 +30,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "current_character": "Main",
     "current_tab": "Personal",
     "current_mule": "Main / Personal",
+    "auto_detect_stash_tab": "true",
     "auto_route_shared_tabs": "true",
     "auto_stack_consumables": "true",
     "auto_open_traderie": "false",

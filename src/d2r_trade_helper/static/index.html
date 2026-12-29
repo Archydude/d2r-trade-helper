@@ -863,6 +863,10 @@
         </div>
 
         <div class="row">
+          <label class="toggle-label" title="Pixel-only detection from full-screen Ctrl+Alt+S captures: automatically sets Inventory, Personal, Shared 1–5, Cube, or Mercenary">
+            <input type="checkbox" id="opt-auto-detect-tab" />
+            Auto-detect active D2R tab (Inventory / Personal / Shared 1–5 / Cube / Merc)
+          </label>
           <label class="toggle-label" title="Automatically route scanned Gems, Materials, and Runes to Shared Stash / Gems, Materials, or Runes">
             <input type="checkbox" id="opt-auto-route-shared" />
             Auto-route Gems / Materials / Runes to Shared Stash
@@ -1821,6 +1825,7 @@
       $("current-tab").value = tb;
       renderCharacterChips();
       $("watch-folder").value = s.watch_folder || "";
+      $("opt-auto-detect-tab").checked = s.auto_detect_stash_tab !== "false";
       $("opt-auto-route-shared").checked = s.auto_route_shared_tabs !== "false";
       $("opt-auto-stack").checked = s.auto_stack_consumables !== "false";
       $("opt-auto-copy").checked = s.auto_copy_note === "true";
@@ -1846,6 +1851,7 @@
         current_tab: tb,
         current_mule: `${ch} / ${tb}`,
         watch_folder: $("watch-folder").value.trim(),
+        auto_detect_stash_tab: $("opt-auto-detect-tab").checked ? "true" : "false",
         auto_route_shared_tabs: $("opt-auto-route-shared").checked ? "true" : "false",
         auto_stack_consumables: $("opt-auto-stack").checked ? "true" : "false",
         auto_copy_note: $("opt-auto-copy").checked ? "true" : "false",
@@ -2428,6 +2434,7 @@
     };
 
     $("btn-save-settings").onclick = () => saveSettings(false);
+    $("opt-auto-detect-tab").onchange = () => saveSettings(true);
     $("opt-auto-route-shared").onchange = () => saveSettings(true);
     $("opt-auto-stack").onchange = () => saveSettings(true);
     $("opt-auto-copy").onchange = () => saveSettings(true);
@@ -2675,16 +2682,38 @@
         const blocks = [];
 
         if (latestUpdateInfo && latestUpdateInfo.update_available) {
-          const notesText = latestUpdateInfo.release_notes || latestUpdateInfo.message || "A newer version is ready to install.";
-          blocks.push(`
-            <div style="border:1px solid var(--gold); background:rgba(199,169,107,0.1); border-radius:9px; padding:12px 14px;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-                <strong style="color:var(--gold-bright);">Available Update: v${escapeHtml(latestUpdateInfo.latest_version)}</strong>
-                <span class="realm-tag realm-l-sc">New</span>
+          const upcoming = Array.isArray(latestUpdateInfo.remote_releases) ? latestUpdateInfo.remote_releases : [];
+          if (upcoming.length) {
+            for (const rel of upcoming) {
+              const upItems = (rel.highlights || [])
+                .map((h) => `<li style="margin-bottom:4px;">${escapeHtml(h)}</li>`)
+                .join("");
+              blocks.push(`
+                <div style="border:1px solid var(--gold); background:rgba(199,169,107,0.12); border-radius:9px; padding:12px 14px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <strong style="color:var(--gold-bright); font-size:0.95rem;">Available Update: v${escapeHtml(rel.version || latestUpdateInfo.latest_version)}</strong>
+                      <span class="realm-tag realm-l-sc">New</span>
+                    </div>
+                    <span style="font-size:0.76rem; color:var(--muted);">${escapeHtml(rel.date || "")}</span>
+                  </div>
+                  ${rel.title ? `<div style="font-size:0.86rem; font-weight:600; color:var(--text); margin-bottom:6px;">${escapeHtml(rel.title)}</div>` : ""}
+                  ${upItems ? `<ul style="margin:0; padding-left:18px; font-size:0.83rem; color:var(--text); line-height:1.45;">${upItems}</ul>` : ""}
+                </div>
+              `);
+            }
+          } else {
+            const notesText = latestUpdateInfo.release_notes || latestUpdateInfo.message || "A newer version is ready to install.";
+            blocks.push(`
+              <div style="border:1px solid var(--gold); background:rgba(199,169,107,0.1); border-radius:9px; padding:12px 14px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                  <strong style="color:var(--gold-bright);">Available Update: v${escapeHtml(latestUpdateInfo.latest_version)}</strong>
+                  <span class="realm-tag realm-l-sc">New</span>
+                </div>
+                <div style="font-size:0.84rem; color:var(--text); white-space:pre-line; line-height:1.45;">${escapeHtml(notesText)}</div>
               </div>
-              <div style="font-size:0.84rem; color:var(--text); white-space:pre-line; line-height:1.45;">${escapeHtml(notesText)}</div>
-            </div>
-          `);
+            `);
+          }
         }
 
         const releases = data.releases || [];

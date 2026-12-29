@@ -136,6 +136,8 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     ensure_data_dirs()
     captures_dir.mkdir(parents=True, exist_ok=True)
     db.init_db(db_path)
+    # Automatically sweep orphaned PNGs left over from interrupted scans so data/captures stays lean
+    db.cleanup_orphan_captures(db_path=db_path, captures_dir=captures_dir, min_age_seconds=60.0)
 
     app = FastAPI(title="D2R Trade Helper", version=__version__)
 
@@ -539,6 +541,16 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/maintenance/cleanup-captures")
+    def api_cleanup_captures(purge_sold_archived: bool = Query(default=False)) -> dict[str, Any]:
+        statuses = ("sold", "archived") if purge_sold_archived else None
+        return db.cleanup_orphan_captures(
+            db_path=db_path,
+            captures_dir=captures_dir,
+            min_age_seconds=0.0,
+            purge_statuses=statuses,
+        )
 
     @app.get("/api/export/csv")
     def api_export_csv(status: str | None = Query(default=None)) -> StreamingResponse:

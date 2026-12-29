@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import ctypes
-import ctypes.wintypes as wintypes
+import sys
 import threading
 import traceback
 from typing import Callable
+
+if sys.platform == "win32":
+    import ctypes.wintypes as wintypes
+else:  # pragma: no cover - Linux CI import compatibility
+    wintypes = None  # type: ignore[assignment]
 
 from . import capture
 

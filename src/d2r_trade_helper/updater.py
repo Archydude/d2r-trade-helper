@@ -75,7 +75,67 @@ def _pick_release_zip_url(release: dict[str, Any]) -> str:
     return str(release.get("zipball_url") or "")
 
 
-def _check_git_ahead(project_root: Path = PROJECT_ROOT) -> dict[str, Any] | None:
+def _extract_remote_git_release_notes(
+    project_root: Path,
+    env: dict[str, str],
+    current_version: str = __version__,
+    commit_count: int = 1,
+) -> tuple[list[dict[str, Any]], str]:
+    """Read upcoming release notes directly from remote @{u}'s release_notes.json, falling back to git log subjects."""
+    remote_releases: list[dict[str, Any]] = []
+    notes_proc = subprocess.run(
+        ["git", "show", "@{u}:src/d2r_trade_helper/data/release_notes.json"],
+        cwd=str(project_root),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=4,
+    )
+    if notes_proc.returncode == 0 and (notes_proc.stdout or "").strip():
+        try:
+            raw = json.loads(notes_proc.stdout)
+            if isinstance(raw, list):
+                for rel in raw:
+                    if isinstance(rel, dict) and is_newer_version(str(rel.get("version") or ""), current_version):
+                        remote_releases.append(rel)
+        except Exception:
+            remote_releases = []
+
+    if remote_releases:
+        blocks: list[str] = []
+        for rel in remote_releases:
+            ver = str(rel.get("version") or "").lstrip("vV")
+            title = str(rel.get("title") or "").strip()
+            header = f"v{ver} — {title}" if title else f"v{ver}"
+            lines = [header]
+            for h in rel.get("highlights") or []:
+                lines.append(f"• {str(h).strip()}")
+            blocks.append("\n".join(lines))
+        return remote_releases, "\n\n".join(blocks)
+
+    # Fallback: actual commit subjects from HEAD..@{u} instead of generic "N new commit(s)"
+    log_proc = subprocess.run(
+        ["git", "log", "HEAD..@{u}", "--max-count=15", "--pretty=format:• %s (%h)"],
+        cwd=str(project_root),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=4,
+    )
+    if log_proc.returncode == 0 and (log_proc.stdout or "").strip():
+        return [], (log_proc.stdout or "").strip()
+
+    return [], f"{commit_count} new commit(s) available on GitHub."
+
+
+def _check_git_ahead(
+    project_root: Path = PROJECT_ROOT,
+    current_version: str = __version__,
+) -> dict[str, Any] | None:
     """For git-cloned installs, check whether the tracked remote branch has newer commits."""
     if not (project_root / ".git").exists():
         return None
@@ -127,12 +187,19 @@ def _check_git_ahead(project_root: Path = PROJECT_ROOT) -> dict[str, Any] | None
                     remote_ver = m.group(1).strip().lstrip("vV")
         if count > 0:
             latest_label = remote_ver or (f"git:{remote_rev}" if remote_rev else f"+{count} commits")
+            remote_releases, notes_text = _extract_remote_git_release_notes(
+                project_root=project_root,
+                env=env,
+                current_version=current_version,
+                commit_count=count,
+            )
             return {
                 "status": "update_available",
                 "update_available": True,
-                "current_version": __version__,
+                "current_version": current_version,
                 "latest_version": latest_label,
-                "release_notes": f"{count} new commit(s) available on GitHub.",
+                "release_notes": notes_text,
+                "remote_releases": remote_releases,
                 "release_url": f"https://github.com/{GITHUB_REPO}/releases",
                 "download_url": "",
                 "method": "git",
@@ -145,13 +212,14 @@ def _check_git_ahead(project_root: Path = PROJECT_ROOT) -> dict[str, Any] | None
         return {
             "status": "up_to_date",
             "update_available": False,
-            "current_version": __version__,
-            "latest_version": __version__,
+            "current_version": current_version,
+            "latest_version": current_version,
             "release_notes": "",
+            "remote_releases": [],
             "release_url": f"https://github.com/{GITHUB_REPO}",
             "download_url": "",
             "method": "git",
-            "message": f"You are up to date (v{__version__}).",
+            "message": f"You are up to date (v{current_version}).",
         }
     except Exception:
         return None
@@ -215,7 +283,11 @@ def check_for_updates(
             }
     except urllib.error.HTTPError as exc:
         if exc.code in (404, 403):
-            git_res = _check_git_ahead(project_root) if install_method == "git" else None
+            git_res = (
+                _check_git_ahead(project_root, current_version=current_version)
+                if install_method == "git"
+                else None
+            )
             if git_res is not None:
                 result = git_res
             else:

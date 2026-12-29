@@ -974,13 +974,7 @@ def delete_character(
                 (_compose_mule_location(next_ch, next_tb),),
             )
 
-    for img_name in removed_imgs:
-        img_path = (captures_dir / Path(img_name).name).resolve()
-        try:
-            if img_path.parent == captures_dir.resolve() and img_path.exists():
-                img_path.unlink()
-        except OSError:
-            pass
+    _unlink_unreferenced_captures(removed_imgs, db_path=db_path, captures_dir=captures_dir)
 
     return {
         "deleted": True,
@@ -1008,6 +1002,31 @@ def add_item(
     if character_override is not None or tab_override is not None:
         char_name = (character_override if character_override is not None else cfg.get("current_character", "")).strip()
         stash_tab = (tab_override if tab_override is not None else cfg.get("current_tab", "Personal")).strip()
+        # If a character-scoped tab (Inventory/Personal/Cube/Mercenary) was auto-detected while
+        # active storage was left on "Shared Stash", pick the best real character instead of "Shared Stash / Inventory"
+        if (
+            character_override is None
+            and char_name == "Shared Stash"
+            and stash_tab in {"Personal", "Inventory", "Cube", "Mercenary"}
+        ):
+            with _connect(db_path) as conn:
+                ch_fallback = conn.execute(
+                    """
+                    SELECT name FROM characters
+                    WHERE name != 'Shared Stash'
+                    ORDER BY
+                        CASE WHEN game_version = ? AND mode = ? AND ladder = ? THEN 0 ELSE 1 END,
+                        CASE WHEN role = 'Main' THEN 0 ELSE 1 END,
+                        id ASC
+                    LIMIT 1
+                    """,
+                    (
+                        normalize_game_version(cfg.get("game_version", DEFAULT_GAME_VERSION)),
+                        cfg.get("mode", "Softcore"),
+                        cfg.get("ladder", "Ladder"),
+                    ),
+                ).fetchone()
+            char_name = ch_fallback["name"] if ch_fallback else "Main"
         mule = _compose_mule_location(char_name, stash_tab)
     elif mule_override is not None:
         mule = mule_override.strip()
@@ -1019,10 +1038,13 @@ def add_item(
     item_mode = cfg.get("mode", "Softcore")
     item_ladder = cfg.get("ladder", "Ladder")
     item_gv = normalize_game_version(cfg.get("game_version", DEFAULT_GAME_VERSION))
-    if char_name and char_name != "Shared Stash":
+    # Inherit realm & expansion from the target character, or from the active playing character
+    # when auto-routing an item into Shared Stash
+    realm_char = char_name if (char_name and char_name != "Shared Stash") else cfg.get("current_character", "").strip()
+    if realm_char and realm_char != "Shared Stash":
         with _connect(db_path) as conn:
             ch_row = conn.execute(
-                "SELECT mode, ladder, game_version FROM characters WHERE name = ?", (char_name,)
+                "SELECT mode, ladder, game_version FROM characters WHERE name = ?", (realm_char,)
             ).fetchone()
         if ch_row:
             item_mode = ch_row["mode"] or item_mode
@@ -1428,19 +1450,113 @@ def resolve_duplicates(
         else:
             raise ValueError(f"Unsupported duplicate action: {action}")
 
-    for img_name in removed_imgs:
-        img_path = (captures_dir / Path(img_name).name).resolve()
-        try:
-            if img_path.parent == captures_dir.resolve() and img_path.exists():
-                img_path.unlink()
-        except OSError:
-            pass
+    _unlink_unreferenced_captures(removed_imgs, db_path=db_path, captures_dir=captures_dir)
 
     return {
         "action": act,
         "merged_groups": merged_groups,
         "removed_count": len(removed_ids),
         "removed_ids": removed_ids,
+    }
+
+
+def _unlink_unreferenced_captures(
+    img_names: list[str],
+    db_path: Path = DB_PATH,
+    captures_dir: Path = CAPTURES_DIR,
+) -> int:
+    """Safely unlink capture files only when no remaining DB row references them."""
+    unique_names = {Path(nm).name for nm in img_names if nm}
+    if not unique_names:
+        return 0
+    with _connect(db_path) as conn:
+        still_used = {
+            Path(r["image_filename"]).name
+            for r in conn.execute(
+                "SELECT DISTINCT image_filename FROM items WHERE image_filename != ''"
+            ).fetchall()
+            if r["image_filename"]
+        }
+    removed = 0
+    resolved_dir = captures_dir.resolve()
+    for name in unique_names:
+        if name in still_used:
+            continue
+        img_path = (captures_dir / name).resolve()
+        try:
+            if img_path.parent == resolved_dir and img_path.is_file():
+                img_path.unlink()
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def cleanup_orphan_captures(
+    db_path: Path = DB_PATH,
+    captures_dir: Path = CAPTURES_DIR,
+    min_age_seconds: float = 60.0,
+    purge_statuses: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    """Remove unreferenced image files from `data/captures` (and optionally prune images of sold/archived rows).
+
+    Skips files modified within `min_age_seconds` so an in-flight scan is never raced.
+    """
+    init_db(db_path)
+    if not captures_dir.exists():
+        return {"removed_count": 0, "freed_bytes": 0, "purged_item_images": 0}
+
+    purged_item_images = 0
+    if purge_statuses:
+        clean_statuses = [s.strip().lower() for s in purge_statuses if s.strip()]
+        if clean_statuses:
+            placeholders = ",".join("?" for _ in clean_statuses)
+            now_iso = _now_iso()
+            with _connect(db_path) as conn:
+                cur = conn.execute(
+                    f"UPDATE items SET image_filename = '', updated_at = ? "
+                    f"WHERE LOWER(status) IN ({placeholders}) AND image_filename != ''",
+                    [now_iso, *clean_statuses],
+                )
+                purged_item_images = int(cur.rowcount)
+
+    with _connect(db_path) as conn:
+        referenced = {
+            Path(r["image_filename"]).name
+            for r in conn.execute(
+                "SELECT DISTINCT image_filename FROM items WHERE image_filename != ''"
+            ).fetchall()
+            if r["image_filename"]
+        }
+
+    removed_count = 0
+    freed_bytes = 0
+    now_ts = datetime.now(timezone.utc).timestamp()
+    resolved_dir = captures_dir.resolve()
+    image_exts = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+
+    for entry in list(captures_dir.iterdir()):
+        if not entry.is_file() or entry.suffix.lower() not in image_exts:
+            continue
+        if entry.name in referenced:
+            continue
+        try:
+            st = entry.stat()
+            if min_age_seconds > 0 and (now_ts - st.st_mtime) < min_age_seconds:
+                continue
+            resolved = entry.resolve()
+            if resolved.parent == resolved_dir:
+                size = int(st.st_size)
+                resolved.unlink()
+                removed_count += 1
+                freed_bytes += size
+        except OSError:
+            pass
+
+    return {
+        "removed_count": removed_count,
+        "freed_bytes": freed_bytes,
+        "purged_item_images": purged_item_images,
     }
 
 
@@ -1460,12 +1576,7 @@ def delete_item(
         conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
 
     if img_name:
-        img_path = (captures_dir / Path(img_name).name).resolve()
-        try:
-            if img_path.parent == captures_dir.resolve() and img_path.exists():
-                img_path.unlink()
-        except OSError:
-            pass
+        _unlink_unreferenced_captures([img_name], db_path=db_path, captures_dir=captures_dir)
     return True
 
 

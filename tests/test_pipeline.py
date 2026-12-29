@@ -25,6 +25,9 @@ def _load_font(size: int = 24) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
         r"C:\Windows\Fonts\georgia.ttf",
         r"C:\Windows\Fonts\arialbd.ttf",
         r"C:\Windows\Fonts\arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     ):
         if Path(path).exists():
             return ImageFont.truetype(path, size)
@@ -1838,6 +1841,55 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: fake_release)
     app = create_app(db_path=tmp_path / "api.db", captures_dir=tmp_path / "api_caps")
     client = TestClient(app)
+
+    # 5. Git ahead update check extracts real upcoming release_notes.json highlights (not just "1 new commit")
+    import json as _json
+    import subprocess as _sp
+
+    bare_repo = tmp_path / "remote.git"
+    work_a = tmp_path / "work_a"
+    work_b = tmp_path / "work_b"
+    _sp.run(["git", "init", "--bare", str(bare_repo)], check=True, capture_output=True)
+    _sp.run(["git", "clone", str(bare_repo), str(work_a)], check=True, capture_output=True)
+    for k, v in [("user.email", "test@example.com"), ("user.name", "Test")]:
+        _sp.run(["git", "config", k, v], cwd=str(work_a), check=True, capture_output=True)
+    (work_a / "src" / "d2r_trade_helper" / "data").mkdir(parents=True)
+    (work_a / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.5"\n', encoding="utf-8")
+    (work_a / "src" / "d2r_trade_helper" / "data" / "release_notes.json").write_text(
+        _json.dumps([{"version": "0.2.5", "date": "2026-12-29", "title": "Old", "highlights": ["Old item"]}]),
+        encoding="utf-8",
+    )
+    _sp.run(["git", "add", "."], cwd=str(work_a), check=True, capture_output=True)
+    _sp.run(["git", "commit", "-m", "v0.2.5"], cwd=str(work_a), check=True, capture_output=True)
+    _sp.run(["git", "push", "origin", "HEAD"], cwd=str(work_a), check=True, capture_output=True)
+
+    # Clone work_b at v0.2.5, then push v0.2.6 from work_a
+    _sp.run(["git", "clone", str(bare_repo), str(work_b)], check=True, capture_output=True)
+    (work_a / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.6"\n', encoding="utf-8")
+    (work_a / "src" / "d2r_trade_helper" / "data" / "release_notes.json").write_text(
+        _json.dumps([
+            {
+                "version": "0.2.6",
+                "date": "2026-12-29",
+                "title": "Stacking & Expansion Realms",
+                "highlights": ["Added Qty stepper", "Added Expansion filter bar"],
+            },
+            {"version": "0.2.5", "date": "2026-12-29", "title": "Old", "highlights": ["Old item"]},
+        ]),
+        encoding="utf-8",
+    )
+    _sp.run(["git", "add", "."], cwd=str(work_a), check=True, capture_output=True)
+    _sp.run(["git", "commit", "-m", "Release v0.2.6"], cwd=str(work_a), check=True, capture_output=True)
+    _sp.run(["git", "push", "origin", "HEAD"], cwd=str(work_a), check=True, capture_output=True)
+
+    ahead_info = updater._check_git_ahead(project_root=work_b, current_version="0.2.5")
+    assert ahead_info is not None
+    assert ahead_info["update_available"] is True
+    assert ahead_info["latest_version"] == "0.2.6"
+    assert len(ahead_info["remote_releases"]) == 1
+    assert ahead_info["remote_releases"][0]["title"] == "Stacking & Expansion Realms"
+    assert "Added Qty stepper" in ahead_info["release_notes"]
+    assert "new commit(s) available" not in ahead_info["release_notes"]
     r_upd = client.get("/api/update/check?force=true")
     assert r_upd.status_code == 200
     body = r_upd.json()
@@ -1916,3 +1968,295 @@ def test_supervised_cli_restart_recovers_cleanly():
             proc.wait(timeout=5)
         except Exception:
             proc.kill()
+
+
+def _make_d2r_ui_screen(
+    width: int = 1920,
+    height: int = 1080,
+    *,
+    left_header: str = "",
+    left_pager: str = "",
+    left_gold: str = "",
+    right_header: str = "",
+    right_gold: str = "",
+    rotw_active_tab: str | None = None,
+    cover_left_top_tabs: bool = False,
+) -> Image.Image:
+    """Synthesize a D2R-proportioned HUD screenshot (16:9 or 21:9 ultrawide) for ui_detector tests."""
+    img = Image.new("RGB", (width, height), (32, 28, 24))
+    draw = ImageDraw.Draw(img)
+    uh = height
+    uw = min(width, int(round(height * 16 / 9))) if width >= int(round(height * 1.65)) else width
+    ux0 = (width - uw) // 2
+
+    def _font(px: int):
+        for candidate in (
+            "arialbd.ttf",
+            r"C:\Windows\Fonts\arialbd.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ):
+            try:
+                return ImageFont.truetype(candidate, max(12, px))
+            except OSError:
+                continue
+        return ImageFont.load_default()
+
+    def _draw_centered(text: str, rx1: float, ry1: float, rx2: float, ry2: float, color=(205, 195, 170), scale=0.62):
+        x1 = ux0 + int(round(rx1 * uw))
+        y1 = int(round(ry1 * uh))
+        x2 = ux0 + int(round(rx2 * uw))
+        y2 = int(round(ry2 * uh))
+        fnt = _font(int(round((y2 - y1) * scale)))
+        bbox = draw.textbbox((0, 0), text, font=fnt)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        draw.text((x1 + (x2 - x1 - tw) // 2, y1 + (y2 - y1 - th) // 2), text, fill=color, font=fnt)
+
+    # Optional RotW 5-tab top strip
+    if rotw_active_tab is not None:
+        tabs = [
+            ("Personal", 0.068, 0.128),
+            ("Shared", 0.128, 0.188),
+            ("Gems", 0.188, 0.242),
+            ("Materials", 0.242, 0.296),
+            ("Runes", 0.296, 0.350),
+        ]
+        y1, y2 = int(round(0.166 * uh)), int(round(0.200 * uh))
+        for label, rx1, rx2 in tabs:
+            x1, x2 = ux0 + int(round(rx1 * uw)), ux0 + int(round(rx2 * uw))
+            is_act = label == rotw_active_tab
+            fill = (68, 58, 44) if is_act else (42, 38, 34)
+            draw.rectangle([x1, y1, x2, y2], fill=fill)
+            if is_act:
+                draw.rectangle([x1, y1, x2, y1 + max(4, (y2 - y1) // 4)], fill=(195, 165, 105))
+            _draw_centered(label.upper(), rx1, 0.172, rx2, 0.194, color=(235, 220, 180) if is_act else (150, 142, 130), scale=0.58)
+
+    if cover_left_top_tabs:
+        # Simulate a pitch-black hovered tooltip obscuring Personal / Shared / Gems top tabs
+        draw.rectangle(
+            [ux0 + int(0.06 * uw), int(0.05 * uh), ux0 + int(0.25 * uw), int(0.26 * uh)],
+            fill=(5, 5, 5),
+        )
+
+    if left_header:
+        _draw_centered(left_header, 0.135, 0.126, 0.290, 0.158, color=(215, 200, 165), scale=0.65)
+    if left_pager:
+        _draw_centered(left_pager, 0.184, 0.664, 0.242, 0.692, color=(210, 205, 190), scale=0.62)
+    if left_gold:
+        _draw_centered(left_gold, 0.168, 0.718, 0.244, 0.746, color=(225, 220, 205), scale=0.65)
+    if right_header:
+        _draw_centered(right_header, 0.738, 0.126, 0.840, 0.158, color=(215, 200, 165), scale=0.65)
+    if right_gold:
+        _draw_centered(right_gold, 0.748, 0.716, 0.828, 0.746, color=(225, 220, 205), scale=0.65)
+
+    return img
+
+
+def test_pixel_auto_detect_stash_tab_and_panel(tmp_path: Path):
+    """Verify pixel-only D2R panel & Stash tab detection across 1080p, 1440p, ultrawide, and full scan_pil_image."""
+    from d2r_trade_helper import db
+    from d2r_trade_helper.capture import scan_pil_image
+    from d2r_trade_helper.ui_detector import detect_d2r_storage_location
+
+    # 1. Shared Stash PAGE 3 / 5 on 1920x1080 even with tooltip covering the top tab row!
+    img_shared3 = _make_d2r_ui_screen(
+        1920, 1080, left_pager="PAGE 3 / 5", left_gold="74668",
+        right_header="INVENTORY", rotw_active_tab="Shared", cover_left_top_tabs=True,
+    )
+    det_s3 = detect_d2r_storage_location(img_shared3, cursor_pos=(320, 380))
+    assert det_s3 is not None
+    assert det_s3.character_override == "Shared Stash"
+    assert det_s3.stash_tab == "Shared 3"
+
+    # Same screenshot, hovering on the RIGHT side -> Inventory on active character!
+    det_inv = detect_d2r_storage_location(img_shared3, cursor_pos=(1520, 420))
+    assert det_inv is not None
+    assert det_inv.character_override is None
+    assert det_inv.stash_tab == "Inventory"
+
+    # 2. Inventory gold fallback when a tall tooltip covers the INVENTORY header
+    img_inv_covered = _make_d2r_ui_screen(1920, 1080, right_gold="819578")
+    det_inv_gold = detect_d2r_storage_location(img_inv_covered, cursor_pos=(1500, 400))
+    assert det_inv_gold is not None
+    assert det_inv_gold.character_override is None
+    assert det_inv_gold.stash_tab == "Inventory"
+
+    # 3. Ultrawide 3440x1440 Shared Stash PAGE 5 / 5 (centered 16:9 UI canvas!)
+    img_uw = _make_d2r_ui_screen(3440, 1440, left_pager="PAGE 5 / 5", right_header="INVENTORY")
+    det_uw = detect_d2r_storage_location(img_uw, cursor_pos=(1050, 500))
+    assert det_uw is not None
+    assert det_uw.character_override == "Shared Stash"
+    assert det_uw.stash_tab == "Shared 5"
+
+    # 4. Horadric Cube & Mercenary panels on the left
+    img_cube = _make_d2r_ui_screen(1920, 1080, left_header="HORADRIC CUBE")
+    det_cube = detect_d2r_storage_location(img_cube, cursor_pos=(360, 420))
+    assert det_cube is not None and det_cube.character_override is None and det_cube.stash_tab == "Cube"
+
+    img_merc = _make_d2r_ui_screen(1920, 1080, left_header="MERCENARY")
+    det_merc = detect_d2r_storage_location(img_merc, cursor_pos=(360, 420))
+    assert det_merc is not None and det_merc.character_override is None and det_merc.stash_tab == "Mercenary"
+
+    # 5. Personal Stash (no PAGE N/5 pager, RotW layout)
+    img_pers = _make_d2r_ui_screen(1920, 1080, left_header="STASH", left_gold="50000", rotw_active_tab="Personal")
+    det_pers = detect_d2r_storage_location(img_pers, cursor_pos=(340, 400))
+    assert det_pers is not None and det_pers.character_override is None and det_pers.stash_tab == "Personal"
+
+    # 6. Ground hover (no UI panels) and small cropped snips safely return None
+    img_ground = _make_d2r_ui_screen(1920, 1080)
+    assert detect_d2r_storage_location(img_ground, cursor_pos=(340, 400)) is None
+    assert detect_d2r_storage_location(img_ground, cursor_pos=(1500, 400)) is None
+    assert detect_d2r_storage_location(Image.new("RGB", (450, 320), (10, 10, 10)), cursor_pos=(200, 150)) is None
+    assert detect_d2r_storage_location(img_shared3, cursor_pos=None) is None
+
+    # 7. End-to-end scan_pil_image: active char BankOne (Non-Ladder SC, RotW) scans an item in Shared 2 ->
+    #    auto-routes to Shared Stash / Shared 2 while inheriting BankOne's Non-Ladder SC realm!
+    db_file = tmp_path / "autotab.db"
+    cap_dir = tmp_path / "caps"
+    db.init_db(db_file)
+    db.create_character(
+        "BankOne", role="Mule", mode="Softcore", ladder="Non-Ladder",
+        game_version="reign of the warlock", db_path=db_file,
+    )
+    db.update_settings(
+        {
+            "current_character": "BankOne",
+            "current_tab": "Personal",
+            "mode": "Softcore",
+            "ladder": "Ladder",  # Deliberately different from BankOne to prove realm inheritance!
+            "auto_detect_stash_tab": "true",
+        },
+        db_path=db_file,
+    )
+
+    shako_tip = _render_tooltip(
+        [
+            ("HARLEQUIN CREST", (199, 179, 119)),
+            ("SHAKO", (199, 179, 119)),
+            ("Defense: 138", (240, 240, 240)),
+            ("+2 to All Skills", (105, 105, 255)),
+            ("50% Better Chance of Getting Magic Items", (105, 105, 255)),
+        ],
+        width=480,
+    )
+    screen_s2 = _make_d2r_ui_screen(1920, 1080, left_pager="PAGE 2 / 5", right_header="INVENTORY")
+    screen_s2.paste(shako_tip, (140, 220))
+    scanned_s2 = scan_pil_image(
+        screen_s2, cursor_pos=(360, 480), auto_crop=True, trigger_side_effects=False,
+        db_path=db_file, captures_dir=cap_dir,
+    )
+    assert scanned_s2["character_name"] == "Shared Stash"
+    assert scanned_s2["stash_tab"] == "Shared 2"
+    assert scanned_s2["ladder"] == "Non-Ladder"
+    assert scanned_s2["mode"] == "Softcore"
+    assert scanned_s2["game_version"] == "reign of the warlock"
+
+    # When current_character was left on "Shared Stash", scanning Inventory resolves to a real character (never Shared Stash / Inventory)
+    db.update_settings({"current_character": "Shared Stash", "current_tab": "Shared 1"}, db_path=db_file)
+    screen_inv = _make_d2r_ui_screen(1920, 1080, right_header="INVENTORY")
+    screen_inv.paste(shako_tip, (1280, 260))
+    scanned_inv = scan_pil_image(
+        screen_inv, cursor_pos=(1520, 520), auto_crop=True, trigger_side_effects=False,
+        db_path=db_file, captures_dir=cap_dir,
+    )
+    assert scanned_inv["character_name"] != "Shared Stash"
+    assert scanned_inv["stash_tab"] == "Inventory"
+
+    # 8. Regression: Reign of the Warlock Set item ("Bane's Wraithskin") keeps its exact title from lower Set piece list
+    banes = parse_tooltip_lines(
+        [
+            "Bane's wraithskin",
+            "Hard Leather Armor",
+            "Defense: 71",
+            "Required Level: 8",
+            "+50 Defense",
+            "Magic Resist +30%",
+            "Bane's Garments",
+            "Bane's Authority",
+            "Bane's Wraithskin",
+            "Bane's Oathmaker",
+        ],
+        detected_rarity="Set",
+    )
+    assert banes.name == "Bane's Wraithskin"
+    assert banes.base_type == "Hard Leather Armor"
+
+
+def test_capture_image_cleanup_on_delete_and_orphans(tmp_path: Path):
+    """Verify data/captures never bloats: item delete, batch delete, char delete, startup & API sweep orphans."""
+    import os
+    import time
+    from d2r_trade_helper import db
+
+    db_file = tmp_path / "cleanup.db"
+    cap_dir = tmp_path / "captures"
+    cap_dir.mkdir(parents=True, exist_ok=True)
+    db.init_db(db_file)
+
+    def _seed_item(name: str, img_name: str, status: str = "scanned", char_name: str = "Main") -> int:
+        (cap_dir / img_name).write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 64)
+        parsed = parse_tooltip_lines([name, "Shako", "Defense: 130"], detected_rarity="Unique")
+        it = db.add_item(
+            parsed=parsed,
+            confidence=0.95,
+            image_filename=img_name,
+            character_override=char_name,
+            tab_override="Personal",
+            db_path=db_file,
+        )
+        if status != "scanned":
+            db.update_item(it["id"], {"status": status}, db_path=db_file)
+        return int(it["id"])
+
+    # 1. Single delete removes PNG
+    id1 = _seed_item("Harlequin Crest", "item1.png")
+    assert (cap_dir / "item1.png").exists()
+    assert db.delete_item(id1, db_path=db_file, captures_dir=cap_dir) is True
+    assert not (cap_dir / "item1.png").exists()
+
+    # 2. Shared filename guard: if two rows reference same PNG, deleting one preserves it until both are deleted
+    id2a = _seed_item("Magefist", "shared.png")
+    id2b = _seed_item("Frostburn", "shared.png")
+    assert db.delete_item(id2a, db_path=db_file, captures_dir=cap_dir) is True
+    assert (cap_dir / "shared.png").exists()
+    assert db.delete_item(id2b, db_path=db_file, captures_dir=cap_dir) is True
+    assert not (cap_dir / "shared.png").exists()
+
+    # 3. Orphan cleanup on startup (skips fresh files < 60s old, removes stale orphans, preserves live items)
+    id_live = _seed_item("Vipermagi", "live.png")
+    id_sold = _seed_item("Shako Sold", "sold.png", status="sold")
+    stale_orphan = cap_dir / "stale_orphan.png"
+    fresh_orphan = cap_dir / "fresh_orphan.png"
+    stale_orphan.write_bytes(b"\x89PNG\r\n\x1a\n" + b"x" * 128)
+    fresh_orphan.write_bytes(b"\x89PNG\r\n\x1a\n" + b"y" * 128)
+    old_time = time.time() - 300
+    os.utime(stale_orphan, (old_time, old_time))
+
+    app = create_app(db_path=db_file, captures_dir=cap_dir)
+    # Startup sweep removed stale_orphan.png, kept fresh_orphan.png (<60s), live.png, and sold.png
+    assert not stale_orphan.exists()
+    assert fresh_orphan.exists()
+    assert (cap_dir / "live.png").exists()
+    assert (cap_dir / "sold.png").exists()
+
+    # 4. On-demand API cleanup sweeps immediate orphans & optionally purges sold/archived thumbnails
+    client = TestClient(app)
+    r1 = client.post("/api/maintenance/cleanup-captures")
+    assert r1.status_code == 200
+    assert r1.json()["removed_count"] == 1
+    assert not fresh_orphan.exists()
+    assert (cap_dir / "live.png").exists()
+    assert (cap_dir / "sold.png").exists()
+
+    r2 = client.post("/api/maintenance/cleanup-captures?purge_sold_archived=true")
+    assert r2.status_code == 200
+    assert r2.json()["purged_item_images"] == 1
+    assert r2.json()["removed_count"] == 1
+    assert not (cap_dir / "sold.png").exists()
+    assert (cap_dir / "live.png").exists()
+    # Sold item row itself stays in trade history, only its thumbnail file was pruned
+    sold_row = db.get_item(id_sold, db_path=db_file)
+    assert sold_row is not None and sold_row["image_filename"] == ""
+    assert db.get_item(id_live, db_path=db_file) is not None
+
+

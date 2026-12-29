@@ -2,42 +2,172 @@ name: Release D2R Trade Helper
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
 jobs:
-  build-and-release:
-    runs-on: windows-latest
+  test-and-release:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout repository (full history & tags)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
 
       - name: Sync dependencies
-        run: uv sync
+        run: uv sync --frozen
 
-      - name: Run test suite
+      - name: Run full test suite
         run: uv run pytest -v
 
-      - name: Package clean release ZIP (no personal data or venv)
-        shell: pwsh
+      - name: Resolve release version, tag, and release notes
+        id: meta
         run: |
-          $tag = "${{ github.ref_name }}"
-          $stage = "dist_stage/d2r-trade-helper-$tag"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item -Recurse src $stage/src
-          Copy-Item pyproject.toml, uv.lock, run.bat, update.bat, README.md $stage/
-          $zipName = "d2r-trade-helper-$tag.zip"
-          Compress-Archive -Path "$stage/*" -DestinationPath $zipName -Force
-          Write-Output "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+          uv run python - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          init_path = Path("src/d2r_trade_helper/__init__.py")
+          pyproject_path = Path("pyproject.toml")
+          notes_path = Path("src/d2r_trade_helper/data/release_notes.json")
+
+          m = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', init_path.read_text(encoding="utf-8"))
+          if not m:
+              raise SystemExit("Could not find __version__ in __init__.py")
+          version = m.group(1).strip().lstrip("vV")
+
+          def tag_exists(tag_name: str) -> bool:
+              res = subprocess.run(
+                  ["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag_name}"],
+                  capture_output=True,
+                  text=True,
+              )
+              return res.returncode == 0
+
+          def parse_ver(v: str) -> tuple[int, int, int]:
+              nums = [int(x) for x in re.findall(r"\d+", v)]
+              while len(nums) < 3:
+                  nums.append(0)
+              return nums[0], nums[1], nums[2]
+
+          bumped = False
+          if tag_exists(f"v{version}"):
+              # Auto-bump patch version above both current __version__ and highest existing v* tag
+              tags_out = subprocess.run(["git", "tag", "-l", "v*"], capture_output=True, text=True, check=True).stdout
+              all_vers = [parse_ver(version)]
+              for line in tags_out.splitlines():
+                  s = line.strip()
+                  if re.match(r"^v\d+\.\d+(\.\d+)?$", s):
+                      all_vers.append(parse_ver(s))
+              maj, min_, pat = max(all_vers)
+              version = f"{maj}.{min_}.{pat + 1}"
+              bumped = True
+
+              init_txt = re.sub(
+                  r'(__version__\s*=\s*["\'])([^"\']+)(["\'])',
+                  rf"\g<1>{version}\g<3>",
+                  init_path.read_text(encoding="utf-8"),
+                  count=1,
+              )
+              init_path.write_text(init_txt, encoding="utf-8")
+
+              pp_txt = re.sub(
+                  r'(^version\s*=\s*["\'])([^"\']+)(["\'])',
+                  rf"\g<1>{version}\g<3>",
+                  pyproject_path.read_text(encoding="utf-8"),
+                  count=1,
+                  flags=re.MULTILINE,
+              )
+              pyproject_path.write_text(pp_txt, encoding="utf-8")
+
+          tag = f"v{version}"
+          body_lines: list[str] = []
+          if notes_path.is_file():
+              try:
+                  entries = json.loads(notes_path.read_text(encoding="utf-8"))
+                  for rel in entries:
+                      if str(rel.get("version", "")).lstrip("vV") == version:
+                          title = str(rel.get("title") or "").strip()
+                          if title:
+                              body_lines.append(f"### {title}")
+                              body_lines.append("")
+                          for h in rel.get("highlights") or []:
+                              body_lines.append(f"- {h}")
+                          break
+              except Exception:
+                  pass
+
+          body_file = Path("RELEASE_BODY.md")
+          body_file.write_text("\n".join(body_lines).strip() + ("\n" if body_lines else ""), encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+              fh.write(f"tag={tag}\n")
+              fh.write(f"bumped={'true' if bumped else 'false'}\n")
+              fh.write(f"has_body={'true' if body_lines else 'false'}\n")
+          print(f"Resolved release: tag={tag}, bumped={bumped}, has_curated_notes={bool(body_lines)}")
+          PY
+
+      - name: Commit auto-bumped version (if needed) & push release tag
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if [ "${{ steps.meta.outputs.bumped }}" = "true" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/d2r_trade_helper/__init__.py pyproject.toml
+            git commit -m "chore: release ${TAG} [skip ci]"
+            git push origin HEAD:main
+          fi
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin "${TAG}"
+
+      - name: Package clean release ZIP (no personal data or venv)
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ZIP_NAME="d2r-trade-helper-${TAG}.zip"
+          uv run python - "$TAG" "$ZIP_NAME" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          tag, zip_name = sys.argv[1], sys.argv[2]
+          prefix = Path(f"d2r-trade-helper-{tag}")
+          top_files = ["pyproject.toml", "uv.lock", "run.bat", "update.bat", "README.md"]
+
+          with zipfile.ZipFile(zip_name, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for fname in top_files:
+                  p = Path(fname)
+                  if p.is_file():
+                      zf.write(p, arcname=str(prefix / p.name))
+              for p in sorted(Path("src").rglob("*")):
+                  if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
+                      zf.write(p, arcname=str(prefix / p))
+
+          print(f"Built {zip_name} ({Path(zip_name).stat().st_size / 1024:.1f} KB)")
+          PY
+          echo "ZIP_NAME=${ZIP_NAME}" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: D2R Trade Helper ${{ steps.meta.outputs.tag }}
+          body_path: ${{ steps.meta.outputs.has_body == 'true' && 'RELEASE_BODY.md' || '' }}
           generate_release_notes: true
           files: ${{ env.ZIP_NAME }}

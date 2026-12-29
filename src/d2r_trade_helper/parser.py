@@ -785,8 +785,10 @@ def _snap_canonical_name(name: str, rarity: str, all_lines: list[str], base_type
         for ln in all_lines[2:]:
             if not _is_stat_line(ln) and len(ln) >= 5:
                 cleaned = _clean_title(ln)
-                if cleaned.lower() != low_name:
-                    set_candidates.append(cleaned)
+                # Exact case-insensitive confirmation in the Set piece list (vital for new RotW Set items!)
+                if cleaned.lower() == low_name:
+                    return cleaned
+                set_candidates.append(cleaned)
         if set_candidates:
             cand_map = {c.lower(): c for c in set_candidates}
             hits = difflib.get_close_matches(low_name, list(cand_map.keys()), n=1, cutoff=0.62)

@@ -16,6 +16,7 @@ from .config import CAPTURES_DIR, DB_PATH, ensure_data_dirs
 from .ocr_engine import run_ocr_on_image
 from .parser import parse_tooltip_lines, slugify_traderie_name
 from .skins import detect_charm_skin
+from .ui_detector import detect_d2r_storage_location
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 
@@ -123,24 +124,51 @@ def scan_pil_image(
     if skin_hit:
         detected_variant = skin_hit[0]
 
-    img_name = f"{uuid.uuid4().hex[:12]}.png"
-    ocr_res.cropped_image.save(captures_dir / img_name, format="PNG")
+    # Auto-detect active D2R panel & Stash tab from full-screen hotkey captures (pixel-only)
+    detected_storage = None
+    if (
+        auto_crop
+        and cursor_pos is not None
+        and mule_override is None
+        and character_override is None
+        and tab_override is None
+    ):
+        cfg_pre = db.get_settings(db_path)
+        if cfg_pre.get("auto_detect_stash_tab", "true").lower() == "true":
+            detected_storage = detect_d2r_storage_location(image, cursor_pos=cursor_pos)
+            if detected_storage is not None:
+                character_override = detected_storage.character_override
+                tab_override = detected_storage.stash_tab
 
-    item = db.add_item(
-        parsed=parsed,
-        confidence=ocr_res.avg_confidence,
-        image_filename=img_name,
-        source_file=source_file,
-        mule_override=mule_override,
-        character_override=character_override,
-        tab_override=tab_override,
-        variant=detected_variant,
-        db_path=db_path,
-    )
+    img_name = f"{uuid.uuid4().hex[:12]}.png"
+    img_file_path = captures_dir / img_name
+    ocr_res.cropped_image.save(img_file_path, format="PNG", optimize=True)
+
+    try:
+        item = db.add_item(
+            parsed=parsed,
+            confidence=ocr_res.avg_confidence,
+            image_filename=img_name,
+            source_file=source_file,
+            mule_override=mule_override,
+            character_override=character_override,
+            tab_override=tab_override,
+            variant=detected_variant,
+            db_path=db_path,
+        )
+    except Exception:
+        try:
+            img_file_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    if detected_storage is not None:
+        item["detected_panel"] = detected_storage.panel
+        item["detected_tab"] = detected_storage.stash_tab
     # If auto-stack incremented an existing stackable row that already owns an image, remove the redundant PNG
     if item.get("stacked") and item.get("image_filename") and item["image_filename"] != img_name:
         try:
-            (captures_dir / img_name).unlink(missing_ok=True)
+            img_file_path.unlink(missing_ok=True)
         except OSError:
             pass
 
