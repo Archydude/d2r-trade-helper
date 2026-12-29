@@ -475,12 +475,72 @@
     .pc-group button:hover { background: rgba(199, 169, 107, 0.22); }
     .actions-sub-row {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
+      grid-template-columns: auto 1fr 1fr auto;
       gap: 4px;
     }
     .actions-sub-row button {
       padding: 3px 6px;
       font-size: 0.74rem;
+    }
+    .edit-item-layout {
+      display: grid;
+      grid-template-columns: minmax(190px, 260px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .edit-item-layout { grid-template-columns: 1fr; }
+    }
+    .edit-preview-col {
+      display: grid;
+      gap: 8px;
+    }
+    .edit-preview-col img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+    .edit-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .edit-field {
+      display: grid;
+      gap: 3px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .edit-field input, .edit-field select {
+      padding: 5px 8px;
+      font-size: 0.83rem;
+      width: 100%;
+    }
+    .edit-stat-row {
+      display: grid;
+      grid-template-columns: 1fr 110px auto;
+      gap: 6px;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+    }
+    .edit-stat-row label {
+      font-size: 0.81rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .edit-stat-row input {
+      padding: 4px 7px;
+      font-size: 0.82rem;
+      font-family: Consolas, monospace;
+      width: 100%;
     }
     .search-inline {
       flex: 0 1 135px;
@@ -1249,12 +1309,106 @@
 
   <div class="modal-backdrop" id="modal">
     <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <strong id="modal-title" style="color:var(--gold-bright);"></strong>
-        <button class="small" id="modal-close">Close</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="small" id="modal-edit-btn" style="border-color:var(--gold); color:var(--gold-bright);">✎ Edit Stats</button>
+          <button class="small" id="modal-close">Close</button>
+        </div>
       </div>
       <img id="modal-img" alt="Tooltip" />
       <pre id="modal-ocr"></pre>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="edit-item-modal">
+    <div class="modal-box" style="width:min(860px, 95vw); max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <div>
+          <strong style="color:var(--gold-bright); font-size:1.05rem;">✎ Edit Item &amp; Stats</strong>
+          <span id="edit-item-subtitle" style="margin-left:8px; font-size:0.78rem; color:var(--muted);">Roll %, Summary &amp; Traderie URLs update automatically</span>
+        </div>
+        <button type="button" class="small" id="edit-item-close">Close</button>
+      </div>
+
+      <div class="edit-item-layout">
+        <div class="edit-preview-col" id="edit-preview-col">
+          <img id="edit-item-img" alt="Item Tooltip" />
+          <details style="font-size:0.76rem; color:var(--muted);">
+            <summary style="cursor:pointer; color:var(--gold);">Show Raw OCR Text</summary>
+            <pre id="edit-item-ocr" style="margin-top:6px; max-height:170px; overflow:auto; font-size:0.74rem;"></pre>
+          </details>
+        </div>
+
+        <div style="display:grid; gap:11px;">
+          <div class="edit-fields-grid">
+            <label class="edit-field">
+              Item Name
+              <input id="edit-name" placeholder="e.g. Skin of the Vipermagi" />
+            </label>
+            <label class="edit-field">
+              Base Type
+              <input id="edit-base" placeholder="e.g. Serpentskin Armor" />
+            </label>
+            <label class="edit-field">
+              Rarity
+              <select id="edit-rarity">
+                <option value="Unique">Unique</option>
+                <option value="Runeword">Runeword</option>
+                <option value="Set">Set</option>
+                <option value="Rare">Rare</option>
+                <option value="Magic">Magic</option>
+                <option value="Crafted">Crafted</option>
+                <option value="Rune">Rune</option>
+                <option value="Material">Material</option>
+                <option value="Socketed">Socketed</option>
+                <option value="Normal">Normal</option>
+              </select>
+            </label>
+            <label class="edit-field">
+              Traderie Search Term
+              <input id="edit-search-term" placeholder="Item name on Traderie" />
+            </label>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:8px 10px; border-radius:8px; background:var(--panel-2); border:1px solid var(--border);">
+            <label class="toggle-label">
+              Sockets:
+              <input type="number" id="edit-sockets" min="0" max="6" value="0" style="width:52px; padding:3px 6px; font-size:0.82rem;" />
+            </label>
+            <label class="toggle-label" style="flex:1; min-width:140px;">
+              Socketed Runes:
+              <input id="edit-socketed-runes" placeholder="e.g. Um or Ber, Ber" style="flex:1; min-width:95px; padding:3px 7px; font-size:0.8rem;" />
+            </label>
+            <label class="toggle-label"><input type="checkbox" id="edit-ethereal" /> Ethereal</label>
+            <label class="toggle-label"><input type="checkbox" id="edit-unid" /> Unidentified</label>
+            <label class="toggle-label"><input type="checkbox" id="edit-superior" /> Superior</label>
+          </div>
+
+          <div style="border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:10px 12px; display:grid; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--gold-bright); font-size:0.88rem;">Item Stats</strong>
+              <span style="font-size:0.75rem; color:var(--muted);">Enter plain numbers (e.g. 35 for +35 All Res)</span>
+            </div>
+            <div id="edit-stats-list" style="display:grid; gap:6px; max-height:230px; overflow-y:auto; padding-right:2px;"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding-top:6px; border-top:1px solid var(--border);">
+              <select id="edit-add-stat-key" style="flex:1; min-width:180px; padding:5px 7px; font-size:0.8rem;"></select>
+              <input id="edit-add-stat-val" placeholder="Value (e.g. 35)" style="width:110px; padding:5px 8px; font-size:0.82rem; font-family:Consolas,monospace;" />
+              <button type="button" class="small" id="btn-edit-add-stat" style="border-color:var(--gold); color:var(--gold-bright);">+ Add Stat</button>
+            </div>
+          </div>
+
+          <label class="edit-field">
+            Extra Skill Lines (optional, one per line — e.g. +2 to All Skills)
+            <textarea id="edit-skills-text" rows="2" style="padding:6px 8px; font-size:0.8rem; border-radius:8px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); font-family:inherit; resize:vertical;"></textarea>
+          </label>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="small" id="edit-item-cancel">Cancel</button>
+            <button type="button" class="primary small" id="edit-item-save">Save Changes</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1525,6 +1679,12 @@
     const ALL_STASH_TABS = [...PERSONAL_TABS, ...SHARED_TABS];
     let currentItems = [];
     let currentCharacters = [];
+    let statCatalog = [];
+    let statCatalogMap = new Map();
+    let editingItemId = null;
+    let editingStatsRows = [];
+    let editingPreservedExtra = {};
+    let zoomedItemId = null;
     let sharedStashCount = 0;
     let sharedStashCounts = { all: 0 };
     let lastRealmCounts = {};
@@ -2057,6 +2217,11 @@
       if (data.version) {
         $("app-version").textContent = `v${data.version}`;
       }
+      if (Array.isArray(data.stat_catalog)) {
+        statCatalog = data.stat_catalog;
+        statCatalogMap = new Map(statCatalog.map((entry) => [entry.key, entry]));
+        populateAddStatDropdown();
+      }
       const s = data.settings;
       const ch = s.current_character || "Main";
       const tb = defaultTabForChar(ch, s.current_tab || "Personal");
@@ -2435,6 +2600,7 @@
                 <button type="button" title="${escapeHtml(it.traderie_url_fixed || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'fixed')">±${pts}</button>
               </div>
               <div class="actions-sub-row">
+                <button class="small" type="button" onclick="openEditItemModal(${it.id})" title="Edit item name, base, sockets, or stats">✎ Edit</button>
                 <button class="small" type="button" onclick="markListed(${it.id})" title="Mark item as Listed on Traderie">Listed</button>
                 <button class="sold small" type="button" onclick="markSold(${it.id})" title="Mark item as Sold">Sold</button>
                 <button class="danger small" type="button" onclick="removeItem(${it.id})" title="Delete item">✕</button>
@@ -2600,10 +2766,178 @@
     function openModal(id) {
       const it = currentItems.find((x) => x.id === id);
       if (!it) return;
+      zoomedItemId = id;
       $("modal-title").textContent = `${it.name} (${it.rarity})`;
       $("modal-img").src = `/captures/${encodeURIComponent(it.image_filename)}`;
       $("modal-ocr").textContent = it.raw_ocr || "(No OCR text)";
       $("modal").classList.add("open");
+    }
+
+    function populateAddStatDropdown() {
+      const sel = $("edit-add-stat-key");
+      if (!sel || !statCatalog.length) return;
+      const groups = new Map();
+      for (const entry of statCatalog) {
+        const g = entry.group || "Other";
+        if (!groups.has(g)) groups.set(g, []);
+        groups.get(g).push(entry);
+      }
+      const html = ['<option value="">+ Choose a stat to add...</option>'];
+      for (const [grpName, entries] of groups.entries()) {
+        html.push(`<optgroup label="${escapeHtml(grpName)}">`);
+        for (const e of entries) {
+          html.push(`<option value="${escapeHtml(e.key)}">${escapeHtml(e.label)}</option>`);
+        }
+        html.push("</optgroup>");
+      }
+      sel.innerHTML = html.join("");
+    }
+
+    function extractEditableStatValue(key, rawVal) {
+      const meta = statCatalogMap.get(key);
+      if (meta && meta.kind === "text") {
+        if (key === "dr") return String(rawVal || "").replace(/^DR\s+/i, "").trim();
+        return String(rawVal ?? "").trim();
+      }
+      if (typeof rawVal === "number") return String(rawVal);
+      const m = String(rawVal ?? "").match(/(\d+)/);
+      return m ? m[1] : String(rawVal ?? "").trim();
+    }
+
+    function renderEditStatsList() {
+      const box = $("edit-stats-list");
+      if (!box) return;
+      if (!editingStatsRows.length) {
+        box.innerHTML = '<div style="font-size:0.8rem; color:var(--muted); padding:6px 2px;">No numeric stats yet — use the selector below to add stats.</div>';
+        return;
+      }
+      box.innerHTML = editingStatsRows.map((row, idx) => {
+        const meta = statCatalogMap.get(row.key);
+        const label = meta ? meta.label : row.key;
+        const inpType = meta && meta.kind === "int" ? "number" : "text";
+        return `
+          <div class="edit-stat-row">
+            <label title="${escapeHtml(row.key)}">${escapeHtml(label)}</label>
+            <input type="${inpType}" ${inpType === "number" ? 'min="0" step="1"' : ""}
+              value="${escapeHtml(row.value)}"
+              oninput="editingStatsRows[${idx}].value = this.value" />
+            <button type="button" class="danger small" onclick="removeEditStatRow(${idx})" title="Remove stat">✕</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function removeEditStatRow(idx) {
+      editingStatsRows.splice(idx, 1);
+      renderEditStatsList();
+    }
+
+    function addEditStatRow() {
+      const key = $("edit-add-stat-key").value;
+      const val = $("edit-add-stat-val").value.trim();
+      if (!key) {
+        showToast("Choose a stat from the dropdown first");
+        return;
+      }
+      if (!val) {
+        showToast("Enter a value for the stat");
+        $("edit-add-stat-val").focus();
+        return;
+      }
+      const existingIdx = editingStatsRows.findIndex((r) => r.key === key);
+      if (existingIdx >= 0) {
+        editingStatsRows[existingIdx].value = val;
+      } else {
+        editingStatsRows.push({ key, value: val });
+      }
+      $("edit-add-stat-key").value = "";
+      $("edit-add-stat-val").value = "";
+      renderEditStatsList();
+    }
+
+    function openEditItemModal(id) {
+      const it = currentItems.find((x) => x.id === id);
+      if (!it) return;
+      editingItemId = id;
+      $("modal").classList.remove("open");
+
+      const prevCol = $("edit-preview-col");
+      if (it.image_filename) {
+        $("edit-item-img").src = `/captures/${encodeURIComponent(it.image_filename)}`;
+        $("edit-item-img").style.display = "";
+      } else {
+        $("edit-item-img").style.display = "none";
+      }
+      $("edit-item-ocr").textContent = it.raw_ocr || "(No OCR text)";
+      if (prevCol) prevCol.style.display = it.image_filename || it.raw_ocr ? "grid" : "none";
+
+      $("edit-name").value = it.name || "";
+      $("edit-base").value = it.base_type || "";
+      $("edit-rarity").value = it.rarity || "Normal";
+      $("edit-search-term").value = it.traderie_search_term || it.name || "";
+      $("edit-sockets").value = Number(it.sockets || 0);
+      $("edit-ethereal").checked = Boolean(it.ethereal);
+
+      const st = it.stats || {};
+      $("edit-unid").checked = Boolean(st.unidentified);
+      $("edit-superior").checked = Boolean(st.superior);
+      $("edit-socketed-runes").value = Array.isArray(st.socketed_runes) ? st.socketed_runes.join(", ") : "";
+      $("edit-skills-text").value = Array.isArray(st.skills) ? st.skills.join("\n") : "";
+
+      const skipKeys = new Set(["unidentified", "superior", "socketed_runes", "skills", "minus_res", "plus_elem", "light_dmg", "unid_candidates"]);
+      editingPreservedExtra = {};
+      if (st.unid_candidates) editingPreservedExtra.unid_candidates = st.unid_candidates;
+
+      editingStatsRows = [];
+      for (const [k, v] of Object.entries(st)) {
+        if (skipKeys.has(k)) continue;
+        editingStatsRows.push({ key: k, value: extractEditableStatValue(k, v) });
+      }
+      renderEditStatsList();
+      $("edit-add-stat-key").value = "";
+      $("edit-add-stat-val").value = "";
+      $("edit-item-modal").classList.add("open");
+    }
+
+    async function saveEditedItem() {
+      if (editingItemId == null) return;
+      const statsPayload = { ...editingPreservedExtra };
+      if ($("edit-unid").checked) statsPayload.unidentified = true;
+      if ($("edit-superior").checked) statsPayload.superior = true;
+      const runesRaw = $("edit-socketed-runes").value.trim();
+      if (runesRaw) statsPayload.socketed_runes = runesRaw;
+      const skillsRaw = $("edit-skills-text").value.trim();
+      if (skillsRaw) statsPayload.skills = skillsRaw;
+      for (const row of editingStatsRows) {
+        const val = String(row.value ?? "").trim();
+        if (row.key && val !== "") {
+          statsPayload[row.key] = val;
+        }
+      }
+
+      const nameVal = $("edit-name").value.trim();
+      if (!nameVal) {
+        showToast("Item name cannot be empty");
+        $("edit-name").focus();
+        return;
+      }
+      const payload = {
+        name: nameVal,
+        base_type: $("edit-base").value.trim(),
+        rarity: $("edit-rarity").value,
+        traderie_search_term: $("edit-search-term").value.trim() || nameVal,
+        sockets: Math.max(0, Math.min(6, parseInt($("edit-sockets").value || "0", 10) || 0)),
+        ethereal: $("edit-ethereal").checked,
+        stats: statsPayload,
+      };
+      try {
+        await patchItem(editingItemId, payload);
+        $("edit-item-modal").classList.remove("open");
+        editingItemId = null;
+        showToast(`Saved changes to "${payload.name}" — Roll % & Traderie links updated!`);
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`);
+      }
     }
 
     async function uploadImageFile(file) {
@@ -2627,6 +2961,15 @@
     // Events
     $("modal-close").onclick = () => $("modal").classList.remove("open");
     $("modal").onclick = (e) => { if (e.target.id === "modal") $("modal").classList.remove("open"); };
+    $("modal-edit-btn").onclick = () => { if (zoomedItemId != null) openEditItemModal(zoomedItemId); };
+    $("edit-item-close").onclick = () => $("edit-item-modal").classList.remove("open");
+    $("edit-item-cancel").onclick = () => $("edit-item-modal").classList.remove("open");
+    $("edit-item-modal").onclick = (e) => { if (e.target.id === "edit-item-modal") $("edit-item-modal").classList.remove("open"); };
+    $("btn-edit-add-stat").onclick = () => addEditStatRow();
+    $("edit-add-stat-val").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addEditStatRow(); }
+    });
+    $("edit-item-save").onclick = () => saveEditedItem();
 
     $("dropzone").onclick = () => $("file-input").click();
     $("file-input").onchange = async (e) => {
@@ -3135,6 +3478,8 @@
         if ($("notes-modal").classList.contains("open")) $("notes-modal").classList.remove("open");
         if ($("backup-modal").classList.contains("open")) $("backup-modal").classList.remove("open");
         if ($("settings-modal").classList.contains("open")) $("settings-modal").classList.remove("open");
+        if ($("edit-item-modal").classList.contains("open")) $("edit-item-modal").classList.remove("open");
+        if ($("modal").classList.contains("open")) $("modal").classList.remove("open");
       }
     });
 

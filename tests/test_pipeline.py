@@ -2351,4 +2351,80 @@ def test_backup_and_restore_zip_and_db(tmp_path: Path):
     assert len(db.list_items(db_path=db_file)) == 2
 
 
+def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
+    """Verify editing item stats via PATCH /api/items/{id} updates stats_json, Roll %, summary, and Traderie URLs."""
+    from d2r_trade_helper import db
+
+    db_file = tmp_path / "edit_stats.db"
+    cap_dir = tmp_path / "captures"
+    app = create_app(db_path=db_file, captures_dir=cap_dir)
+    client = TestClient(app)
+
+    # /api/settings exposes the editable stat catalog
+    r_cfg = client.get("/api/settings")
+    assert r_cfg.status_code == 200
+    catalog_keys = {e["key"] for e in r_cfg.json().get("stat_catalog", [])}
+    assert {"all_res", "mdr", "ed_dmg", "minus_light_res", "plus_light_dmg", "fcr"}.issubset(catalog_keys)
+
+    # Seed a Skin of the Vipermagi with an OCR misread (+28 All Res instead of +50 w/ Um, missing MDR 13)
+    parsed = parse_tooltip_lines(
+        [
+            "Skin of the Vipermagi",
+            "Serpentskin Armor",
+            "Defense: 279",
+            "All Resistances +28",
+        ],
+        detected_rarity="Unique",
+    )
+    item = db.add_item(parsed, 0.90, db_path=db_file)
+    assert item["roll_quality"]["overall_pct"] < 100
+    assert "prop_414" not in item["traderie_create_url"]
+
+    # Edit via PATCH /api/items/{id}: fix All Res to 50 (with Um socketed -> 35 base!), add MDR 13 & 1 socket
+    r_patch = client.patch(
+        f"/api/items/{item['id']}",
+        json={
+            "sockets": 1,
+            "stats": {
+                "defense": 279,
+                "all_res": 50,
+                "mdr": 13,
+                "socketed_runes": "Um",
+            },
+        },
+    )
+    assert r_patch.status_code == 200
+    updated = r_patch.json()
+    assert updated["sockets"] == 1
+    assert updated["stats"]["all_res"] == "+50 All Res"
+    assert updated["stats"]["mdr"] == "MDR 13"
+    assert updated["stats"]["socketed_runes"] == ["Um"]
+    # 50 - 15 (Um) = 35 All Res (max!) & MDR 13 (max!) -> 100% PERFECT roll!
+    assert updated["roll_quality"]["is_perfect"] is True
+    assert updated["roll_quality"]["overall_pct"] == 100
+    assert "prop_441=35" in updated["traderie_create_url"]
+    assert "prop_414=13" in updated["traderie_create_url"]
+    assert "prop_Sockets=Um%20Rune" in updated["traderie_create_url"]
+    assert "prop_402=1" in updated["traderie_create_url"]
+    assert "prop_441Min=35&prop_441Max=35" in updated["traderie_url_exact"]
+    assert "MDR 13" in updated["summary_note"]
+
+    # Also test editing elemental -Enemy Res & +Skill Dmg on Griffon's Eye
+    grif_parsed = parse_tooltip_lines(["Griffon's Eye", "Diadem", "Defense: 210"], detected_rarity="Unique")
+    grif = db.add_item(grif_parsed, 0.90, db_path=db_file)
+    r_grif = client.patch(
+        f"/api/items/{grif['id']}",
+        json={"stats": {"minus_light_res": 20, "plus_light_dmg": 15}},
+    )
+    assert r_grif.status_code == 200
+    gu = r_grif.json()
+    assert gu["stats"]["minus_light_res"] == 20
+    assert gu["stats"]["plus_light_dmg"] == 15
+    assert gu["stats"]["minus_res"] == "-20% Enemy Lightning Res"
+    assert gu["stats"]["plus_elem"] == "+15% Lightning Dmg"
+    assert "prop_736=20" in gu["traderie_create_url"]
+    assert "prop_743=15" in gu["traderie_create_url"]
+
+
+
 

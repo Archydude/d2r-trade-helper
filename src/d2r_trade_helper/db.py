@@ -21,6 +21,7 @@ from .parser import (
     compute_roll_quality,
     format_summary_note,
     is_stackable_item,
+    normalize_edited_stats,
     slugify_traderie_name,
 )
 from .skins import get_variant_options_for_ui
@@ -1255,10 +1256,22 @@ def update_item(
         return None
 
     clean: dict[str, Any] = {}
+    stats_updated = False
+    new_stats: dict[str, Any] = dict(existing.get("stats") or {})
+    if "stats" in fields and isinstance(fields["stats"], dict):
+        new_stats = normalize_edited_stats(fields["stats"])
+        clean["stats_json"] = json.dumps(new_stats, ensure_ascii=False)
+        stats_updated = True
+
     for k, v in fields.items():
         if k in ALLOWED_UPDATE_FIELDS:
             if k == "ethereal":
                 clean[k] = int(v)
+            elif k == "sockets":
+                try:
+                    clean[k] = max(0, min(6, int(v)))
+                except (TypeError, ValueError):
+                    continue
             elif k == "quantity":
                 try:
                     clean[k] = max(1, min(9999, int(v)))
@@ -1268,6 +1281,12 @@ def update_item(
                 clean[k] = normalize_game_version(str(v))
             else:
                 clean[k] = v
+
+    # Ensure sockets is at least the number of socketed runes when runes were edited
+    if stats_updated and isinstance(new_stats.get("socketed_runes"), list):
+        cur_os = int(clean.get("sockets", existing.get("sockets") or 0))
+        if len(new_stats["socketed_runes"]) > cur_os:
+            clean["sockets"] = min(6, len(new_stats["socketed_runes"]))
 
     if clean.get("listed_at") == "now":
         clean["listed_at"] = _now_iso()
@@ -1300,16 +1319,50 @@ def update_item(
         clean["character_name"] = new_ch
         clean["stash_tab"] = new_tb
 
-    if "traderie_search_term" in clean and "traderie_url" not in clean:
-        term = str(clean["traderie_search_term"]).strip()
-        clean["traderie_url"] = build_traderie_url(
-            search_term=term,
-            stats=existing["stats"],
-            ethereal=bool(existing["ethereal"]),
-            sockets=int(existing["sockets"]),
-            rarity=str(existing["rarity"]),
-            settings=cfg,
-        )
+    item_core_changed = stats_updated or any(
+        k in clean for k in ("name", "base_type", "rarity", "ethereal", "sockets", "variant", "traderie_search_term", "mode", "ladder", "game_version")
+    )
+    if item_core_changed:
+        eff_name = str(clean.get("name", existing.get("name") or "")).strip()
+        eff_base = str(clean.get("base_type", existing.get("base_type") or "")).strip()
+        eff_rarity = str(clean.get("rarity", existing.get("rarity") or "Normal")).strip()
+        eff_eth = bool(clean.get("ethereal", existing.get("ethereal")))
+        eff_sockets = int(clean.get("sockets", existing.get("sockets") or 0))
+        eff_variant = str(clean.get("variant", existing.get("variant") or ""))
+        eff_term = str(clean.get("traderie_search_term", existing.get("traderie_search_term") or eff_name)).strip()
+        if "name" in clean and "traderie_search_term" not in clean and (
+            existing.get("traderie_search_term") == existing.get("name")
+        ):
+            eff_term = eff_name
+            clean["traderie_search_term"] = eff_term
+        eff_cfg = {
+            **cfg,
+            "mode": str(clean.get("mode", existing.get("mode") or cfg.get("mode", "Softcore"))),
+            "ladder": str(clean.get("ladder", existing.get("ladder") or cfg.get("ladder", "Ladder"))),
+            "game_version": str(clean.get("game_version", existing.get("game_version") or cfg.get("game_version", DEFAULT_GAME_VERSION))),
+        }
+        if "summary_note" not in clean:
+            clean["summary_note"] = format_summary_note(
+                name=eff_name,
+                base_type=eff_base,
+                rarity=eff_rarity,
+                ethereal=eff_eth,
+                sockets=eff_sockets,
+                stats=new_stats,
+                search_term=eff_term,
+                variable_stats_only=cfg.get("variable_stats_only", "true").lower() == "true",
+            )
+        if "traderie_url" not in clean:
+            clean["traderie_url"] = build_traderie_url(
+                search_term=eff_term,
+                stats=new_stats,
+                ethereal=eff_eth,
+                sockets=eff_sockets,
+                rarity=eff_rarity,
+                settings=eff_cfg,
+                variant=eff_variant,
+                base_type=eff_base,
+            )
 
     if not clean:
         return existing

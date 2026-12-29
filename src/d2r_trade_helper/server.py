@@ -23,6 +23,7 @@ from pydantic import BaseModel
 
 from . import __version__, capture, db, updater
 from .config import CAPTURES_DIR, DB_PATH, PROJECT_ROOT, STATIC_DIR, ensure_data_dirs
+from .parser import EDITABLE_STAT_CATALOG
 
 
 class ItemUpdateRequest(BaseModel):
@@ -33,6 +34,7 @@ class ItemUpdateRequest(BaseModel):
     sockets: int | None = None
     quantity: int | None = None
     variant: str | None = None
+    stats: dict[str, Any] | None = None
     summary_note: str | None = None
     traderie_search_term: str | None = None
     traderie_url: str | None = None
@@ -341,7 +343,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     @app.get("/api/settings")
     def api_get_settings() -> dict[str, Any]:
         cfg = db.get_settings(db_path=db_path)
-        return {"settings": cfg, "version": __version__}
+        return {"settings": cfg, "version": __version__, "stat_catalog": EDITABLE_STAT_CATALOG}
 
     @app.put("/api/settings")
     def api_update_settings(body: SettingsUpdateRequest) -> dict[str, Any]:

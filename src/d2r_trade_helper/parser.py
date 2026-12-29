@@ -1311,6 +1311,222 @@ TRADERIE_CREATE_ONLY_PROP_IDS: dict[str, int] = {
     "req_lvl": 796,         # Required Level X
 }
 
+# Editable stat catalog exposed to the dashboard Edit Item & Stats modal (keeps UI 100% synced with parser & Traderie IDs)
+EDITABLE_STAT_CATALOG: list[dict[str, str]] = [
+    # Core Defense & Damage
+    {"key": "defense", "label": "Total Defense", "group": "Defense & Damage", "kind": "int"},
+    {"key": "ed_def", "label": "+% Enhanced Defense", "group": "Defense & Damage", "kind": "int"},
+    {"key": "plus_def", "label": "+Flat Defense", "group": "Defense & Damage", "kind": "int"},
+    {"key": "def_vs_missile", "label": "+Defense vs. Missile", "group": "Defense & Damage", "kind": "int"},
+    {"key": "ed_dmg", "label": "+% Enhanced Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "min_dmg", "label": "+Minimum Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "max_dmg", "label": "+Maximum Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "ar", "label": "+Attack Rating", "group": "Defense & Damage", "kind": "int"},
+    {"key": "crushing_blow", "label": "+% Crushing Blow", "group": "Defense & Damage", "kind": "int"},
+    {"key": "min_light_dmg", "label": "+Min Lightning Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "max_light_dmg", "label": "+Max Lightning Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "poison_dmg", "label": "+Poison Damage", "group": "Defense & Damage", "kind": "int"},
+    # Speed, MF & Leech
+    {"key": "fcr", "label": "% Faster Cast Rate (FCR)", "group": "Speed, MF & Leech", "kind": "int"},
+    {"key": "ias", "label": "% Increased Attack Speed (IAS)", "group": "Speed, MF & Leech", "kind": "int"},
+    {"key": "frw", "label": "% Faster Run/Walk (FRW)", "group": "Speed, MF & Leech", "kind": "int"},
+    {"key": "fhr", "label": "% Faster Hit Recovery (FHR)", "group": "Speed, MF & Leech", "kind": "int"},
+    {"key": "mf", "label": "% Magic Find (MF)", "group": "Speed, MF & Leech", "kind": "int"},
+    {"key": "life_leech", "label": "% Life Stolen Per Hit (LL)", "group": "Speed, MF & Leech", "kind": "int"},
+    {"key": "mana_leech", "label": "% Mana Stolen Per Hit (ML)", "group": "Speed, MF & Leech", "kind": "int"},
+    # Resistances & Elemental
+    {"key": "all_res", "label": "+All Resistances", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "fire_res", "label": "+% Fire Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "light_res", "label": "+% Lightning Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "cold_res", "label": "+% Cold Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "poison_res", "label": "+% Poison Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "plr", "label": "% Poison Length Reduced", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "minus_light_res", "label": "-% Enemy Lightning Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "minus_fire_res", "label": "-% Enemy Fire Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "minus_cold_res", "label": "-% Enemy Cold Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "minus_poison_res", "label": "-% Enemy Poison Resist", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "plus_light_dmg", "label": "+% Lightning Skill Damage", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "plus_fire_dmg", "label": "+% Fire Skill Damage", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "plus_cold_dmg", "label": "+% Cold Skill Damage", "group": "Resistances & Elemental", "kind": "int"},
+    {"key": "plus_poison_dmg", "label": "+% Poison Skill Damage", "group": "Resistances & Elemental", "kind": "int"},
+    # Attributes, Life, Mana & Survival
+    {"key": "all_attr", "label": "+All Attributes", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "str", "label": "+Strength", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "dex", "label": "+Dexterity", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "energy", "label": "+Energy", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "life", "label": "+Life", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "mana", "label": "+Mana", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "stamina", "label": "+Maximum Stamina", "group": "Attributes & Survival", "kind": "int"},
+    {"key": "dr", "label": "Damage Reduced (e.g. 10% or 15)", "group": "Attributes & Survival", "kind": "text"},
+    {"key": "mdr", "label": "Magic Damage Reduced (MDR)", "group": "Attributes & Survival", "kind": "int"},
+    # Class & Skill-Tree Bonuses
+    {"key": "skill_amazon", "label": "+Amazon Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_bow_xbow", "label": "+Bow and Crossbow Skills", "group": "Skills", "kind": "int"},
+    {"key": "skill_passive_magic", "label": "+Passive and Magic Skills", "group": "Skills", "kind": "int"},
+    {"key": "skill_jav_spear", "label": "+Javelin and Spear Skills", "group": "Skills", "kind": "int"},
+    {"key": "skill_assassin", "label": "+Assassin Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_barb", "label": "+Barbarian Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_barb_combat", "label": "+Combat Skills (Barbarian)", "group": "Skills", "kind": "int"},
+    {"key": "skill_druid", "label": "+Druid Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_necro", "label": "+Necromancer Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_paladin", "label": "+Paladin Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_sorc", "label": "+Sorceress Skill Levels", "group": "Skills", "kind": "int"},
+    {"key": "skill_warlock", "label": "+Warlock Skills", "group": "Skills", "kind": "int"},
+    # Utility & Requirements
+    {"key": "req_lvl", "label": "Required Level", "group": "Utility & Misc", "kind": "int"},
+    {"key": "req_str", "label": "Required Strength", "group": "Utility & Misc", "kind": "int"},
+    {"key": "max_dur", "label": "+% Maximum Durability", "group": "Utility & Misc", "kind": "int"},
+    {"key": "light_radius", "label": "+Light Radius", "group": "Utility & Misc", "kind": "int"},
+    {"key": "hit_blinds", "label": "Hit Blinds Target (+N)", "group": "Utility & Misc", "kind": "int"},
+    {"key": "atld", "label": "Attacker Takes Lightning Dmg", "group": "Utility & Misc", "kind": "int"},
+    {"key": "stack_size", "label": "+Increased Stack Size", "group": "Utility & Misc", "kind": "int"},
+]
+
+_INT_DIRECT_STAT_KEYS = {
+    "defense", "req_lvl", "req_str",
+    "min_light_dmg", "max_light_dmg",
+    "minus_light_res", "minus_fire_res", "minus_cold_res", "minus_poison_res",
+    "plus_light_dmg", "plus_fire_dmg", "plus_cold_dmg", "plus_poison_dmg",
+    "skill_amazon", "skill_bow_xbow", "skill_passive_magic", "skill_jav_spear",
+    "skill_assassin", "skill_barb", "skill_barb_combat", "skill_druid",
+    "skill_necro", "skill_paladin", "skill_sorc", "skill_warlock",
+}
+
+_FORMATTED_INT_STATS: dict[str, str] = {
+    "plus_def": "+{v} Def",
+    "def_vs_missile": "+{v} Def vs Missile",
+    "hit_blinds": "Hit Blinds +{v}",
+    "atld": "ATLD {v}",
+    "ed_def": "+{v}% ED",
+    "ed_dmg": "+{v}% EDmg",
+    "all_res": "+{v} All Res",
+    "fire_res": "+{v}% Fire Res",
+    "light_res": "+{v}% Light Res",
+    "cold_res": "+{v}% Cold Res",
+    "poison_res": "+{v}% Poison Res",
+    "plr": "PLR {v}%",
+    "fcr": "{v}% FCR",
+    "ias": "{v}% IAS",
+    "frw": "{v}% FRW",
+    "fhr": "{v}% FHR",
+    "mf": "{v}% MF",
+    "life": "+{v} Life",
+    "mana": "+{v} Mana",
+    "energy": "+{v} Energy",
+    "light_radius": "+{v} Light Rad",
+    "stamina": "+{v} Max Stamina",
+    "min_dmg": "+{v} Min Dmg",
+    "max_dmg": "+{v} Max Dmg",
+    "poison_dmg": "+{v} Poison Dmg",
+    "life_leech": "{v}% LL",
+    "mana_leech": "{v}% ML",
+    "ar": "+{v} AR",
+    "str": "+{v} Str",
+    "dex": "+{v} Dex",
+    "all_attr": "+{v} Attr",
+    "mdr": "MDR {v}",
+    "crushing_blow": "+{v}% CB",
+    "max_dur": "+{v}% Max Dura",
+    "stack_size": "+{v} Stack Size",
+}
+
+
+def normalize_edited_stats(raw_stats: dict[str, Any]) -> dict[str, Any]:
+    """Normalize user-edited stat key/value pairs into the canonical parser stats_json representation."""
+    out: dict[str, Any] = {}
+    if not isinstance(raw_stats, dict):
+        return out
+
+    for raw_k, raw_v in raw_stats.items():
+        k = str(raw_k or "").strip()
+        if not k or raw_v is None:
+            continue
+        if isinstance(raw_v, str) and not raw_v.strip():
+            continue
+
+        if k == "socketed_runes":
+            if isinstance(raw_v, list):
+                tokens = [str(x).strip() for x in raw_v if str(x).strip()]
+            else:
+                tokens = [t.strip() for t in re.split(r"[,+/|\s]+", str(raw_v)) if t.strip()]
+            runes_clean: list[str] = []
+            for tok in tokens:
+                base_tok = re.sub(r"\s*rune$", "", tok, flags=re.IGNORECASE).strip()
+                if base_tok.lower() in RUNES:
+                    runes_clean.append(base_tok.title())
+                elif base_tok:
+                    runes_clean.append(base_tok.title())
+            if runes_clean:
+                out["socketed_runes"] = runes_clean
+            continue
+
+        if k == "skills":
+            if isinstance(raw_v, list):
+                sk = [str(x).strip() for x in raw_v if str(x).strip()]
+            else:
+                sk = [ln.strip() for ln in str(raw_v).splitlines() if ln.strip()]
+            if sk:
+                out["skills"] = sk
+            continue
+
+        if k == "unidentified":
+            if raw_v is True or str(raw_v).strip().lower() not in {"", "0", "false", "no"}:
+                out["unidentified"] = "Unid"
+            continue
+
+        if k == "superior":
+            if raw_v is True or str(raw_v).strip().lower() not in {"", "0", "false", "no"}:
+                out["superior"] = "Superior"
+            continue
+
+        if k == "dr":
+            txt = str(raw_v).strip()
+            if txt:
+                out["dr"] = txt if txt.upper().startswith("DR ") else f"DR {txt}"
+            continue
+
+        if k in _INT_DIRECT_STAT_KEYS:
+            val = _extract_first_int(raw_v)
+            if val is not None and val > 0:
+                out[k] = val
+            continue
+
+        if k in _FORMATTED_INT_STATS:
+            val = _extract_first_int(raw_v)
+            if val is not None and val > 0:
+                out[k] = _FORMATTED_INT_STATS[k].format(v=val)
+            continue
+
+        # Preserve any non-catalog read-only display strings (e.g. unid_candidates) if passed through
+        if k not in {"minus_res", "plus_elem", "light_dmg"}:
+            out[k] = raw_v
+
+    # Rebuild paired display summaries cleanly from numeric elemental/lightning keys
+    for elem_key, elem_lbl in (
+        ("minus_light_res", "Lightning"),
+        ("minus_fire_res", "Fire"),
+        ("minus_cold_res", "Cold"),
+        ("minus_poison_res", "Poison"),
+    ):
+        if elem_key in out:
+            out["minus_res"] = f"-{out[elem_key]}% Enemy {elem_lbl} Res"
+            break
+
+    for elem_key, elem_lbl in (
+        ("plus_light_dmg", "Lightning"),
+        ("plus_fire_dmg", "Fire"),
+        ("plus_cold_dmg", "Cold"),
+        ("plus_poison_dmg", "Poison"),
+    ):
+        if elem_key in out:
+            out["plus_elem"] = f"+{out[elem_key]}% {elem_lbl} Dmg"
+            break
+
+    if "min_light_dmg" in out and "max_light_dmg" in out:
+        out["light_dmg"] = f"Adds {out['min_light_dmg']}-{out['max_light_dmg']} Light Dmg"
+
+    return out
+
 # Fixed/non-variable stats on specific Uniques/Runewords that sellers omit on Traderie (skip on Price Check, keep on Create)
 _PRICE_CHECK_SKIP_STATS_BY_SLUG: dict[str, set[str]] = {
     "death": {"mana_leech", "crushing_blow", "ar", "min_light_dmg", "max_light_dmg"},
