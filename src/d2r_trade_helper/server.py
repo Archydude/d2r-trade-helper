@@ -349,9 +349,13 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     def api_stats_for_item(
         name: str = Query(default=""),
         rarity: str = Query(default=""),
+        base_type: str = Query(default=""),
     ) -> dict[str, Any]:
         slug = slugify_traderie_name(name)
-        return {"slug": slug, "item_stat_ranges": get_item_editable_stat_ranges(slug, rarity)}
+        return {
+            "slug": slug,
+            "item_stat_ranges": get_item_editable_stat_ranges(slug, rarity, base_type=base_type),
+        }
 
     @app.put("/api/settings")
     def api_update_settings(body: SettingsUpdateRequest) -> dict[str, Any]:

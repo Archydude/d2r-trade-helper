@@ -2619,6 +2619,41 @@ def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
         "+2 to Decrepify (Necromancer Only)",
     ]
 
+    # Slot-based valid stat scoping in Edit Stats autocomplete for Magic / Rare / Crafted / Normal bases
+    r_scep = client.get("/api/stats/for-item?name=Iron%20Scepter%20of%20Energy&rarity=Magic&base_type=Scepter")
+    assert r_scep.status_code == 200
+    scep_keys = set(r_scep.json()["item_stat_ranges"].keys())
+    assert {"skill_pala_blessed_aim", "skill_pala_blessed_hammer", "skill_paladin", "dmg_undead", "ar", "fcr", "ias"}.issubset(scep_keys)
+    assert not ({"defense", "ed_def", "frw", "fhr", "skill_amazon", "skill_sorc", "stack_size"} & scep_keys)
+
+    r_bow = client.get("/api/stats/for-item?name=Short%20Bow&rarity=Rare&base_type=Short%20Bow")
+    assert r_bow.status_code == 200
+    bow_keys = set(r_bow.json()["item_stat_ranges"].keys())
+    assert {"ed_dmg", "ias", "min_cold_dmg", "max_cold_dmg", "min_light_dmg", "skill_bow_xbow"}.issubset(bow_keys)
+    assert not ({"defense", "ed_def", "fcr", "frw", "repair_dur", "stack_size", "skill_pala_blessed_aim", "skill_paladin"} & bow_keys)
+
+    r_arm = client.get("/api/stats/for-item?name=Hard%20Leather%20Armor&rarity=Rare&base_type=Hard%20Leather%20Armor")
+    assert r_arm.status_code == 200
+    arm_keys = set(r_arm.json()["item_stat_ranges"].keys())
+    assert {"defense", "ed_def", "cold_res", "poison_res", "dr", "mdr", "fhr", "life", "repair_dur"}.issubset(arm_keys)
+    assert not ({"ed_dmg", "ias", "fcr", "frw", "min_cold_dmg", "skill_pala_prayer", "skill_paladin"} & arm_keys)
+
+    r_ring = client.get("/api/stats/for-item?name=Ring&rarity=Rare")
+    assert r_ring.status_code == 200
+    ring_keys = set(r_ring.json()["item_stat_ranges"].keys())
+    assert {"fcr", "all_res", "life_leech", "mana_leech", "str", "dex", "life", "mf"}.issubset(ring_keys)
+    assert not ({"defense", "ed_dmg", "ias", "frw", "fhr", "skill_paladin", "skill_pala_zeal"} & ring_keys)
+
+    r_sc = client.get("/api/stats/for-item?name=Small%20Charm&rarity=Magic")
+    r_gc = client.get("/api/stats/for-item?name=Grand%20Charm&rarity=Magic")
+    sc_keys = set(r_sc.json()["item_stat_ranges"].keys())
+    gc_keys = set(r_gc.json()["item_stat_ranges"].keys())
+    assert "skill_jav_spear" in gc_keys and "skill_jav_spear" not in sc_keys
+    assert "fcr" not in sc_keys and "skill_pala_prayer" not in gc_keys
+
+    r_norm_armor = client.get("/api/stats/for-item?name=Archon%20Plate&rarity=Socketed")
+    assert set(r_norm_armor.json()["item_stat_ranges"].keys()) == {"defense", "ed_def", "max_dur", "req_lvl", "req_str"}
+
 
 
 

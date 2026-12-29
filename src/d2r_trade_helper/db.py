@@ -385,7 +385,11 @@ def _row_to_dict(
         base_type=base_val,
     )
     d["variant_options"] = get_variant_options_for_ui(slug)
-    d["item_stat_ranges"] = get_item_editable_stat_ranges(slug, str(d.get("rarity") or ""))
+    d["item_stat_ranges"] = get_item_editable_stat_ranges(
+        slug,
+        str(d.get("rarity") or ""),
+        base_type=str(d.get("base_type") or ""),
+    )
     d["roll_quality"] = compute_roll_quality(
         search_term=term,
         stats=d["stats"],

@@ -3072,8 +3072,9 @@
     async function refreshEditItemStatScope() {
       const nm = $("edit-search-term").value.trim() || $("edit-name").value.trim();
       const rr = $("edit-rarity").value;
+      const bt = $("edit-base").value.trim();
       try {
-        const res = await api(`/api/stats/for-item?name=${encodeURIComponent(nm)}&rarity=${encodeURIComponent(rr)}`);
+        const res = await api(`/api/stats/for-item?name=${encodeURIComponent(nm)}&rarity=${encodeURIComponent(rr)}&base_type=${encodeURIComponent(bt)}`);
         editingItemStatRanges = res.item_stat_ranges || null;
       } catch {
         editingItemStatRanges = null;
@@ -3154,6 +3155,7 @@
       if ($("edit-add-stat-menu").classList.contains("open")) renderStatAutocomplete(true);
     };
     $("edit-name").onchange = () => refreshEditItemStatScope();
+    $("edit-base").onchange = () => refreshEditItemStatScope();
     $("edit-search-term").onchange = () => refreshEditItemStatScope();
     $("edit-rarity").onchange = () => refreshEditItemStatScope();
     $("edit-add-stat-search").addEventListener("focus", () => renderStatAutocomplete(true));

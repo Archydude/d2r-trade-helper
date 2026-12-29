@@ -113,27 +113,292 @@ def get_variable_stat_ranges(slug: str, rarity: str) -> dict[str, tuple[int, int
     }
 
 
-def get_item_editable_stat_ranges(slug: str, rarity: str) -> dict[str, list[int] | None] | None:
-    """Return {stat_key: [min, max] | None} for editable stats native to a known Unique/Set/Runeword.
+_PALA_STAFFMOD_KEYS: frozenset[str] = frozenset({
+    "skill_pala_sacrifice", "skill_pala_smite", "skill_pala_holy_bolt", "skill_pala_zeal",
+    "skill_pala_charge", "skill_pala_vengeance", "skill_pala_blessed_hammer", "skill_pala_conversion",
+    "skill_pala_holy_shield", "skill_pala_foh", "skill_pala_might", "skill_pala_holy_fire",
+    "skill_pala_thorns", "skill_pala_blessed_aim", "skill_pala_concentration", "skill_pala_holy_freeze",
+    "skill_pala_holy_shock", "skill_pala_sanctuary", "skill_pala_fanaticism", "skill_pala_conviction",
+    "skill_pala_prayer", "skill_pala_resist_fire", "skill_pala_defiance", "skill_pala_resist_cold",
+    "skill_pala_cleansing", "skill_pala_resist_lightning", "skill_pala_vigor", "skill_pala_meditation",
+    "skill_pala_redemption", "skill_pala_salvation",
+})
 
-    Excludes 'sockets' (edited via dedicated Sockets input). Returns None when the item has no
-    item-specific stat schema (Rares, Magics, Crafted, Bases, or fixed-only/unknown items).
-    """
-    if (rarity or "").strip() not in {"Unique", "Set", "Runeword"}:
-        return None
-    entry = _load_variable_stats_db().get((slug or "").strip().lower())
-    if not entry:
-        return None
-    catalog_keys = {e["key"] for e in EDITABLE_STAT_CATALOG}
-    scoped: dict[str, list[int] | None] = {}
-    for k, rng in entry.items():
-        if k == "sockets" or k not in catalog_keys:
+_SINGLE_RES_KEYS = {"fire_res", "light_res", "cold_res", "poison_res"}
+_ELEM_DMG_KEYS = {
+    "min_fire_dmg", "max_fire_dmg", "min_light_dmg", "max_light_dmg",
+    "min_cold_dmg", "max_cold_dmg", "poison_dmg",
+}
+_ARMOR_DEF_KEYS = {"defense", "ed_def", "plus_def", "def_vs_missile"}
+_CLASS_AND_TREE_SKILL_KEYS = {
+    "skill_amazon", "skill_bow_xbow", "skill_passive_magic", "skill_jav_spear",
+    "skill_assassin", "skill_barb", "skill_barb_combat", "skill_druid",
+    "skill_necro", "skill_paladin", "skill_sorc", "skill_warlock",
+}
+_MELEE_COMMON_KEYS = (
+    {"ed_dmg", "min_dmg", "max_dmg", "ar", "ias", "life_leech", "mana_leech",
+     "str", "dex", "mana", "light_radius", "hit_blinds", "repair_dur", "max_dur", "req_lvl", "req_str"}
+    | _SINGLE_RES_KEYS
+    | _ELEM_DMG_KEYS
+)
+
+# Ordered from most specific to general so class-specific bases match before generic armor/weapon categories
+_ITEM_SLOT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("grand_charm", re.compile(r"\bgrand\s+charm\b", re.IGNORECASE)),
+    ("charm", re.compile(r"\b(?:small|large)\s+charm\b", re.IGNORECASE)),
+    ("jewel", re.compile(r"\bjewel\b", re.IGNORECASE)),
+    ("ring", re.compile(r"\bring\b", re.IGNORECASE)),
+    ("amulet", re.compile(r"\bamulet\b", re.IGNORECASE)),
+    ("scepter", re.compile(r"\b(?:scepter|caduceus|seraph\s+rod|holy\s+water\s+sprinkler)\b", re.IGNORECASE)),
+    ("wand", re.compile(r"\bwand\b", re.IGNORECASE)),
+    ("orb", re.compile(r"\b(?:orb|sacred\s+globe|crystalline\s+globe|smoked\s+sphere|cloudy\s+sphere|jared'?s\s+stone|heavenly\s+stone|sparkling\s+ball|swirling\s+crystal|demon\s+heart|dimensional\s+shard)\b", re.IGNORECASE)),
+    ("staff", re.compile(r"\b(?:staff|shillelagh)\b", re.IGNORECASE)),
+    ("claw", re.compile(r"\b(?:katar|wrist\s+blade|hatchet\s+hands|cestus|claws?|blade\s+talons|talons|quhab|wrist\s+spike|fascia|hand\s+scythe|suwayyah|wrist\s+sword|war\s+fist)\b", re.IGNORECASE)),
+    ("bow", re.compile(r"\b(?:bow|crossbow|arbalest|ballista|chu-ko-nu)\b", re.IGNORECASE)),
+    ("javelin", re.compile(r"\b(?:javelin|pilum|glaive|throwing\s+spear|simbilan|spiculum|harpoon|balrog\s+spear|throwing\s+knife|throwing\s+axe|francisca|balanced\s+knife|balanced\s+axe|winged\s+knife|winged\s+axe|flying\s+knife|flying\s+axe|war\s+dart|battle\s+dart|hurlbat)\b", re.IGNORECASE)),
+    ("spear", re.compile(r"\b(?:spear|pike|trident|brandistock|spetum|yari|fuscina|war\s+fork|lance|mancatcher)\b", re.IGNORECASE)),
+    ("melee_weapon", re.compile(r"\b(?:sword|blade|saber|sabre|scimitar|falchion|claymore|zweihander|axe|cleaver|hatchet|tomahawk|ettin|decapitator|mace|morning\s+star|flail|knout|scourge|club|cudgel|truncheon|hammer|maul|mallet|martel|poleaxe|scythe|voulge|bardiche|halberd|bill|partizan|thresher|bec-de-corbin|lochaber|dagger|dirk|kris|poignard|rondel|cinquedeas|stiletto|bone\s+knife|mithril\s+point|fanged\s+knife|legend\s+spike|war\s+spike|small\s+crescent|tyrant\s+club|devil\s+star|reinforced\s+mace)\b", re.IGNORECASE)),
+    ("circlet", re.compile(r"\b(?:circlet|coronet|tiara|diadem)\b", re.IGNORECASE)),
+    ("barb_helm", re.compile(r"\b(?:jawbone\s+cap|fanged\s+helm|horned\s+helm|assault\s+helmet|avenger\s+guard|jawbone\s+visor|lion\s+helm|rage\s+mask|savage\s+helmet|slayer\s+guard|carnage\s+helm|fury\s+visor|destroyer\s+helm|conqueror\s+crown|guardian\s+crown)\b", re.IGNORECASE)),
+    ("druid_pelt", re.compile(r"\b(?:wolf\s+head|hawk\s+helm|antlers|falcon\s+mask|spirit\s+mask|alpha\s+helm|griffon\s+headdress|hunter'?s\s+guise|sacred\s+feathers|totemic\s+mask|blood\s+spirit|sun\s+spirit|earth\s+spirit|sky\s+spirit|dream\s+spirit)\b", re.IGNORECASE)),
+    ("pala_shield", re.compile(r"\b(?:targe|rondache|heraldic\s+shield|aerin\s+shield|crown\s+shield|protector\s+shield|gilded\s+shield|royal\s+shield|kurast\s+shield|zakarum\s+shield|vortex\s+shield)\b", re.IGNORECASE)),
+    ("necro_head", re.compile(r"\b(?:preserved\s+head|zombie\s+head|unraveller\s+head|gargoyle\s+head|mummified\s+trophy|fetish\s+trophy|sexton\s+trophy|cantor\s+trophy|hierophant\s+trophy|minion\s+skull|hellspawn\s+skull|overseer\s+skull|succubus\s+skull|bloodlord\s+skull)\b", re.IGNORECASE)),
+    ("gloves", re.compile(r"\b(?:gloves|gauntlets|mitts|vambraces|bracers)\b", re.IGNORECASE)),
+    ("boots", re.compile(r"\b(?:boots|greaves)\b", re.IGNORECASE)),
+    ("belt", re.compile(r"\b(?:sash|belt|coil|cord|girdle)\b", re.IGNORECASE)),
+    ("shield", re.compile(r"\b(?:shield|buckler|monarch|troll\s+nest|aegis|ward|pavise|heater|luna|hyperion|blade\s+barrier|dragon\s+shield)\b", re.IGNORECASE)),
+    ("helm", re.compile(r"\b(?:helm|shako|cap|crown|mask|casque|sallet|war\s+hat|armet|giant\s+conch|basinet|corona|bone\s+visage|demonhead|great\s+helm|skull\s+cap)\b", re.IGNORECASE)),
+    ("body_armor", re.compile(r"\b(?:armor|plate|mail|leather|shroud|wyrmhide|scarab\s+husk|wire\s+fleece|hauberk|balrog\s+skin|kraken\s+shell|cuirass|fleece|furs|brigandine|tunic|doublet|vest|mage\s+plate|archon\s+plate|russet\s+armor)\b", re.IGNORECASE)),
+]
+
+
+def _classify_item_slot(base_type: str = "", search_term: str = "") -> str | None:
+    """Classify a D2R equipment item into its canonical affix/staffmod slot, or None if unknown/non-gear."""
+    for candidate in (base_type, search_term):
+        text = re.sub(r"[-_]+", " ", (candidate or "").strip())
+        if not text:
             continue
-        if rng is not None and len(rng) == 2:
-            scoped[k] = [int(rng[0]), int(rng[1])]
-        else:
-            scoped[k] = None
-    return scoped or None
+        for slot, pat in _ITEM_SLOT_PATTERNS:
+            if pat.search(text):
+                return slot
+    return None
+
+
+def _valid_stats_for_slot(slot: str, rarity: str) -> set[str]:
+    """Return the exact set of EDITABLE_STAT_CATALOG keys that can legitimately roll on a D2R item slot & rarity."""
+    r = (rarity or "").strip()
+    is_normal = r in {"Normal", "Socketed"}
+    is_crafted = r == "Crafted"
+
+    if is_normal:
+        if slot == "scepter":
+            return {"ed_dmg", "max_dmg", "ar", "max_dur", "dmg_undead", "req_lvl", "req_str"} | set(_PALA_STAFFMOD_KEYS)
+        if slot == "pala_shield":
+            return {"defense", "ed_def", "max_dur", "all_res", "ed_dmg", "ar", "req_lvl", "req_str"}
+        if slot == "bow":
+            return {"ed_dmg", "max_dmg", "ar", "skill_bow_xbow", "req_lvl", "req_str"}
+        if slot == "javelin":
+            return {"ed_dmg", "max_dmg", "ar", "stack_size", "skill_jav_spear", "req_lvl", "req_str"}
+        if slot == "spear":
+            return {"ed_dmg", "max_dmg", "ar", "max_dur", "skill_jav_spear", "req_lvl", "req_str"}
+        if slot in {"wand", "staff"}:
+            return {"ed_dmg", "max_dmg", "ar", "max_dur", "dmg_undead", "req_lvl", "req_str"}
+        if slot in {"orb", "claw", "melee_weapon"}:
+            extra = {"dmg_undead"} if slot == "melee_weapon" else set()
+            return {"ed_dmg", "max_dmg", "ar", "max_dur", "req_lvl", "req_str"} | extra
+        if slot in {"body_armor", "circlet", "barb_helm", "druid_pelt", "helm", "necro_head", "shield", "gloves", "boots", "belt"}:
+            return {"defense", "ed_def", "max_dur", "req_lvl", "req_str"}
+        return set()
+
+    if slot == "scepter":
+        keys = _MELEE_COMMON_KEYS | {"fcr", "energy", "life", "dmg_undead", "skill_paladin"} | set(_PALA_STAFFMOD_KEYS)
+        return keys | ({"crushing_blow"} if is_crafted else set())
+    if slot == "bow":
+        return (
+            {"ed_dmg", "min_dmg", "max_dmg", "ar", "ias", "life_leech", "mana_leech",
+             "str", "dex", "mana", "light_radius", "hit_blinds", "req_lvl", "req_str",
+             "skill_amazon", "skill_bow_xbow"}
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+        )
+    if slot == "javelin":
+        return (
+            {"ed_dmg", "min_dmg", "max_dmg", "ar", "ias", "life_leech", "mana_leech",
+             "str", "dex", "light_radius", "hit_blinds", "stack_size", "req_lvl", "req_str",
+             "skill_amazon", "skill_jav_spear"}
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+        )
+    if slot == "spear":
+        return _MELEE_COMMON_KEYS | {"energy", "life", "skill_amazon", "skill_jav_spear"} | ({"crushing_blow"} if is_crafted else set())
+    if slot == "wand":
+        return (
+            {"fcr", "ar", "life_leech", "mana_leech", "energy", "life", "mana",
+             "dmg_undead", "light_radius", "hit_blinds", "repair_dur", "max_dur",
+             "req_lvl", "req_str", "skill_necro"}
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+        )
+    if slot == "staff":
+        return _MELEE_COMMON_KEYS | {"fcr", "energy", "life", "all_res", "dmg_undead", "skill_sorc"}
+    if slot == "orb":
+        return (
+            {"fcr", "life", "mana", "energy", "dr", "mdr", "light_radius",
+             "repair_dur", "max_dur", "req_lvl", "req_str", "skill_sorc"}
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+        )
+    if slot == "claw":
+        return _MELEE_COMMON_KEYS | {"skill_assassin"}
+    if slot == "melee_weapon":
+        return _MELEE_COMMON_KEYS | {"energy", "life", "dmg_undead", "skill_barb", "skill_druid"} | ({"crushing_blow"} if is_crafted else set())
+    if slot == "body_armor":
+        return (
+            _ARMOR_DEF_KEYS
+            | {"fhr", "ar", "life", "mana", "str", "dex", "stamina", "plr", "dr", "mdr",
+               "atld", "light_radius", "repair_dur", "max_dur", "req_lvl", "req_str"}
+            | _SINGLE_RES_KEYS
+        )
+    if slot == "circlet":
+        return (
+            _ARMOR_DEF_KEYS
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+            | _CLASS_AND_TREE_SKILL_KEYS
+            | {"fcr", "frw", "all_res", "plr", "str", "dex", "energy", "life", "mana",
+               "life_leech", "mana_leech", "mf", "dr", "mdr", "min_dmg", "max_dmg", "ar",
+               "atld", "light_radius", "repair_dur", "max_dur", "req_lvl"}
+        )
+    if slot in {"helm", "barb_helm", "druid_pelt"}:
+        extra: set[str] = set()
+        if slot == "barb_helm":
+            extra |= {"skill_barb", "skill_barb_combat"}
+        elif slot == "druid_pelt":
+            extra |= {"skill_druid"}
+        if is_crafted:
+            extra |= {"life_leech", "crushing_blow", "dr", "mdr"}
+        return (
+            _ARMOR_DEF_KEYS
+            | _SINGLE_RES_KEYS
+            | {"fhr", "ar", "life", "mana", "energy", "plr", "mf",
+               "light_radius", "repair_dur", "max_dur", "req_lvl", "req_str"}
+            | extra
+        )
+    if slot in {"shield", "pala_shield", "necro_head"}:
+        extra = set()
+        if slot == "pala_shield":
+            extra |= {"skill_paladin", "ed_dmg", "ar"}
+        elif slot == "necro_head":
+            extra |= {"skill_necro", "poison_dmg"}
+        return (
+            _ARMOR_DEF_KEYS
+            | _SINGLE_RES_KEYS
+            | {"fhr", "ar", "all_res", "plr", "str", "life", "mana", "dr", "mdr",
+               "atld", "light_radius", "repair_dur", "max_dur", "req_lvl", "req_str"}
+            | extra
+        )
+    if slot == "gloves":
+        extra = {"crushing_blow", "life", "dr", "mdr"} if is_crafted else set()
+        return (
+            _ARMOR_DEF_KEYS
+            | _SINGLE_RES_KEYS
+            | {"ias", "ar", "str", "dex", "mana", "life_leech", "mana_leech", "mf", "plr",
+               "light_radius", "repair_dur", "max_dur", "req_lvl", "req_str",
+               "skill_bow_xbow", "skill_passive_magic", "skill_jav_spear"}
+            | extra
+        )
+    if slot == "boots":
+        extra = {"life", "life_leech", "dr", "mdr"} if is_crafted else set()
+        return (
+            _ARMOR_DEF_KEYS
+            | _SINGLE_RES_KEYS
+            | {"frw", "fhr", "ar", "dex", "mana", "stamina", "mf", "plr",
+               "light_radius", "repair_dur", "max_dur", "req_lvl", "req_str"}
+            | extra
+        )
+    if slot == "belt":
+        extra = {"fcr", "life_leech", "dr", "mdr"} if is_crafted else set()
+        return (
+            _ARMOR_DEF_KEYS
+            | _SINGLE_RES_KEYS
+            | {"fhr", "ar", "str", "life", "mana", "stamina", "plr", "atld",
+               "light_radius", "repair_dur", "max_dur", "req_lvl", "req_str"}
+            | extra
+        )
+    if slot == "ring":
+        return (
+            {"fcr", "ar", "min_dmg", "max_dmg", "life_leech", "mana_leech",
+             "str", "dex", "energy", "life", "mana", "stamina", "all_res", "plr",
+             "dr", "mdr", "mf", "light_radius", "req_lvl"}
+            | _SINGLE_RES_KEYS
+        )
+    if slot == "amulet":
+        return (
+            {"fcr", "ar", "min_dmg", "max_dmg", "life_leech", "mana_leech",
+             "str", "dex", "energy", "life", "mana", "stamina", "all_res", "plr",
+             "dr", "mdr", "mf", "light_radius", "req_lvl"}
+            | _SINGLE_RES_KEYS
+            | _CLASS_AND_TREE_SKILL_KEYS
+        )
+    if slot in {"charm", "grand_charm"}:
+        extra = {"skill_bow_xbow", "skill_passive_magic", "skill_jav_spear", "skill_barb_combat"} if slot == "grand_charm" else set()
+        return (
+            {"frw", "fhr", "ar", "min_dmg", "max_dmg", "plus_def", "str", "dex",
+             "life", "mana", "stamina", "all_res", "mf", "req_lvl"}
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+            | extra
+        )
+    if slot == "jewel":
+        return (
+            {"ias", "ed_dmg", "min_dmg", "max_dmg", "ar", "dmg_undead", "plus_def",
+             "str", "dex", "energy", "life", "mana", "stamina", "all_res", "mf",
+             "atld", "light_radius", "req_lvl"}
+            | _SINGLE_RES_KEYS
+            | _ELEM_DMG_KEYS
+        )
+    return set()
+
+
+def get_item_editable_stat_ranges(
+    slug: str,
+    rarity: str,
+    base_type: str = "",
+) -> dict[str, list[int] | None] | None:
+    """Return {stat_key: [min, max] | None} for editable stats that can genuinely roll on this item.
+
+    1. For known Uniques / Sets / Runewords present in variable_stats.json, returns their exact
+       native variable stat keys and [min, max] roll ranges.
+    2. For Magic / Rare / Crafted / Normal / Socketed items (and Uniques/Sets not in variable_stats.json),
+       scopes strictly to the D2R affixes/staffmods that can roll on that equipment slot & rarity.
+    3. Returns None when no specific item or equipment slot can be identified (UI falls back to full catalog).
+    """
+    catalog_keys = [e["key"] for e in EDITABLE_STAT_CATALOG]
+    catalog_key_set = set(catalog_keys)
+    r = (rarity or "").strip()
+
+    if r in {"Unique", "Set", "Runeword"}:
+        entry = _load_variable_stats_db().get((slug or "").strip().lower())
+        if entry:
+            scoped: dict[str, list[int] | None] = {}
+            for k, rng in entry.items():
+                if k == "sockets" or k not in catalog_key_set:
+                    continue
+                if rng is not None and len(rng) == 2:
+                    scoped[k] = [int(rng[0]), int(rng[1])]
+                else:
+                    scoped[k] = None
+            if scoped:
+                return scoped
+
+    slot = _classify_item_slot(base_type=base_type, search_term=(slug or "").replace("-", " "))
+    if not slot:
+        return None
+
+    allowed = _valid_stats_for_slot(slot, r)
+    if not allowed:
+        return None
+    return {k: None for k in catalog_keys if k in allowed}
 
 
 # Official D2R stat bonuses added by socketed runes in non-Runeword items (used to compute true base roll quality)
@@ -1394,23 +1659,23 @@ TRADERIE_CREATE_ONLY_PROP_IDS: dict[str, int] = {
 # Editable stat catalog exposed to the dashboard Edit Item & Stats modal (keeps UI 100% synced with parser & Traderie IDs)
 EDITABLE_STAT_CATALOG: list[dict[str, str]] = [
     # Core Defense & Damage
-    {"key": "defense", "label": "Total Defense", "group": "Defense & Damage", "kind": "int"},
-    {"key": "ed_def", "label": "+% Enhanced Defense", "group": "Defense & Damage", "kind": "int"},
-    {"key": "plus_def", "label": "+Flat Defense", "group": "Defense & Damage", "kind": "int"},
-    {"key": "def_vs_missile", "label": "+Defense vs. Missile", "group": "Defense & Damage", "kind": "int"},
-    {"key": "ed_dmg", "label": "+% Enhanced Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "min_dmg", "label": "+Minimum Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "max_dmg", "label": "+Maximum Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "ar", "label": "+Attack Rating", "group": "Defense & Damage", "kind": "int"},
-    {"key": "crushing_blow", "label": "+% Crushing Blow", "group": "Defense & Damage", "kind": "int"},
-    {"key": "min_fire_dmg", "label": "+Min Fire Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "max_fire_dmg", "label": "+Max Fire Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "min_light_dmg", "label": "+Min Lightning Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "max_light_dmg", "label": "+Max Lightning Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "min_cold_dmg", "label": "+Min Cold Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "max_cold_dmg", "label": "+Max Cold Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "poison_dmg", "label": "+Poison Damage", "group": "Defense & Damage", "kind": "int"},
-    {"key": "dmg_undead", "label": "+% Damage to Undead", "group": "Defense & Damage", "kind": "int"},
+    {"key": "defense", "label": "Total Defense", "group": "Defense", "kind": "int"},
+    {"key": "ed_def", "label": "+% Enhanced Defense", "group": "Defense", "kind": "int"},
+    {"key": "plus_def", "label": "+Flat Defense", "group": "Defense", "kind": "int"},
+    {"key": "def_vs_missile", "label": "+Defense vs. Missile", "group": "Defense", "kind": "int"},
+    {"key": "ed_dmg", "label": "+% Enhanced Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "min_dmg", "label": "+Minimum Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "max_dmg", "label": "+Maximum Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "ar", "label": "+Attack Rating", "group": "Damage & AR", "kind": "int"},
+    {"key": "crushing_blow", "label": "+% Crushing Blow", "group": "Damage & AR", "kind": "int"},
+    {"key": "min_fire_dmg", "label": "+Min Fire Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "max_fire_dmg", "label": "+Max Fire Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "min_light_dmg", "label": "+Min Lightning Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "max_light_dmg", "label": "+Max Lightning Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "min_cold_dmg", "label": "+Min Cold Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "max_cold_dmg", "label": "+Max Cold Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "poison_dmg", "label": "+Poison Damage", "group": "Damage & AR", "kind": "int"},
+    {"key": "dmg_undead", "label": "+% Damage to Undead", "group": "Damage & AR", "kind": "int"},
     # Speed, MF & Leech
     {"key": "fcr", "label": "% Faster Cast Rate (FCR)", "group": "Speed, MF & Leech", "kind": "int"},
     {"key": "ias", "label": "% Increased Attack Speed (IAS)", "group": "Speed, MF & Leech", "kind": "int"},
