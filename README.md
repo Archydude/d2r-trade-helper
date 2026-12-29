@@ -2,6 +2,8 @@
 
 A **100% local, offline Windows companion tool** for **Diablo II: Resurrected** players trading on **Traderie** — pixel-based OCR only, zero game memory reading, zero low-level keyboard hooks, and zero automated Traderie submissions.
 
+> **Work in Progress & AI Transparency Disclaimer:** This project is an active work in progress built with heavy AI coding assistance while I direct the features, test everything live in-game, and iterate on bugs. All code is 100% open-source, readable Python (no compiled `.exe` black box) backed by automated tests — feel free to inspect the source before running it.
+
 ---
 
 ## Features
