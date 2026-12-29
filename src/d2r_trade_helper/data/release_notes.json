@@ -1,0 +1,59 @@
+[
+  {
+    "version": "0.2.3",
+    "date": "2026-12-29",
+    "title": "One-Click Restart, In-Dashboard Release Notes, Mark Sold & Full README",
+    "highlights": [
+      "Added an in-dashboard Release Notes button & modal right in the header (always readable offline, no GitHub redirect).",
+      "Added green Mark Sold buttons per row and Mark Selected Sold in the batch bar (auto-fills sold price from asking price).",
+      "Upgraded Restart App Now to gracefully restart the local server and auto-reload the dashboard in one click.",
+      "Protected git auto-updates from uv.lock dirty-tree warnings using uv sync --frozen.",
+      "Expanded README.md with complete copy-paste Windows installation commands for both ZIP and Git users."
+    ]
+  },
+  {
+    "version": "0.2.2",
+    "date": "2026-12-29",
+    "title": "Semantic Version Detection on Git Updates",
+    "highlights": [
+      "Improved Git update checks to detect and display exact remote semantic version numbers (e.g. v0.2.3) even on private repositories."
+    ]
+  },
+  {
+    "version": "0.2.1",
+    "date": "2026-12-29",
+    "title": "D2R Exocet OCR Engine, Orange Materials, Bulk Move & In-Page Modals",
+    "highlights": [
+      "Integrated the MIT-licensed Diablo II: Resurrected Exocet-trained OCR model (d2r.traineddata via tesserocr) paired with neural text-line detection for 92–96% accuracy on D2R tooltips.",
+      "Added dedicated orange Material rarity for Essences, Token of Absolution, Pandemonium Keys/Organs, Worldstone Shards, and Ancient Statues (without sending Crafted rarity to Traderie).",
+      "Added Character Rename (✎) updating all assigned items, filters, and active scan targets atomically.",
+      "Moved Characters & Mules directly underneath the Realm Tabs inside Trade Inventory so selecting a Realm shows its matching characters immediately.",
+      "Added Character-to-Character Bulk Move (⇄ Move Char → Char) and clarified Move Selected in the batch bar.",
+      "Replaced native browser confirm/prompt popups with dark Diablo-themed in-page modals so every action works reliably in embedded browser panes.",
+      "Renamed Copy FT List to Copy For Trade List across the UI and clipboard export."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-29",
+    "title": "Realm Tabs, Season Reset, Auto-Routing, Variable Stats DB, Skins & Updater",
+    "highlights": [
+      "Added 5 Realm Tabs (All Realms, Ladder Softcore, Ladder Hardcore, Non-Ladder Softcore, Non-Ladder Hardcore) with live item counts and per-item / per-character Realm tracking.",
+      "Added one-click Ladder → Non-Ladder season migration per character (→ NL) and full season reset (End Season → NL).",
+      "Separated Personal Character tabs (Personal, Inventory, Cube, Mercenary) from Shared Stash tabs (Shared 1–5, Gems, Materials, Runes) with automatic routing for scanned Gems, Materials, and Runes.",
+      "Added an offline 863-item D2R Variable Stats database so static Unique, Set, and Runeword stats are automatically skipped on Traderie.",
+      "Added Charm skin & Jewel color auto-detection with visual clickable skin pickers in the inventory table.",
+      "Added 3 separate Price Check buttons (PC Exact, PC ±%, PC ±pts), Batch Create Listings / Batch Price Check, and Listing Refresh Reminders (default 24h).",
+      "Added built-in GitHub auto-updater (Check Updates / Update Now / update.bat) that strictly preserves personal data/."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-28",
+    "title": "Initial Release",
+    "highlights": [
+      "100% local offline D2R tooltip scanner with safe Windows hotkeys (Ctrl+Alt+S near cursor, Ctrl+Alt+V clipboard) and drag-and-drop / Ctrl+V dashboard scanning.",
+      "Color-based rarity classification, SQLite trade inventory dashboard, CSV export, and pre-filled Traderie product & Create Listing URLs."
+    ]
+  }
+]

@@ -535,6 +535,15 @@
       background: rgba(110, 168, 254, 0.24);
       color: #fff;
     }
+    button.sold {
+      border-color: rgba(76, 175, 80, 0.6);
+      color: #8ee092;
+      background: rgba(76, 175, 80, 0.1);
+    }
+    button.sold:hover {
+      background: rgba(76, 175, 80, 0.24);
+      color: #d7ffd9;
+    }
     .realm-chars-panel {
       background: rgba(255, 255, 255, 0.02);
       border: 1px solid var(--border);
@@ -625,7 +634,8 @@
     <div class="hotkey-bar">
       <span class="hotkey-pill">Scan near cursor: <kbd>Ctrl+Alt+S</kbd></span>
       <span class="hotkey-pill">Scan clipboard: <kbd>Ctrl+Alt+V</kbd></span>
-      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright);">v0.2.2</span>
+      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright); cursor:pointer;" title="Click to view Release Notes" onclick="openReleaseNotes()">v0.2.3</span>
+      <button class="small" id="btn-release-notes" type="button" onclick="openReleaseNotes()">Release Notes</button>
       <button class="small" id="btn-check-update" type="button">Check Updates</button>
     </div>
   </header>
@@ -634,7 +644,7 @@
     <div class="update-banner" id="update-banner">
       <div>
         <strong id="update-banner-text" style="color:var(--gold-bright);"></strong>
-        <a id="update-release-link" href="#" target="_blank" rel="noopener" style="margin-left:10px; font-size:0.82rem;">Release Notes</a>
+        <button class="small" id="update-release-link" type="button" onclick="openReleaseNotes()" style="margin-left:10px; font-size:0.78rem;">Release Notes</button>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <button class="primary small" id="btn-apply-update" type="button">Update Now</button>
@@ -896,6 +906,7 @@
         <button class="small" id="btn-batch-price-pct" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC ±10%</button>
         <button class="small" id="btn-batch-price-pts" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC ±2 pts</button>
         <button class="small" id="btn-batch-listed" type="button" disabled>Mark Selected Listed</button>
+        <button class="sold small" id="btn-batch-sold" type="button" disabled>Mark Selected Sold</button>
         <span style="font-size:0.78rem; color:var(--muted); margin-left:2px;">Move to:</span>
         <select id="batch-move-char" style="padding:4px 7px; font-size:0.79rem;" title="Target Character or Shared Stash"></select>
         <select id="batch-move-tab" style="padding:4px 7px; font-size:0.79rem;" title="Target Tab"></select>
@@ -977,6 +988,19 @@
         <button type="button" class="small" id="dialog-cancel">Cancel</button>
         <button type="button" class="primary small" id="dialog-ok">Confirm</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="notes-modal">
+    <div class="modal-box" style="width:min(680px, 92vw); max-height:84vh;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <div>
+          <strong style="color:var(--gold-bright); font-size:1.05rem;">Release Notes</strong>
+          <span id="notes-current-ver" style="margin-left:8px; font-size:0.8rem; color:var(--muted);"></span>
+        </div>
+        <button type="button" class="small" id="notes-close">Close</button>
+      </div>
+      <div id="notes-body" style="overflow-y:auto; max-height:66vh; display:grid; gap:12px; padding-right:4px;"></div>
     </div>
   </div>
 
@@ -1365,7 +1389,7 @@
       $("btn-batch-price-exact").textContent = n > 0 ? `Batch PC Exact (${n})` : "Batch PC Exact";
       $("btn-batch-price-pct").textContent = n > 0 ? `Batch PC ±${pct}% (${n})` : `Batch PC ±${pct}%`;
       $("btn-batch-price-pts").textContent = n > 0 ? `Batch PC ±${pts} pts (${n})` : `Batch PC ±${pts} pts`;
-      for (const btnId of ["btn-batch-create", "btn-batch-price-exact", "btn-batch-price-pct", "btn-batch-price-pts", "btn-batch-listed", "btn-batch-move", "btn-batch-delete", "btn-batch-clear"]) {
+      for (const btnId of ["btn-batch-create", "btn-batch-price-exact", "btn-batch-price-pct", "btn-batch-price-pts", "btn-batch-listed", "btn-batch-sold", "btn-batch-move", "btn-batch-delete", "btn-batch-clear"]) {
         $(btnId).disabled = n === 0;
       }
       $("select-all-cb").checked = currentItems.length > 0 && n === currentItems.length;
@@ -1639,6 +1663,7 @@
               <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_percent || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'percent')">PC ±${pct}%</button>
               <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_fixed || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'fixed')">PC ±${pts} pts</button>
               <button class="small" type="button" onclick="markListed(${it.id})">Mark Listed</button>
+              <button class="sold small" type="button" onclick="markSold(${it.id})">Mark Sold</button>
               <button class="danger small" type="button" onclick="removeItem(${it.id})">Delete</button>
             </div>
           </td>
@@ -1669,6 +1694,16 @@
     async function markListed(id) {
       await patchItem(id, { status: "listed" });
       showToast("Marked as Listed on Traderie");
+    }
+
+    async function markSold(id) {
+      const it = currentItems.find((x) => x.id === id);
+      const payload = { status: "sold" };
+      if (it && it.asking_price && !it.sold_price) {
+        payload.sold_price = it.asking_price;
+      }
+      await patchItem(id, payload);
+      showToast(it ? `Marked "${it.name}" as Sold!` : "Marked as Sold!");
     }
 
     async function bumpListing(id) {
@@ -1968,6 +2003,19 @@
       showToast(`Marked ${res.updated_count} item(s) as Listed`);
     };
 
+    $("btn-batch-sold").onclick = async () => {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      const res = await api("/api/items/batch-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_ids: ids, status: "sold" }),
+      });
+      selectedIds.clear();
+      await loadItems();
+      showToast(`Marked ${res.updated_count} item(s) as Sold!`);
+    };
+
     $("btn-batch-move").onclick = async () => {
       const ids = [...selectedIds];
       if (!ids.length) return;
@@ -2004,6 +2052,70 @@
       showToast(`Deleted ${res.deleted_count} item(s)`);
     };
 
+    let latestUpdateInfo = null;
+
+    async function openReleaseNotes() {
+      const modal = $("notes-modal");
+      const body = $("notes-body");
+      body.innerHTML = '<div style="color:var(--muted); padding:10px;">Loading release notes...</div>';
+      modal.classList.add("open");
+      try {
+        const data = await api("/api/release-notes");
+        const curVer = data.current_version || "";
+        $("notes-current-ver").textContent = curVer ? `Installed: v${curVer}` : "";
+        const blocks = [];
+
+        if (latestUpdateInfo && latestUpdateInfo.update_available) {
+          const notesText = latestUpdateInfo.release_notes || latestUpdateInfo.message || "A newer version is ready to install.";
+          blocks.push(`
+            <div style="border:1px solid var(--gold); background:rgba(199,169,107,0.1); border-radius:9px; padding:12px 14px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                <strong style="color:var(--gold-bright);">Available Update: v${escapeHtml(latestUpdateInfo.latest_version)}</strong>
+                <span class="realm-tag realm-l-sc">New</span>
+              </div>
+              <div style="font-size:0.84rem; color:var(--text); white-space:pre-line; line-height:1.45;">${escapeHtml(notesText)}</div>
+            </div>
+          `);
+        }
+
+        const releases = data.releases || [];
+        if (!releases.length) {
+          blocks.push('<div style="color:var(--muted);">No local release notes found.</div>');
+        } else {
+          for (const rel of releases) {
+            const isCur = rel.version === curVer;
+            const itemsHtml = (rel.highlights || [])
+              .map((h) => `<li style="margin-bottom:4px;">${escapeHtml(h)}</li>`)
+              .join("");
+            blocks.push(`
+              <div style="border:1px solid ${isCur ? "rgba(199,169,107,0.55)" : "var(--border)"}; background:var(--panel-2); border-radius:9px; padding:12px 14px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <strong style="color:var(--gold-bright); font-size:0.95rem;">v${escapeHtml(rel.version)}</strong>
+                    ${isCur ? '<span class="realm-tag realm-l-sc">Current</span>' : ""}
+                  </div>
+                  <span style="font-size:0.76rem; color:var(--muted);">${escapeHtml(rel.date || "")}</span>
+                </div>
+                ${rel.title ? `<div style="font-size:0.86rem; font-weight:600; color:var(--text); margin-bottom:6px;">${escapeHtml(rel.title)}</div>` : ""}
+                <ul style="margin:0; padding-left:18px; font-size:0.83rem; color:var(--muted); line-height:1.45;">${itemsHtml}</ul>
+              </div>
+            `);
+          }
+        }
+        body.innerHTML = blocks.join("");
+      } catch (err) {
+        body.innerHTML = `<div style="color:var(--danger);">Failed to load release notes: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    $("notes-close").onclick = () => $("notes-modal").classList.remove("open");
+    $("notes-modal").onclick = (e) => { if (e.target.id === "notes-modal") $("notes-modal").classList.remove("open"); };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("notes-modal").classList.contains("open")) {
+        $("notes-modal").classList.remove("open");
+      }
+    });
+
     async function checkForUpdates(force = false) {
       const btn = $("btn-check-update");
       if (force) {
@@ -2012,17 +2124,12 @@
       }
       try {
         const info = await api(`/api/update/check?force=${force ? "true" : "false"}`);
+        latestUpdateInfo = info;
         if (info.current_version) {
           $("app-version").textContent = `v${info.current_version}`;
         }
         if (info.update_available) {
           $("update-banner-text").textContent = `Update available: v${info.latest_version} (current: v${info.current_version})`;
-          if (info.release_url) {
-            $("update-release-link").href = info.release_url;
-            $("update-release-link").style.display = "";
-          } else {
-            $("update-release-link").style.display = "none";
-          }
           $("update-banner").classList.add("show");
           if (force) showToast(info.message);
         } else {
@@ -2039,10 +2146,42 @@
       }
     }
 
+    async function restartServerAndReload() {
+      const btn = $("btn-apply-update");
+      btn.disabled = true;
+      btn.textContent = "Restarting...";
+      $("update-banner-text").textContent = "Restarting server — this page will reload automatically in a few seconds...";
+      showToast("Restarting D2R Trade Helper server...");
+      try {
+        await api("/api/system/restart", { method: "POST" });
+      } catch {
+        // Connection drop during restart is expected
+      }
+      await new Promise((r) => setTimeout(r, 1700));
+      for (let i = 0; i < 35; i++) {
+        try {
+          const res = await fetch("/api/settings", { cache: "no-store" });
+          if (res.ok) {
+            window.location.reload();
+            return;
+          }
+        } catch {}
+        await new Promise((r) => setTimeout(r, 700));
+      }
+      btn.disabled = false;
+      btn.textContent = "Reload Page";
+      btn.onclick = () => window.location.reload();
+      showToast("Server took longer than expected — click Reload Page.");
+    }
+
     $("btn-check-update").onclick = () => checkForUpdates(true);
     $("btn-dismiss-update").onclick = () => $("update-banner").classList.remove("show");
     $("btn-apply-update").onclick = async () => {
       const btn = $("btn-apply-update");
+      if (btn.dataset.restart === "1") {
+        await restartServerAndReload();
+        return;
+      }
       btn.disabled = true;
       btn.textContent = "Updating...";
       try {
@@ -2050,7 +2189,9 @@
         showToast(res.message);
         if (res.updated) {
           $("update-banner-text").textContent = res.message;
-          btn.textContent = "Updated — Restart App";
+          btn.dataset.restart = "1";
+          btn.disabled = false;
+          btn.textContent = "Restart App Now";
         } else {
           btn.disabled = false;
           btn.textContent = "Update Now";

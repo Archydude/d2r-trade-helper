@@ -1401,7 +1401,7 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     assert '0.3.0' in (install_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
     assert (install_dir / "data" / "inventory.db").read_text(encoding="utf-8") == "USER_INVENTORY_MUST_SURVIVE"
 
-    # 4. FastAPI /api/update/check endpoint
+    # 4. FastAPI /api/update/check & /api/release-notes endpoints
     monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: fake_release)
     app = create_app(db_path=tmp_path / "api.db", captures_dir=tmp_path / "api_caps")
     client = TestClient(app)
@@ -1410,3 +1410,10 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     body = r_upd.json()
     assert body["update_available"] is True
     assert body["latest_version"] == "0.3.0"
+
+    r_notes = client.get("/api/release-notes")
+    assert r_notes.status_code == 200
+    notes_data = r_notes.json()
+    assert notes_data["current_version"]
+    versions = [r["version"] for r in notes_data["releases"]]
+    assert "0.2.3" in versions and "0.2.2" in versions and "0.2.1" in versions and "0.2.0" in versions

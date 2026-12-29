@@ -345,13 +345,24 @@ def apply_git_update(project_root: Path = PROJECT_ROOT, run_uv_sync: bool = True
         text=True,
         timeout=10,
     )
-    if status.stdout.strip():
+    dirty_lines = [ln for ln in (status.stdout or "").splitlines() if ln.strip()]
+    non_lock_dirty = [ln for ln in dirty_lines if not ln.strip().endswith("uv.lock")]
+    if non_lock_dirty:
         return {
             "updated": False,
             "method": "git",
             "restart_required": False,
             "message": "Local uncommitted changes detected — commit or stash them before running git auto-update.",
         }
+    if dirty_lines and not non_lock_dirty:
+        subprocess.run(
+            ["git", "checkout", "--", "uv.lock"],
+            cwd=str(project_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
 
     pull = subprocess.run(
         ["git", "pull", "--ff-only"],
@@ -372,8 +383,9 @@ def apply_git_update(project_root: Path = PROJECT_ROOT, run_uv_sync: bool = True
 
     already = "already up to date" in (pull.stdout or "").lower()
     if not already and run_uv_sync and shutil.which("uv"):
+        sync_cmd = ["uv", "sync", "--frozen"] if (project_root / "uv.lock").exists() else ["uv", "sync"]
         subprocess.run(
-            ["uv", "sync"],
+            sync_cmd,
             cwd=str(project_root),
             capture_output=True,
             text=True,

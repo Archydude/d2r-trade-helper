@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+import os
+import subprocess
+import sys
+import threading
 import time
 import webbrowser
 from pathlib import Path
@@ -17,7 +22,7 @@ from PIL import Image
 from pydantic import BaseModel
 
 from . import __version__, capture, db, updater
-from .config import CAPTURES_DIR, DB_PATH, STATIC_DIR, ensure_data_dirs
+from .config import CAPTURES_DIR, DB_PATH, PROJECT_ROOT, STATIC_DIR, ensure_data_dirs
 
 
 class ItemUpdateRequest(BaseModel):
@@ -312,12 +317,57 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     def api_check_update(force: bool = Query(default=False)) -> dict[str, Any]:
         return updater.check_for_updates(force=force)
 
+    @app.get("/api/release-notes")
+    def api_release_notes() -> dict[str, Any]:
+        notes_path = Path(__file__).resolve().parent / "data" / "release_notes.json"
+        releases: list[dict[str, Any]] = []
+        if notes_path.is_file():
+            try:
+                raw = json.loads(notes_path.read_text(encoding="utf-8"))
+                if isinstance(raw, list):
+                    releases = raw
+            except Exception:
+                releases = []
+        return {
+            "current_version": __version__,
+            "releases": releases,
+        }
+
     @app.post("/api/update/apply")
     def api_apply_update() -> dict[str, Any]:
         try:
             return updater.apply_update()
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/system/restart")
+    def api_restart_server() -> dict[str, Any]:
+        """Gracefully restart the local D2R Trade Helper server into the newly updated code."""
+        def _do_restart() -> None:
+            time.sleep(0.45)
+            launcher_code = (
+                "import subprocess, sys, time; "
+                "time.sleep(1.1); "
+                "flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | "
+                "getattr(subprocess, 'DETACHED_PROCESS', 0) | "
+                "getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0); "
+                "subprocess.Popen([sys.executable, '-m', 'd2r_trade_helper.cli', '--no-browser'], "
+                f"cwd={str(PROJECT_ROOT)!r}, creationflags=flags)"
+            )
+            flags = (
+                getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                | getattr(subprocess, "DETACHED_PROCESS", 0)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            )
+            subprocess.Popen(
+                [sys.executable, "-c", launcher_code],
+                cwd=str(PROJECT_ROOT),
+                creationflags=flags,
+            )
+            os._exit(0)
+
+        threading.Thread(target=_do_restart, daemon=True).start()
+        return {"restarting": True, "message": "Restarting D2R Trade Helper server..."}
 
     def _resolve_product_url(item: dict[str, Any], mode: str) -> str:
         if item.get("listing_url"):
