@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-29",
+    "title": "Elemental Damage, DR & Repairs Durability Support, Plus Updater & OCR Polish",
+    "highlights": [
+      "Added full Cold, Fire, and Lightning elemental damage parsing for both flat (+N Cold/Fire/Lightning Damage when min equals max) and range (Adds X-Y) tooltips, with verified Traderie property IDs (prop_482/483 Cold, prop_458/459 Fire, prop_478/479 Lightning) and full Edit Item & Stats support.",
+      "Added verified Traderie mapping for flat Damage Reduced by X (prop_413) with automatic switching to Physical Damage Received Reduced by X% (prop_1865) for percentage DR items (e.g. Shaftstop, Shako, Enigma).",
+      "Added extraction, summary display, stat editor support, and exact Traderie mapping (prop_431) for Repairs 1 Durability in X Seconds.",
+      "Hardened Exocet OCR stat extraction so stray spaces after '+' (e.g. 'Cold Resist + 9%') are parsed cleanly across all numeric resist, attribute, damage, and defense stats.",
+      "Fixed in-app updater detection when a newer version is already on disk, showing a direct Restart App Now prompt instead of 'Already up to date', and added dashboard & Edit Item screenshots to README."
+    ]
+  },
+  {
     "version": "0.2.10",
     "date": "2026-12-29",
     "title": "Post-Scan Item & Stats Editor with Item-Scoped Autocomplete",

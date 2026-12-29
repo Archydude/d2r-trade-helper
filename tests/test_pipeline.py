@@ -1784,14 +1784,14 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
 
     # 2. Mock GitHub Releases API returning a newer version with a ZIP asset
     fake_release = {
-        "tag_name": "v0.3.0",
-        "html_url": "https://github.com/Archydude/d2r-trade-helper/releases/tag/v0.3.0",
+        "tag_name": "v99.0.0",
+        "html_url": "https://github.com/Archydude/d2r-trade-helper/releases/tag/v99.0.0",
         "body": "Added auto-updater and Jewel color detection.",
-        "zipball_url": "https://api.github.com/repos/Archydude/d2r-trade-helper/zipball/v0.3.0",
+        "zipball_url": "https://api.github.com/repos/Archydude/d2r-trade-helper/zipball/v99.0.0",
         "assets": [
             {
-                "name": "d2r-trade-helper-v0.3.0.zip",
-                "browser_download_url": "https://github.com/Archydude/d2r-trade-helper/releases/download/v0.3.0/d2r-trade-helper-v0.3.0.zip",
+                "name": "d2r-trade-helper-v99.0.0.zip",
+                "browser_download_url": "https://github.com/Archydude/d2r-trade-helper/releases/download/v99.0.0/d2r-trade-helper-v99.0.0.zip",
             }
         ],
     }
@@ -1800,11 +1800,11 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     info = updater.check_for_updates(current_version="0.2.0", project_root=tmp_path, force=True)
     assert info["status"] == "update_available"
     assert info["update_available"] is True
-    assert info["latest_version"] == "0.3.0"
-    assert info["download_url"].endswith("d2r-trade-helper-v0.3.0.zip")
+    assert info["latest_version"] == "99.0.0"
+    assert info["download_url"].endswith("d2r-trade-helper-v99.0.0.zip")
 
-    # Already on 0.3.0 -> up to date
-    same = updater.check_for_updates(current_version="0.3.0", project_root=tmp_path, force=True)
+    # Already on 99.0.0 -> up to date
+    same = updater.check_for_updates(current_version="99.0.0", project_root=tmp_path, force=True)
     assert same["status"] == "up_to_date"
     assert same["update_available"] is False
 
@@ -1826,15 +1826,15 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
 
     zip_path = tmp_path / "release.zip"
     with zipfile.ZipFile(zip_path, "w") as zf:
-        zf.writestr("d2r-trade-helper-v0.3.0/pyproject.toml", 'version = "0.3.0"\n')
-        zf.writestr("d2r-trade-helper-v0.3.0/src/d2r_trade_helper/__init__.py", '__version__ = "0.3.0"\n')
+        zf.writestr("d2r-trade-helper-v99.0.0/pyproject.toml", 'version = "99.0.0"\n')
+        zf.writestr("d2r-trade-helper-v99.0.0/src/d2r_trade_helper/__init__.py", '__version__ = "99.0.0"\n')
         # Even if a zip accidentally contained a data/ folder, updater must ignore it
-        zf.writestr("d2r-trade-helper-v0.3.0/data/inventory.db", "OVERWRITTEN_BAD")
+        zf.writestr("d2r-trade-helper-v99.0.0/data/inventory.db", "OVERWRITTEN_BAD")
 
     res = updater.apply_zip_update(zip_path, project_root=install_dir, run_uv_sync=False)
     assert res["updated"] is True
     assert res["restart_required"] is True
-    assert '0.3.0' in (install_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
+    assert '99.0.0' in (install_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
     assert (install_dir / "data" / "inventory.db").read_text(encoding="utf-8") == "USER_INVENTORY_MUST_SURVIVE"
 
     # 4. FastAPI /api/update/check & /api/release-notes endpoints
@@ -1894,7 +1894,7 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     assert r_upd.status_code == 200
     body = r_upd.json()
     assert body["update_available"] is True
-    assert body["latest_version"] == "0.3.0"
+    assert body["latest_version"] == "99.0.0"
 
     # Regression: when files on disk are already newer than the running process's __version__,
     # check_for_updates flags restart_pending=True instead of leaving Update Now stuck on "Already up to date"
