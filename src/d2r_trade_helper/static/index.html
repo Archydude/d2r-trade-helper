@@ -84,50 +84,92 @@
       font-weight: 600;
     }
     main {
-      max-width: 1400px;
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 18px 22px 48px;
+      padding: 14px 20px 44px;
       display: grid;
-      gap: 16px;
+      gap: 12px;
     }
-    .top-grid {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 16px;
+    main > * { min-width: 0; }
+    .scan-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-width: 0;
     }
-    @media (max-width: 960px) {
-      .top-grid { grid-template-columns: 1fr; }
+    .scan-drop {
+      flex: 1 1 220px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.5px dashed #4d4259;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.02);
+      cursor: pointer;
+      font-size: 0.83rem;
+      color: var(--muted);
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
     }
+    .scan-drop:hover, .scan-drop.dragover {
+      border-color: var(--gold-bright);
+      background: rgba(199, 169, 107, 0.09);
+      color: var(--text);
+    }
+    .scan-drop strong { color: var(--text); }
+    .scan-target-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .scan-target-group select {
+      padding: 4px 7px;
+      font-size: 0.8rem;
+      background: #14111a;
+    }
+    .settings-summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .settings-summary-chip:hover { border-color: var(--gold); color: var(--gold-bright); }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px 16px;
     }
     .card h2 {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-size: 1rem;
       color: var(--gold);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
     }
-    .dropzone {
-      border: 2px dashed #4d4259;
-      border-radius: 10px;
-      padding: 18px;
-      text-align: center;
-      background: rgba(255,255,255,0.02);
-      transition: border-color 0.2s, background 0.2s;
-      cursor: pointer;
-    }
-    .dropzone.dragover {
-      border-color: var(--gold-bright);
-      background: rgba(199, 169, 107, 0.09);
-    }
-    .dropzone p { margin: 4px 0; color: var(--muted); font-size: 0.9rem; }
-    .dropzone strong { color: var(--text); }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -164,30 +206,38 @@
     button.danger { border-color: rgba(217, 83, 79, 0.45); color: #f08a87; }
     button.small { padding: 4px 8px; font-size: 0.8rem; }
     .stats-strip {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 10px;
-    }
-    @media (max-width: 780px) {
-      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
     .stat-box {
-      background: var(--panel-2);
+      flex: 1 1 105px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 14px;
-      text-align: center;
-      transition: border-color 0.15s;
+      padding: 7px 11px;
+      transition: border-color 0.15s, background 0.15s;
     }
     .stat-box.clickable { cursor: pointer; }
-    .stat-box.clickable:hover { border-color: var(--gold); }
+    .stat-box.clickable:hover { border-color: var(--gold); background: var(--panel-2); }
+    .stat-box.active-filter {
+      border-color: var(--gold-bright);
+      background: linear-gradient(180deg, rgba(199, 169, 107, 0.2), rgba(110, 83, 37, 0.14));
+    }
+    .stat-box.active-filter .lbl { color: var(--gold-bright); font-weight: 600; }
     .stat-box.alert {
       border-color: rgba(255, 159, 67, 0.7);
       background: rgba(255, 159, 67, 0.1);
     }
     .stat-box.alert .num { color: var(--crafted); }
-    .stat-box .num { font-size: 1.5rem; font-weight: 700; color: var(--gold-bright); }
-    .stat-box .lbl { font-size: 0.8rem; color: var(--muted); }
+    .stat-box .num { font-size: 1.15rem; font-weight: 700; color: var(--gold-bright); }
+    .stat-box .lbl { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
     .chat-box {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -380,10 +430,114 @@
     }
     .inline-mule { width: 130px; }
     .actions-cell {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
       gap: 5px;
-      min-width: 240px;
+      min-width: 192px;
+      max-width: 225px;
+    }
+    .actions-create-btn {
+      width: 100%;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+    .pc-group {
+      display: flex;
+      align-items: stretch;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(199, 169, 107, 0.55);
+      background: #14111a;
+    }
+    .pc-group-lbl {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(199, 169, 107, 0.1);
+      border-right: 1px solid rgba(199, 169, 107, 0.3);
+      user-select: none;
+    }
+    .pc-group button {
+      flex: 1;
+      border: none;
+      border-right: 1px solid rgba(199, 169, 107, 0.25);
+      border-radius: 0;
+      background: transparent;
+      color: var(--gold-bright);
+      padding: 4px 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pc-group button:last-child { border-right: none; }
+    .pc-group button:hover { background: rgba(199, 169, 107, 0.22); }
+    .actions-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 4px;
+    }
+    .actions-sub-row button {
+      padding: 3px 6px;
+      font-size: 0.74rem;
+    }
+    .search-inline {
+      flex: 0 1 135px;
+      min-width: 80px;
+      padding: 1px 5px;
+      font-size: 0.76rem;
+      border-color: transparent;
+      background: transparent;
+      color: var(--text);
+    }
+    .search-inline:hover, .search-inline:focus {
+      border-color: var(--border);
+      background: var(--panel-2);
+    }
+    .item-summary-line {
+      color: #d6cfe0;
+      font-size: 0.81rem;
+      margin-top: 2px;
+    }
+    .empty-onboard {
+      display: grid;
+      gap: 12px;
+      max-width: 720px;
+      margin: 14px auto;
+      text-align: left;
+    }
+    .empty-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .empty-step {
+      padding: 11px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .empty-step strong { display: block; color: var(--gold-bright); margin-bottom: 4px; }
+    .settings-section {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: grid;
+      gap: 9px;
+    }
+    .settings-section h3 {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--gold-bright);
+    }
+    .settings-checks {
+      display: grid;
+      gap: 7px;
     }
     .status-select {
       padding: 4px 6px;
@@ -449,17 +603,18 @@
       cursor: pointer;
     }
     .batch-bar {
-      display: flex;
+      display: none;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       margin-bottom: 10px;
       border-radius: 9px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      font-size: 0.83rem;
+      background: linear-gradient(90deg, rgba(199, 169, 107, 0.14), rgba(31, 28, 37, 0.96));
+      border: 1px solid rgba(199, 169, 107, 0.65);
+      font-size: 0.82rem;
     }
+    .batch-bar.has-selection { display: flex; }
     .batch-bar .sel-count {
       color: var(--gold-bright);
       font-weight: 600;
@@ -705,16 +860,32 @@
       font-size: 0.8rem;
     }
     .transfer-bar.show { display: flex; }
+    .add-char-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 9px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(199, 169, 107, 0.35);
+      background: rgba(199, 169, 107, 0.06);
+    }
+    .add-char-bar.show { display: flex; }
     .loc-cell {
-      display: flex;
-      flex-direction: column;
+      display: grid;
       gap: 4px;
-      min-width: 135px;
+      min-width: 176px;
+    }
+    .loc-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
     }
     .loc-select {
-      padding: 3px 6px;
-      font-size: 0.79rem;
-      width: 138px;
+      padding: 3px 5px;
+      font-size: 0.77rem;
+      min-width: 0;
     }
     .realm-bar {
       display: flex;
@@ -784,15 +955,16 @@
   <header>
     <div class="brand">
       <h1>D2R Trade Helper</h1>
-      <span class="badge-safe">100% Local • Pixel OCR Only • No Memory Reading</span>
+      <span class="badge-safe">100% Local • Pixel OCR</span>
     </div>
     <div class="hotkey-bar">
-      <span class="hotkey-pill">Scan near cursor: <kbd>Ctrl+Alt+S</kbd></span>
-      <span class="hotkey-pill">Scan clipboard: <kbd>Ctrl+Alt+V</kbd></span>
-      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright); cursor:pointer;" title="Click to view Release Notes" onclick="openReleaseNotes()">v0.2.8</span>
+      <span class="hotkey-pill" title="Hover any item in Diablo II: Resurrected and press Ctrl+Alt+S"><kbd>Ctrl+Alt+S</kbd> Scan</span>
+      <span class="hotkey-pill" title="Paste a snip (Win+Shift+S) from clipboard"><kbd>Ctrl+Alt+V</kbd> Paste</span>
+      <button class="small" id="btn-settings" type="button" onclick="openSettingsModal()" style="border-color:var(--gold); color:var(--gold-bright);">⚙ Settings</button>
       <button class="small" id="btn-backup-data" type="button" onclick="openBackupModal()">Backup &amp; Data</button>
       <button class="small" id="btn-release-notes" type="button" onclick="openReleaseNotes()">Release Notes</button>
       <button class="small" id="btn-check-update" type="button">Check Updates</button>
+      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright); cursor:pointer;" title="Click to view Release Notes" onclick="openReleaseNotes()">v0.2.8</span>
     </div>
   </header>
 
@@ -828,133 +1000,28 @@
     </div>
 
     <section class="stats-strip">
-      <div class="stat-box clickable" id="stat-box-total" onclick="quickFilterStatus('all')"><div class="num" id="cnt-total">0</div><div class="lbl">Total Items</div></div>
-      <div class="stat-box clickable" onclick="quickFilterStatus('scanned')"><div class="num" id="cnt-scanned">0</div><div class="lbl">Scanned (Pending)</div></div>
-      <div class="stat-box clickable" onclick="quickFilterStatus('listed')"><div class="num" id="cnt-listed">0</div><div class="lbl">Listed on Traderie</div></div>
-      <div class="stat-box clickable" id="stat-box-stale" onclick="quickFilterStatus('stale')"><div class="num" id="cnt-stale">0</div><div class="lbl">Needs Refresh</div></div>
-      <div class="stat-box clickable" id="stat-box-dups" onclick="quickFilterStatus('duplicates')"><div class="num" id="cnt-dups">0</div><div class="lbl">Exact Duplicates</div></div>
-      <div class="stat-box clickable" onclick="quickFilterStatus('sold')"><div class="num" id="cnt-sold">0</div><div class="lbl">Sold</div></div>
+      <div class="stat-box clickable active-filter" id="stat-box-total" onclick="quickFilterStatus('all')"><div class="lbl">All Items</div><div class="num" id="cnt-total">0</div></div>
+      <div class="stat-box clickable" id="stat-box-scanned" onclick="quickFilterStatus('scanned')"><div class="lbl">Scanned</div><div class="num" id="cnt-scanned">0</div></div>
+      <div class="stat-box clickable" id="stat-box-listed" onclick="quickFilterStatus('listed')"><div class="lbl">Listed</div><div class="num" id="cnt-listed">0</div></div>
+      <div class="stat-box clickable" id="stat-box-stale" onclick="quickFilterStatus('stale')"><div class="lbl">Overdue</div><div class="num" id="cnt-stale">0</div></div>
+      <div class="stat-box clickable" id="stat-box-dups" onclick="quickFilterStatus('duplicates')"><div class="lbl">Duplicates</div><div class="num" id="cnt-dups">0</div></div>
+      <div class="stat-box clickable" id="stat-box-sold" onclick="quickFilterStatus('sold')"><div class="lbl">Sold</div><div class="num" id="cnt-sold">0</div></div>
     </section>
 
-    <section class="top-grid">
-      <!-- Scan Card -->
-      <div class="card">
-        <h2>
-          <span>Item Scanner (OCR)</span>
-          <span style="font-size:0.78rem; color:var(--muted);">Tip: Press Ctrl+V anywhere to paste a snip</span>
-        </h2>
-
-        <div class="dropzone" id="dropzone">
-          <strong>Drag & drop a screenshot here, click to browse, or press Ctrl+V to paste</strong>
-          <p>Works with Windows Snipping Tool (Win+Shift+S) or full-screen Diablo II: Resurrected screenshots</p>
-          <input type="file" id="file-input" accept="image/*" hidden multiple />
-        </div>
-
-        <div class="row">
-          <label style="font-size:0.82rem; color:var(--muted);">Storage:</label>
-          <select id="current-character" style="min-width:130px;"></select>
-          <label style="font-size:0.82rem; color:var(--muted);">Tab:</label>
-          <select id="current-tab" style="min-width:115px;"></select>
-          <button class="primary" id="btn-scan-clip">Scan Clipboard</button>
-        </div>
-
-        <div class="row">
-          <input id="watch-folder" placeholder="Screenshots folder path for batch scan" style="flex:1; min-width:220px;" />
-          <button id="btn-scan-folder">Batch Scan Folder</button>
-        </div>
-
-        <div class="row">
-          <label class="toggle-label" title="Pixel-only detection from full-screen Ctrl+Alt+S captures: automatically sets Inventory, Personal, Shared 1–5, Cube, or Mercenary">
-            <input type="checkbox" id="opt-auto-detect-tab" />
-            Auto-detect active D2R tab (Inventory / Personal / Shared 1–5 / Cube / Merc)
-          </label>
-          <label class="toggle-label" title="Automatically route scanned Gems, Materials, and Runes to Shared Stash / Gems, Materials, or Runes">
-            <input type="checkbox" id="opt-auto-route-shared" />
-            Auto-route Gems / Materials / Runes to Shared Stash
-          </label>
-          <label class="toggle-label" title="Automatically increment Qty (+1) when scanning a Rune, Gem, Key, Essence, or Shard you already have in that tab & realm">
-            <input type="checkbox" id="opt-auto-stack" />
-            Auto-stack Runes / Gems / Materials (Qty +1)
-          </label>
-          <label class="toggle-label">
-            <input type="checkbox" id="opt-auto-copy" />
-            Auto-copy item summary note on hotkey scan
-          </label>
-          <label class="toggle-label">
-            <input type="checkbox" id="opt-auto-open" />
-            Auto-open Traderie Price Check on hotkey scan
-          </label>
-        </div>
+    <section class="scan-bar" aria-label="Quick Item Scanner">
+      <div class="scan-drop" id="dropzone" title="Drag &amp; drop a screenshot, click to browse, or press Ctrl+V anywhere">
+        <strong>📷 Drop screenshot, click to browse, or Ctrl+V</strong>
+        <input type="file" id="file-input" accept="image/*" hidden multiple />
       </div>
-
-      <!-- Traderie Filters Card -->
-      <div class="card">
-        <h2>
-          <span>Traderie Filters</span>
-          <span style="font-size:0.78rem; color:var(--muted);">Applied to Create Listing &amp; Price Check</span>
-        </h2>
-
-        <div class="chat-box">
-          <select id="cfg-platform">
-            <option value="PC">Platform: PC</option>
-            <option value="playstation">Platform: PlayStation</option>
-            <option value="xbox">Platform: Xbox</option>
-            <option value="switch">Platform: Switch</option>
-          </select>
-          <select id="cfg-game-version">
-            <option value="reign of the warlock">Version: Reign of the Warlock</option>
-            <option value="lord of destruction">Version: Lord of Destruction</option>
-            <option value="classic (base game)">Version: Classic (Base Game)</option>
-          </select>
-          <select id="cfg-mode">
-            <option value="Softcore">Mode: Softcore</option>
-            <option value="Hardcore">Mode: Hardcore</option>
-          </select>
-          <select id="cfg-ladder">
-            <option value="Ladder">Ladder</option>
-            <option value="Non-Ladder">Non-Ladder</option>
-          </select>
-        </div>
-
-        <div class="row">
-          <label class="toggle-label">
-            <input type="checkbox" id="opt-stat-filters" />
-            Pre-fill scanned stat filters
-          </label>
-          <label class="toggle-label" title="Hide static/fixed stats on Uniques, Sets & Runewords across both the dashboard summary and Traderie links (powered by D2R item roll tables)">
-            <input type="checkbox" id="opt-var-stats-only" />
-            Variable stats only (skip static)
-          </label>
-        </div>
-
-        <div class="row">
-          <label class="toggle-label">
-            Price Check ± %:
-            <input type="number" id="opt-stat-tol-pct" min="1" max="100" step="1" value="10" style="width:56px; padding:3px 6px; font-size:0.82rem;" />
-            <span id="tol-example-pct" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.76rem;">(16 → 14–18, 200 → 180–220)</span>
-          </label>
-        </div>
-
-        <div class="row">
-          <label class="toggle-label">
-            Price Check ± pts:
-            <input type="number" id="opt-stat-tol-pts" min="1" max="100" step="1" value="2" style="width:56px; padding:3px 6px; font-size:0.82rem;" />
-            <span id="tol-example-pts" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.76rem;">(16 → 14–18, 200 → 198–202)</span>
-          </label>
-        </div>
-
-        <div class="row">
-          <label class="toggle-label">
-            Listing reminder after:
-            <input type="number" id="opt-stale-hours" min="0" max="720" step="1" value="24" style="width:64px; padding:3px 6px; font-size:0.82rem;" />
-            <span>hours unsold (0 = off)</span>
-          </label>
-        </div>
-
-        <div class="row" style="justify-content:flex-end;">
-          <button class="small" id="btn-save-settings">Save Settings</button>
-        </div>
+      <div class="scan-target-group" title="Default target for scans (full-screen Ctrl+Alt+S auto-detects Inventory / Personal / Shared 1–5 / Cube / Merc when Auto-tab is ON)">
+        <span>Target:</span>
+        <select id="current-character" style="min-width:118px; max-width:165px;"></select>
+        <select id="current-tab" style="min-width:86px;"></select>
       </div>
+      <button class="primary small" id="btn-scan-clip" type="button" style="padding:7px 11px;">Scan Clipboard</button>
+      <button type="button" class="settings-summary-chip" id="settings-summary-chip" onclick="openSettingsModal()" title="Configure scanner automation, Traderie defaults, Price Check tolerances, and Batch Folder">
+        ⚙ <span id="settings-summary-text">Auto-tab ON • Variable • ±10% / ±2</span>
+      </button>
     </section>
 
     <!-- Inventory Table Card -->
@@ -1012,23 +1079,23 @@
       <div class="realm-chars-panel" id="realm-chars-panel">
         <div class="realm-chars-header">
           <span class="realm-chars-title" id="realm-chars-title">Characters &amp; Mules</span>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="small" id="btn-toggle-transfer" style="border-color:var(--gold); color:var(--gold-bright);" title="Move all items from one character/mule to another">⇄ Move Char → Char</button>
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <button type="button" class="primary small" id="btn-toggle-add-char" title="Create a new character or mule">+ Add Character</button>
+            <button type="button" class="small" id="btn-toggle-transfer" style="border-color:var(--gold); color:var(--gold-bright);" title="Move all items from one character/mule to another">⇄ Bulk Move</button>
             <div class="season-controls" id="season-controls" title="Convert Ladder characters &amp; items to Non-Ladder when a season ends">
               <select id="season-scope" style="padding:3px 7px; font-size:0.76rem;">
-                <option value="all">All Ladder (SC + HC) → Non-Ladder</option>
-                <option value="Softcore">Ladder Softcore → NL Softcore</option>
-                <option value="Hardcore">Ladder Hardcore → NL Hardcore</option>
+                <option value="all">All Ladder (SC + HC) → NL</option>
+                <option value="Softcore">Ladder SC → NL SC</option>
+                <option value="Hardcore">Ladder HC → NL HC</option>
               </select>
               <button type="button" class="small btn-season" id="btn-end-season">End Season → NL</button>
             </div>
-            <span style="font-size:0.76rem; color:var(--muted);">Click a character to set it active for scanning</span>
           </div>
         </div>
-        <div class="char-chips" id="char-chips" style="margin-top:0; margin-bottom:10px;"></div>
-        <div class="row" style="margin-top:0;">
-          <input id="new-char-name" placeholder="Character / Mule name (e.g. StormDruid or Mule-Uniques)" style="flex:1; min-width:210px;" />
-          <select id="new-char-class">
+        <div class="char-chips" id="char-chips" style="margin-top:0;"></div>
+        <div class="add-char-bar" id="add-char-bar">
+          <input id="new-char-name" placeholder="Character / Mule name (e.g. StormDruid)" style="flex:1; min-width:190px; padding:5px 9px; font-size:0.82rem;" />
+          <select id="new-char-class" style="padding:5px 7px; font-size:0.8rem;">
             <option value="">Class (optional)</option>
             <option value="Amazon">Amazon</option>
             <option value="Assassin">Assassin</option>
@@ -1039,24 +1106,25 @@
             <option value="Sorceress">Sorceress</option>
             <option value="Warlock">Warlock</option>
           </select>
-          <select id="new-char-role">
+          <select id="new-char-role" style="padding:5px 7px; font-size:0.8rem;">
             <option value="Mule">Role: Mule</option>
             <option value="Main">Role: Main</option>
           </select>
-          <select id="new-char-exp" title="Character Expansion">
+          <select id="new-char-exp" title="Character Expansion" style="padding:5px 7px; font-size:0.8rem;">
             <option value="reign of the warlock">Reign of the Warlock</option>
             <option value="lord of destruction">Lord of Destruction</option>
             <option value="classic (base game)">Classic</option>
           </select>
-          <select id="new-char-ladder" title="Ladder / Non-Ladder">
+          <select id="new-char-ladder" title="Ladder / Non-Ladder" style="padding:5px 7px; font-size:0.8rem;">
             <option value="Ladder">Ladder</option>
             <option value="Non-Ladder">Non-Ladder</option>
           </select>
-          <select id="new-char-mode" title="Softcore / Hardcore">
+          <select id="new-char-mode" title="Softcore / Hardcore" style="padding:5px 7px; font-size:0.8rem;">
             <option value="Softcore">Softcore</option>
             <option value="Hardcore">Hardcore</option>
           </select>
-          <button class="primary small" id="btn-add-char" type="button">+ Add Character</button>
+          <button class="primary small" id="btn-add-char" type="button">Create</button>
+          <button class="small" id="btn-close-add-char" type="button">Cancel</button>
         </div>
         <div class="transfer-bar" id="transfer-bar">
           <strong style="color:var(--gold-bright);">Bulk Move:</strong>
@@ -1239,6 +1307,109 @@
         <button type="button" class="small" id="notes-close">Close</button>
       </div>
       <div id="notes-body" style="overflow-y:auto; max-height:66vh; display:grid; gap:12px; padding-right:4px;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-box" style="width:min(680px, 92vw); max-height:88vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <div>
+          <strong style="color:var(--gold-bright); font-size:1.05rem;">⚙ Settings &amp; Scanner Preferences</strong>
+          <span style="margin-left:8px; font-size:0.78rem; color:var(--muted);">Changes save automatically</span>
+        </div>
+        <button type="button" class="small" id="settings-close">Close</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>Scanner &amp; Automation</h3>
+        <div class="settings-checks">
+          <label class="toggle-label" title="Pixel-only detection from full-screen Ctrl+Alt+S captures: automatically sets Inventory, Personal, Shared 1–5, Cube, or Mercenary">
+            <input type="checkbox" id="opt-auto-detect-tab" />
+            Auto-detect active D2R tab (Inventory / Personal / Shared 1–5 / Cube / Merc)
+          </label>
+          <label class="toggle-label" title="Automatically route scanned Gems, Materials, and Runes to Shared Stash / Gems, Materials, or Runes">
+            <input type="checkbox" id="opt-auto-route-shared" />
+            Auto-route Gems / Materials / Runes to Shared Stash
+          </label>
+          <label class="toggle-label" title="Automatically increment Qty (+1) when scanning a Rune, Gem, Key, Essence, or Shard you already have in that tab &amp; realm">
+            <input type="checkbox" id="opt-auto-stack" />
+            Auto-stack Runes / Gems / Materials (Qty +1)
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-auto-copy" />
+            Auto-copy item summary note on hotkey scan
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-auto-open" />
+            Auto-open Traderie Price Check on hotkey scan
+          </label>
+        </div>
+        <div class="row" style="margin-top:4px;">
+          <input id="watch-folder" placeholder="Screenshots folder path for batch scan" style="flex:1; min-width:220px;" />
+          <button type="button" class="small" id="btn-scan-folder">Batch Scan Folder</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Traderie Defaults &amp; Price Check</h3>
+        <div style="font-size:0.78rem; color:var(--muted);">Fallback defaults for Shared Stash and new characters. Per-item settings in the table take priority.</div>
+        <div class="chat-box">
+          <select id="cfg-platform">
+            <option value="PC">Platform: PC</option>
+            <option value="playstation">Platform: PlayStation</option>
+            <option value="xbox">Platform: Xbox</option>
+            <option value="switch">Platform: Switch</option>
+          </select>
+          <select id="cfg-game-version">
+            <option value="reign of the warlock">Version: Reign of the Warlock</option>
+            <option value="lord of destruction">Version: Lord of Destruction</option>
+            <option value="classic (base game)">Version: Classic (Base Game)</option>
+          </select>
+          <select id="cfg-mode">
+            <option value="Softcore">Mode: Softcore</option>
+            <option value="Hardcore">Mode: Hardcore</option>
+          </select>
+          <select id="cfg-ladder">
+            <option value="Ladder">Ladder</option>
+            <option value="Non-Ladder">Non-Ladder</option>
+          </select>
+        </div>
+        <div class="settings-checks">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-stat-filters" />
+            Pre-fill scanned stat filters on Traderie links
+          </label>
+          <label class="toggle-label" title="Hide static/fixed stats on Uniques, Sets &amp; Runewords across both the dashboard summary and Traderie links (powered by D2R item roll tables)">
+            <input type="checkbox" id="opt-var-stats-only" />
+            Variable stats only (skip static stats on Uniques, Sets &amp; Runewords)
+          </label>
+        </div>
+        <div style="display:grid; gap:7px;">
+          <label class="toggle-label">
+            Price Check ± %:
+            <input type="number" id="opt-stat-tol-pct" min="1" max="100" step="1" value="10" style="width:58px; padding:3px 6px; font-size:0.82rem;" />
+            <span id="tol-example-pct" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.76rem;">(16 → 14–18, 200 → 180–220)</span>
+          </label>
+          <label class="toggle-label">
+            Price Check ± pts:
+            <input type="number" id="opt-stat-tol-pts" min="1" max="100" step="1" value="2" style="width:58px; padding:3px 6px; font-size:0.82rem;" />
+            <span id="tol-example-pts" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.76rem;">(16 → 14–18, 200 → 198–202)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Listing Reminders</h3>
+        <label class="toggle-label">
+          Remind to refresh listed items after:
+          <input type="number" id="opt-stale-hours" min="0" max="720" step="1" value="24" style="width:64px; padding:3px 6px; font-size:0.82rem;" />
+          <span>hours unsold (0 = off)</span>
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="primary small" id="btn-save-settings">Save &amp; Close</button>
+      </div>
     </div>
   </div>
 
@@ -1827,6 +1998,7 @@
       const n = selectedIds.size;
       const pct = Math.max(1, parseInt($("opt-stat-tol-pct")?.value || "10", 10) || 10);
       const pts = Math.max(1, parseInt($("opt-stat-tol-pts")?.value || "2", 10) || 2);
+      $("batch-bar")?.classList.toggle("has-selection", n > 0);
       $("sel-count").textContent = `Selected: ${n}`;
       $("btn-batch-create").textContent = n > 0 ? `Batch Create Listings (${n})` : "Batch Create Listings";
       $("btn-batch-price-exact").textContent = n > 0 ? `Batch PC Exact (${n})` : "Batch PC Exact";
@@ -1837,6 +2009,22 @@
       }
       $("select-all-cb").checked = currentItems.length > 0 && n === currentItems.length;
       $("select-all-cb").indeterminate = n > 0 && n < currentItems.length;
+    }
+
+    function updateSettingsSummaryChip() {
+      const el = $("settings-summary-text");
+      if (!el) return;
+      const bits = [];
+      bits.push($("opt-auto-detect-tab")?.checked ? "Auto-tab ON" : "Manual tab");
+      if ($("opt-var-stats-only")?.checked) bits.push("Variable stats");
+      const pct = Math.max(1, parseInt($("opt-stat-tol-pct")?.value || "10", 10) || 10);
+      const pts = Math.max(1, parseInt($("opt-stat-tol-pts")?.value || "2", 10) || 2);
+      bits.push(`±${pct}% / ±${pts}`);
+      el.textContent = bits.join(" • ");
+    }
+
+    function openSettingsModal() {
+      $("settings-modal").classList.add("open");
     }
 
     function toggleSelectItem(id, checked) {
@@ -1894,6 +2082,7 @@
       $("cfg-mode").value = s.mode || "Softcore";
       $("cfg-ladder").value = s.ladder || "Ladder";
       $("cfg-pc-target").value = s.price_check_target || "price-check";
+      updateSettingsSummaryChip();
     }
 
     async function saveSettings(silent = false) {
@@ -1925,6 +2114,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ settings }),
       });
+      updateSettingsSummaryChip();
       await loadItems();
       if (!silent) showToast("Settings saved & Traderie filters updated");
     }
@@ -1978,6 +2168,18 @@
       $("cnt-stale").textContent = c.stale || 0;
       $("cnt-dups").textContent = c.duplicates || 0;
       $("cnt-sold").textContent = c.sold;
+
+      const statusBoxMap = {
+        all: "stat-box-total",
+        scanned: "stat-box-scanned",
+        listed: "stat-box-listed",
+        stale: "stat-box-stale",
+        duplicates: "stat-box-dups",
+        sold: "stat-box-sold",
+      };
+      for (const [stKey, boxId] of Object.entries(statusBoxMap)) {
+        $(boxId)?.classList.toggle("active-filter", status === stKey);
+      }
 
       const rc = data.summary.realm_counts || {};
       const ec = data.summary.expansion_counts || {};
@@ -2139,7 +2341,16 @@
           !isAllRealms();
         body.innerHTML = isFiltered
           ? `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:28px;">No items match the current filter. <button type="button" class="small" style="margin-left:8px; border-color:var(--gold); color:var(--gold-bright);" onclick="quickFilterStatus('all')">Show All Items</button></td></tr>`
-          : '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:28px;">No items scanned yet. Press Ctrl+Alt+S in-game or paste a screenshot here with Ctrl+V.</td></tr>';
+          : `<tr><td colspan="7" style="padding:20px;">
+              <div class="empty-onboard">
+                <div style="font-size:0.95rem; color:var(--gold-bright); font-weight:700;">Ready to scan your first D2R item</div>
+                <div class="empty-steps">
+                  <div class="empty-step"><strong>1. Capture an Item</strong>Hover any item in Diablo II: Resurrected and press <kbd style="color:var(--gold-bright);">Ctrl+Alt+S</kbd>, or paste a snip here with <kbd style="color:var(--gold-bright);">Ctrl+V</kbd>.</div>
+                  <div class="empty-step"><strong>2. Instant Price Check</strong>Use the <b>PC Exact / ±% / ±pts</b> buttons to inspect completed Traderie trades with variable rolls pre-filled.</div>
+                  <div class="empty-step"><strong>3. One-Click Listing</strong>Enter your asking price and click <b>Create Listing</b> to open Traderie pre-filled with your item, base, skin &amp; stats.</div>
+                </div>
+              </div>
+            </td></tr>`;
         updateBatchBar();
         return;
       }
@@ -2153,46 +2364,47 @@
           </td>
           <td>
             ${it.image_filename
-              ? `<img class="thumb" src="/captures/${encodeURIComponent(it.image_filename)}" data-zoom="${it.id}" alt="tooltip" />`
+              ? `<img class="thumb" src="/captures/${encodeURIComponent(it.image_filename)}" data-zoom="${it.id}" alt="tooltip" title="Click to inspect full tooltip &amp; OCR" />`
               : "—"}
           </td>
           <td>
             <div class="item-title rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)}${renderQtyControl(it)}${renderSocketedRunesBadge(it)}${renderRollBadge(it)}</div>
-            <div class="item-sub">${escapeHtml(it.summary_note)}</div>
+            <div class="item-summary-line">${escapeHtml(it.summary_note)}</div>
             ${renderRollBreakdown(it)}
             ${renderDuplicateControls(it)}
-            <div class="item-sub">
-              Traderie search:
-              <input class="inline-input" style="width:140px; padding:2px 6px; font-size:0.78rem;"
+            <div class="item-sub" style="display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:4px;">
+              <span>${escapeHtml(it.rarity)} • ${Math.round((it.confidence || 0) * 100)}% OCR • Search:</span>
+              <input class="search-inline" title="Click to edit the Traderie item search term"
                 value="${escapeHtml(it.traderie_search_term || it.name)}"
                 onchange="patchItem(${it.id}, { traderie_search_term: this.value })" />
-              • ${escapeHtml(it.rarity)} • OCR: ${Math.round((it.confidence || 0) * 100)}%
             </div>
             ${renderSkinPicker(it)}
           </td>
           <td>
             <div class="loc-cell">
-              <select class="loc-select" title="Character or Shared Stash"
-                onchange="changeItemCharacter(${it.id}, this.value, '${escapeHtml(it.stash_tab || 'Personal')}')">
-                ${buildCharOptions(it.character_name || "Main")}
-              </select>
-              <select class="loc-select" title="Stash Tab"
-                onchange="patchItem(${it.id}, { stash_tab: this.value })">
-                ${buildTabOptions(it.stash_tab || "Personal", it.character_name || "Main")}
-              </select>
-              <select class="loc-select" style="font-size:0.74rem;" title="Expansion"
-                onchange="patchItem(${it.id}, { game_version: this.value })">
-                <option value="reign of the warlock" ${expansionInfo(it.game_version).key === "reign of the warlock" ? "selected" : ""}>Reign of the Warlock</option>
-                <option value="lord of destruction" ${expansionInfo(it.game_version).key === "lord of destruction" ? "selected" : ""}>Lord of Destruction</option>
-                <option value="classic (base game)" ${expansionInfo(it.game_version).key === "classic (base game)" ? "selected" : ""}>Classic</option>
-              </select>
-              <div style="display:flex; gap:4px;">
-                <select class="loc-select" style="width:67px; font-size:0.74rem;" title="Ladder / Non-Ladder"
+              <div class="loc-row">
+                <select class="loc-select" style="flex:1.25;" title="Character or Shared Stash"
+                  onchange="changeItemCharacter(${it.id}, this.value, '${escapeHtml(it.stash_tab || 'Personal')}')">
+                  ${buildCharOptions(it.character_name || "Main")}
+                </select>
+                <select class="loc-select" style="flex:0.95;" title="Stash Tab"
+                  onchange="patchItem(${it.id}, { stash_tab: this.value })">
+                  ${buildTabOptions(it.stash_tab || "Personal", it.character_name || "Main")}
+                </select>
+              </div>
+              <div class="loc-row">
+                <select class="loc-select" style="flex:1.1; font-size:0.73rem;" title="Expansion"
+                  onchange="patchItem(${it.id}, { game_version: this.value })">
+                  <option value="reign of the warlock" ${expansionInfo(it.game_version).key === "reign of the warlock" ? "selected" : ""}>RotW</option>
+                  <option value="lord of destruction" ${expansionInfo(it.game_version).key === "lord of destruction" ? "selected" : ""}>LoD</option>
+                  <option value="classic (base game)" ${expansionInfo(it.game_version).key === "classic (base game)" ? "selected" : ""}>Classic</option>
+                </select>
+                <select class="loc-select" style="flex:0.85; font-size:0.73rem;" title="Ladder / Non-Ladder"
                   onchange="patchItem(${it.id}, { ladder: this.value })">
                   <option value="Ladder" ${(it.ladder || "Ladder") === "Ladder" ? "selected" : ""}>Ladder</option>
                   <option value="Non-Ladder" ${it.ladder === "Non-Ladder" ? "selected" : ""}>Non-L</option>
                 </select>
-                <select class="loc-select" style="width:67px; font-size:0.74rem;" title="Softcore / Hardcore"
+                <select class="loc-select" style="flex:0.65; font-size:0.73rem;" title="Softcore / Hardcore"
                   onchange="patchItem(${it.id}, { mode: this.value })">
                   <option value="Softcore" ${(it.mode || "Softcore") === "Softcore" ? "selected" : ""}>SC</option>
                   <option value="Hardcore" ${it.mode === "Hardcore" ? "selected" : ""}>HC</option>
@@ -2215,13 +2427,18 @@
           </td>
           <td>
             <div class="actions-cell">
-              <button class="primary small" type="button" title="${escapeHtml(it.traderie_create_url || '')}" onclick="openTraderie(${it.id}, 'create')">Create Listing</button>
-              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_exact || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'exact')">PC Exact</button>
-              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_percent || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'percent')">PC ±${pct}%</button>
-              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_fixed || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'fixed')">PC ±${pts} pts</button>
-              <button class="small" type="button" onclick="markListed(${it.id})">Mark Listed</button>
-              <button class="sold small" type="button" onclick="markSold(${it.id})">Mark Sold</button>
-              <button class="danger small" type="button" onclick="removeItem(${it.id})">Delete</button>
+              <button class="primary actions-create-btn" type="button" title="${escapeHtml(it.traderie_create_url || '')}" onclick="openTraderie(${it.id}, 'create')">Create Listing</button>
+              <div class="pc-group" title="Price Check on Traderie">
+                <span class="pc-group-lbl">PC</span>
+                <button type="button" title="${escapeHtml(it.traderie_url_exact || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'exact')">Exact</button>
+                <button type="button" title="${escapeHtml(it.traderie_url_percent || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'percent')">±${pct}%</button>
+                <button type="button" title="${escapeHtml(it.traderie_url_fixed || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'fixed')">±${pts}</button>
+              </div>
+              <div class="actions-sub-row">
+                <button class="small" type="button" onclick="markListed(${it.id})" title="Mark item as Listed on Traderie">Listed</button>
+                <button class="sold small" type="button" onclick="markSold(${it.id})" title="Mark item as Sold">Sold</button>
+                <button class="danger small" type="button" onclick="removeItem(${it.id})" title="Delete item">✕</button>
+              </div>
             </div>
           </td>
         </tr>
@@ -2486,7 +2703,12 @@
       } catch (err) { showToast(err.message); }
     };
 
-    $("btn-save-settings").onclick = () => saveSettings(false);
+    $("btn-save-settings").onclick = async () => {
+      await saveSettings(false);
+      $("settings-modal").classList.remove("open");
+    };
+    $("settings-close").onclick = () => $("settings-modal").classList.remove("open");
+    $("settings-modal").onclick = (e) => { if (e.target.id === "settings-modal") $("settings-modal").classList.remove("open"); };
     $("opt-auto-detect-tab").onchange = () => saveSettings(true);
     $("opt-auto-route-shared").onchange = () => saveSettings(true);
     $("opt-auto-stack").onchange = () => saveSettings(true);
@@ -2555,7 +2777,15 @@
     };
 
     $("btn-end-season").onclick = () => endLadderSeason();
+    $("btn-toggle-add-char").onclick = () => {
+      $("transfer-bar").classList.remove("show");
+      const bar = $("add-char-bar");
+      bar.classList.toggle("show");
+      if (bar.classList.contains("show")) $("new-char-name").focus();
+    };
+    $("btn-close-add-char").onclick = () => $("add-char-bar").classList.remove("show");
     $("btn-toggle-transfer").onclick = () => {
+      $("add-char-bar").classList.remove("show");
       syncTransferControls();
       $("transfer-bar").classList.toggle("show");
     };
@@ -2587,6 +2817,7 @@
           }),
         });
         $("new-char-name").value = "";
+        $("add-char-bar").classList.remove("show");
         await loadCharacters();
         await selectActiveCharacter(created.name);
         await loadItems();
@@ -2903,6 +3134,7 @@
       if (e.key === "Escape") {
         if ($("notes-modal").classList.contains("open")) $("notes-modal").classList.remove("open");
         if ($("backup-modal").classList.contains("open")) $("backup-modal").classList.remove("open");
+        if ($("settings-modal").classList.contains("open")) $("settings-modal").classList.remove("open");
       }
     });
 
