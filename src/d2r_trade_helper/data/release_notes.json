@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.2.9",
+    "date": "2026-12-29",
+    "title": "Cleaner Dashboard Layout, Settings Modal & One-Click Backup / Restore",
+    "highlights": [
+      "Redesigned the dashboard for instant readability: replaced the large top scanner & filter panels with a sleek single-row Quick-Scan bar and compact status filter pills so your Trade Inventory is immediately visible above the fold.",
+      "Moved set-once preferences (automation toggles, Traderie defaults, Price Check tolerances, listing reminder hours, and Batch Scan Folder) into a clean ⚙ Settings modal with a live summary chip.",
+      "Decluttered the inventory view: the Batch Actions bar now appears only when items are selected, + Add Character collapses cleanly, Storage & Realm uses a compact 2-row layout, and Quick Actions are grouped into clear 3-tier controls (Create Listing, segmented PC Exact / ±% / ±pts bar, and Listed / Sold / Delete).",
+      "Added one-click Backup & Data modal in the header: download full .zip backups (consistent SQLite snapshot + tooltip images) or .db-only snapshots, restore safely with integrity validation and automatic pre-restore safety backups in data/backups/, and manage orphan or Sold/Archived thumbnails.",
+      "Added a 3-step Quick Start empty-state guide for first-time users."
+    ]
+  },
+  {
     "version": "0.2.8",
     "date": "2026-12-29",
     "title": "One-Click run.bat Installer & Structured GitHub Issue Forms",
