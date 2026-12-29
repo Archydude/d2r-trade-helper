@@ -126,6 +126,13 @@ A **100% local, offline Windows companion tool** for **Diablo II: Resurrected** 
 
 ---
 
+## Contact & Feedback
+
+Have questions, bug reports, or feature ideas? Reach out on Discord:
+- **Discord:** [`@archdudee`](https://discord.com/users/231758820940972033) (or open a GitHub Issue on this repository)
+
+---
+
 ## Development & Releases (Maintainer)
 
 ### Running the Test Suite
@@ -136,17 +143,7 @@ uv run pytest -v
 
 ### Publishing a New Release
 
-1. Update the version in `pyproject.toml`, `src/d2r_trade_helper/__init__.py`, `src/d2r_trade_helper/static/index.html`, and add an entry to `src/d2r_trade_helper/data/release_notes.json`.
-2. Sync lockfile and verify tests pass:
-   ```powershell
-   uv sync
-   uv run pytest -v
-   ```
-3. Commit, tag, and push:
-   ```powershell
-   git add -A
-   git commit -m "Release v0.3.0: Short summary"
-   git tag -a v0.3.0 -m "Release v0.3.0"
-   git push origin main --tags
-   ```
-4. GitHub Actions (`.github/workflows/release.yml`) automatically runs `pytest`, builds a clean `d2r-trade-helper-v0.3.0.zip` (excluding personal `data/`), and publishes the GitHub Release.
+1. Develop features on the `develop` branch.
+2. When ready to release, update the version in `pyproject.toml`, `src/d2r_trade_helper/__init__.py`, and add an entry to `src/d2r_trade_helper/data/release_notes.json` (if you omit the version bump, CI automatically bumps the patch version).
+3. Merge `develop` into `main` and push `main` to GitHub.
+4. GitHub Actions (`.github/workflows/release.yml` on `windows-latest`) automatically runs `pytest`, tags `vX.Y.Z`, builds a clean `d2r-trade-helper-vX.Y.Z.zip` (excluding personal `data/`), and publishes the GitHub Release.
