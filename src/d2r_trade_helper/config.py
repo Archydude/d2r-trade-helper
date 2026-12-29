@@ -31,6 +31,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "current_tab": "Personal",
     "current_mule": "Main / Personal",
     "auto_route_shared_tabs": "true",
+    "auto_stack_consumables": "true",
     "auto_open_traderie": "false",
     "auto_copy_note": "true",
     "watch_folder": str(Path.home() / "Documents" / "Diablo II" / "Screenshots"),

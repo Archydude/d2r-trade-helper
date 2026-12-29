@@ -137,6 +137,12 @@ def scan_pil_image(
         variant=detected_variant,
         db_path=db_path,
     )
+    # If auto-stack incremented an existing stackable row that already owns an image, remove the redundant PNG
+    if item.get("stacked") and item.get("image_filename") and item["image_filename"] != img_name:
+        try:
+            (captures_dir / img_name).unlink(missing_ok=True)
+        except OSError:
+            pass
 
     if trigger_side_effects:
         cfg = db.get_settings(db_path)

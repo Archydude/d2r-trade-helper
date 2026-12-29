@@ -89,10 +89,10 @@ PROP_CODE_TO_STAT_KEYS: dict[str, list[str]] = {
     "pierce-cold": ["minus_cold_res", "minus_res"],
     "pierce-ltng": ["minus_light_res", "minus_res"],
     "pierce-pois": ["minus_poison_res", "minus_res"],
-    "extra-fire": ["plus_elem"],
-    "extra-cold": ["plus_elem"],
-    "extra-ltng": ["plus_elem"],
-    "extra-pois": ["plus_elem"],
+    "extra-fire": ["plus_fire_dmg", "plus_elem"],
+    "extra-cold": ["plus_cold_dmg", "plus_elem"],
+    "extra-ltng": ["plus_light_dmg", "plus_elem"],
+    "extra-pois": ["plus_poison_dmg", "plus_elem"],
 }
 
 SKILLTAB_MAP = {
@@ -184,6 +184,8 @@ def extract_variable_ranges(
                     _put("defense", None)
                 elif stat_key == "minus_res" and c.startswith("pierce-"):
                     _put("minus_res", None)
+                elif stat_key == "plus_elem" and c.startswith("extra-"):
+                    _put("plus_elem", None)
                 else:
                     _put(stat_key, rng)
 

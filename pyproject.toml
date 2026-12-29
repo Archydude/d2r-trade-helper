@@ -1,6 +1,6 @@
 [project]
 name = "d2r-trade-helper"
-version = "0.2.5"
+version = "0.2.6"
 description = "Local offline OCR and inventory trade helper for Diablo II: Resurrected"
 authors = [
     { name = "Archydude" }

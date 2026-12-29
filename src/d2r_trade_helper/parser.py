@@ -28,6 +28,10 @@ _ROLL_STAT_LABELS: dict[str, str] = {
     "minus_fire_res": "-Enemy Fire Res",
     "minus_cold_res": "-Enemy Cold Res",
     "minus_poison_res": "-Enemy Poison Res",
+    "plus_light_dmg": "+Light Dmg%",
+    "plus_cold_dmg": "+Cold Dmg%",
+    "plus_fire_dmg": "+Fire Dmg%",
+    "plus_poison_dmg": "+Poison Dmg%",
     "plus_elem": "+Elem Dmg%",
     "all_attr": "All Attr",
     "mf": "MF%",
@@ -1140,7 +1144,17 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
 
         m = re.search(r"\+(\d+)%\s*to\s+(\w+)\s+skill damage", low)
         if m:
-            stats["plus_elem"] = f"+{m.group(1)}% {m.group(2).title()} Dmg"
+            elem = m.group(2).lower()
+            val = int(m.group(1))
+            stats["plus_elem"] = f"+{val}% {elem.title()} Dmg"
+            if elem.startswith("light"):
+                stats["plus_light_dmg"] = val
+            elif elem.startswith("fire"):
+                stats["plus_fire_dmg"] = val
+            elif elem.startswith("cold"):
+                stats["plus_cold_dmg"] = val
+            elif elem.startswith("pois"):
+                stats["plus_poison_dmg"] = val
 
         m = re.search(r"(\+\d+\s+to\s+.*skill(?:s| levels)?(?:\s*\([^)]+\))?)", ln, re.IGNORECASE)
         if m:
@@ -1260,10 +1274,17 @@ TRADERIE_STAT_PROP_IDS: dict[str, int] = {
     "stack_size": 562,      # X Increased Stack Size
     "crushing_blow": 567,   # +X% Chance of Crushing Blow
     "hit_blinds": 568,      # Hit Blinds Target +X
+    "minus_cold_res": 609,  # -X% to Enemy Cold Resistance
     "atld": 611,            # Attacker Takes Lightning Damage of X
     "def_vs_missile": 612,  # +X Defense vs. Missile
+    "minus_poison_res": 723,  # -X% to Enemy Poison Resistance
     "all_attr": 727,        # +X to All Attributes
+    "minus_fire_res": 735,  # -X% to Enemy Fire Resistance
     "minus_light_res": 736, # -X% to Enemy Lightning Resistance
+    "plus_light_dmg": 743,  # +X% to Lightning Skill Damage
+    "plus_cold_dmg": 747,   # +X% to Cold Skill Damage
+    "plus_fire_dmg": 750,   # +X% to Fire Skill Damage
+    "plus_poison_dmg": 783, # +X% to Poison Skill Damage
     "max_dur": 937,         # % Increase Maximum Durability
     "defense": 1855,        # Total item Defense
     "skill_warlock": 1862,  # +X to Warlock Skills
@@ -1529,6 +1550,11 @@ def classify_auto_shared_tab(name: str, base_type: str = "", rarity: str = "") -
     return None
 
 
+def is_stackable_item(name: str, base_type: str = "", rarity: str = "") -> bool:
+    """Return True for stackable consumables (Runes, Gems, Keys, Organs, Essences, Shards, Potions)."""
+    return classify_auto_shared_tab(name, base_type, rarity) is not None
+
+
 def _traderie_rarity_param(
     rarity: str,
     search_term: str,
@@ -1744,6 +1770,84 @@ def build_traderie_url(
     return f"https://traderie.com/diablo2resurrected/product/{slug}?{query}"
 
 
+def format_summary_note(
+    name: str,
+    base_type: str,
+    rarity: str,
+    stats: dict[str, str | int | list[str]] | None,
+    ethereal: bool = False,
+    sockets: int = 0,
+    search_term: str = "",
+    variable_stats_only: bool = False,
+    unid_candidates: tuple[str, ...] = (),
+) -> str:
+    """Format a concise item summary line, optionally hiding static/non-variable stats on Uniques, Sets & Runewords."""
+    st = stats or {}
+    note_parts: list[str] = []
+    prefix_tags: list[str] = []
+    if ethereal:
+        prefix_tags.append("Eth")
+    if sockets > 0 and rarity != "Runeword":
+        sock_runes = st.get("socketed_runes")
+        if isinstance(sock_runes, list) and sock_runes:
+            prefix_tags.append(f"{sockets}os [{''.join(str(r) for r in sock_runes)}]")
+        else:
+            prefix_tags.append(f"{sockets}os")
+
+    title_str = name
+    if base_type and base_type.lower() not in name.lower():
+        title_str = f"{name} ({base_type})"
+    if st.get("unidentified"):
+        if unid_candidates:
+            title_str = f"{title_str} (Unid — {' / '.join(unid_candidates)})"
+        else:
+            title_str = f"{title_str} (Unid)"
+    if prefix_tags:
+        title_str = f"{' '.join(prefix_tags)} {title_str}"
+    note_parts.append(title_str)
+
+    slug = slugify_traderie_name(search_term or name)
+    allowed = get_variable_stat_keys(slug, rarity) if variable_stats_only else None
+
+    def _stat_allowed(key: str) -> bool:
+        if allowed is None:
+            return True
+        if key in allowed:
+            return True
+        if key == "minus_res":
+            return any(k in allowed for k in ("minus_light_res", "minus_fire_res", "minus_cold_res", "minus_poison_res"))
+        if key == "plus_elem":
+            return any(k in allowed for k in ("plus_light_dmg", "plus_fire_dmg", "plus_cold_dmg", "plus_poison_dmg"))
+        return False
+
+    stat_bits: list[str] = []
+    if "skills" in st:
+        skills_allowed = allowed is None or any(
+            k.startswith("skill_") or k == "all_skills" for k in allowed
+        )
+        if skills_allowed:
+            for sk in st["skills"][:2]:  # type: ignore[index]
+                stat_bits.append(str(sk))
+    for key in (
+        "ed_dmg", "ed_def", "fcr", "ias", "frw", "fhr",
+        "all_res", "fire_res", "light_res", "cold_res", "poison_res",
+        "mf", "minus_res", "plus_elem", "plr",
+        "all_attr", "min_dmg", "max_dmg", "light_dmg", "poison_dmg", "crushing_blow",
+        "ar", "life_leech", "mana_leech",
+        "life", "mana", "energy", "stamina", "str", "dex", "dr", "mdr",
+        "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "stack_size",
+    ):
+        if key in st and _stat_allowed(key):
+            stat_bits.append(str(st[key]))
+    if "defense" in st and not stat_bits and _stat_allowed("defense"):
+        stat_bits.append(f"{st['defense']} Def")
+
+    if stat_bits:
+        note_parts.append(", ".join(stat_bits[:6]))
+
+    return " | ".join(note_parts)
+
+
 def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -> ParsedItem:
     """Parse OCR lines from a D2R item tooltip into structured trade data."""
     normalized = [_normalize_ocr_line(ln) for ln in raw_lines if ln and ln.strip()]
@@ -1929,51 +2033,17 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
     )
 
     # Build concise, ready-to-paste Traderie listing note
-    note_parts: list[str] = []
-    prefix_tags: list[str] = []
-    if ethereal:
-        prefix_tags.append("Eth")
-    if sockets > 0 and rarity != "Runeword":
-        sock_runes = stats.get("socketed_runes")
-        if isinstance(sock_runes, list) and sock_runes:
-            prefix_tags.append(f"{sockets}os [{''.join(str(r) for r in sock_runes)}]")
-        else:
-            prefix_tags.append(f"{sockets}os")
-
-    title_str = name
-    if base_type and base_type.lower() not in name.lower():
-        title_str = f"{name} ({base_type})"
-    if stats.get("unidentified"):
-        if unid_candidates:
-            title_str = f"{title_str} (Unid — {' / '.join(unid_candidates)})"
-        else:
-            title_str = f"{title_str} (Unid)"
-    if prefix_tags:
-        title_str = f"{' '.join(prefix_tags)} {title_str}"
-    note_parts.append(title_str)
-
-    stat_bits: list[str] = []
-    if "skills" in stats:
-        for sk in stats["skills"][:2]:  # type: ignore[index]
-            stat_bits.append(str(sk))
-    for key in (
-        "ed_dmg", "ed_def", "fcr", "ias", "frw", "fhr",
-        "all_res", "fire_res", "light_res", "cold_res", "poison_res",
-        "mf", "minus_res", "plus_elem", "plr",
-        "all_attr", "min_dmg", "max_dmg", "light_dmg", "poison_dmg", "crushing_blow",
-        "ar", "life_leech", "mana_leech",
-        "life", "mana", "energy", "stamina", "str", "dex", "dr", "mdr",
-        "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "stack_size",
-    ):
-        if key in stats:
-            stat_bits.append(str(stats[key]))
-    if "defense" in stats and not stat_bits:
-        stat_bits.append(f"{stats['defense']} Def")
-
-    if stat_bits:
-        note_parts.append(", ".join(stat_bits[:6]))
-
-    summary_note = " | ".join(note_parts)
+    summary_note = format_summary_note(
+        name=name,
+        base_type=base_type,
+        rarity=rarity,
+        stats=stats,
+        ethereal=ethereal,
+        sockets=sockets,
+        search_term=search_term,
+        variable_stats_only=False,
+        unid_candidates=unid_candidates,
+    )
 
     return ParsedItem(
         name=name,

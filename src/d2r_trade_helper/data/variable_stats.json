@@ -191,7 +191,8 @@
       5,
       10
     ],
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_fire_dmg": [
       15,
       25
     ]
@@ -213,7 +214,8 @@
       5,
       10
     ],
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_fire_dmg": [
       15,
       25
     ]
@@ -598,7 +600,8 @@
     ]
   },
   "bramble": {
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_poison_dmg": [
       25,
       50
     ]
@@ -1101,10 +1104,11 @@
       25,
       40
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
       15,
       30
-    ]
+    ],
+    "plus_elem": null
   },
   "deaths-guard": {},
   "deaths-hand": {
@@ -1144,7 +1148,8 @@
       10
     ],
     "minus_res": null,
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_poison_dmg": [
       5,
       10
     ]
@@ -1159,7 +1164,8 @@
       10
     ],
     "minus_res": null,
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_fire_dmg": [
       5,
       10
     ]
@@ -1455,7 +1461,12 @@
       20,
       30
     ],
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_fire_dmg": [
+      10,
+      20
+    ],
+    "plus_light_dmg": [
       10,
       20
     ],
@@ -1509,10 +1520,11 @@
       25,
       40
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
       15,
       30
-    ]
+    ],
+    "plus_elem": null
   },
   "fechmars-axe": {
     "ed_dmg": [
@@ -1899,7 +1911,8 @@
       100,
       200
     ],
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_light_dmg": [
       10,
       15
     ]
@@ -2009,7 +2022,8 @@
       10
     ],
     "minus_res": null,
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_light_dmg": [
       5,
       10
     ]
@@ -2454,10 +2468,11 @@
       140,
       210
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
       25,
       30
-    ]
+    ],
+    "plus_elem": null
   },
   "iceblink": {
     "defense": [
@@ -3169,7 +3184,16 @@
       200,
       250
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
+      8,
+      15
+    ],
+    "plus_elem": null,
+    "plus_fire_dmg": [
+      8,
+      15
+    ],
+    "plus_light_dmg": [
       8,
       15
     ]
@@ -3298,10 +3322,11 @@
       90,
       120
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
       8,
       15
-    ]
+    ],
+    "plus_elem": null
   },
   "nokozan-relic": {},
   "nords-tenderizer": {
@@ -3376,11 +3401,20 @@
       371,
       487
     ],
+    "plus_cold_dmg": [
+      10,
+      15
+    ],
     "plus_def": [
       10,
       20
     ],
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_fire_dmg": [
+      10,
+      15
+    ],
+    "plus_light_dmg": [
       10,
       15
     ]
@@ -3501,10 +3535,11 @@
       10
     ],
     "minus_res": null,
-    "plus_elem": [
+    "plus_cold_dmg": [
       5,
       10
-    ]
+    ],
+    "plus_elem": null
   },
   "protectors-stone": {
     "ed_dmg": [
@@ -3618,7 +3653,20 @@
       5
     ],
     "minus_res": null,
-    "plus_elem": [
+    "plus_cold_dmg": [
+      3,
+      5
+    ],
+    "plus_elem": null,
+    "plus_fire_dmg": [
+      3,
+      5
+    ],
+    "plus_light_dmg": [
+      3,
+      5
+    ],
+    "plus_poison_dmg": [
       3,
       5
     ]
@@ -3999,7 +4047,16 @@
       200,
       250
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
+      8,
+      15
+    ],
+    "plus_elem": null,
+    "plus_fire_dmg": [
+      8,
+      15
+    ],
+    "plus_light_dmg": [
       8,
       15
     ]
@@ -4272,10 +4329,11 @@
       140,
       210
     ],
-    "plus_elem": [
+    "plus_cold_dmg": [
       25,
       30
-    ]
+    ],
+    "plus_elem": null
   },
   "runeword6": {},
   "runeword60": {
@@ -4339,7 +4397,8 @@
   "runeword87": {},
   "runeword88": {},
   "runeword9": {
-    "plus_elem": [
+    "plus_elem": null,
+    "plus_poison_dmg": [
       25,
       50
     ]

@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.2.6",
+    "date": "2026-12-29",
+    "title": "Quantities & Auto-Stacking, Exact Duplicates, Expansion Realms, Safe Character Delete & Elemental IDs",
+    "highlights": [
+      "Added Quantities (Qty − / + stepper) and automatic stacking for Runes, Gems, Keys, Essences, Tokens, and Worldstone Shards (with Qty reflected in Copy For Trade List and Export CSV).",
+      "Added Smart Exact Duplicate Detection (matches identical stats per Realm & Expansion without flagging different rolls), with auto-scrolling Review Duplicates, Keep 1, Stack ×N, and Clean Extra Copies.",
+      "Added per-character and per-item Expansion support (Reign of the Warlock, Lord of Destruction, Classic) with a 3-axis Realm filter bar (Expansion + Ladder + Mode) that filters both inventory and characters.",
+      "Added a safe Delete Character confirmation modal allowing you to move all assigned items to another character or Shared Stash (recommended) or permanently delete them together — preventing accidental deletions and orphaned items.",
+      "Mapped all 8 Elemental Skill Damage (+Light/Cold/Fire/Poison) and -Enemy Resistance Traderie property IDs (fixing Griffon's Eye +14% Lightning Skill Damage and similar Uniques/Facets).",
+      "Updated item summary notes and For Trade list exports to dynamically respect the 'Variable stats only (skip static)' toggle (hiding static stats like Death's +50 AR, 7% ML, and +1 Light Radius)."
+    ]
+  },
+  {
     "version": "0.2.5",
     "date": "2026-12-29",
     "title": "Roll Quality %, Traderie Price Check Tool, Socketed Runes & Equipped Tooltip Fix",

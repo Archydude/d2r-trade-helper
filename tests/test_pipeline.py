@@ -1128,6 +1128,49 @@ def test_socketed_um_rune_in_vipermagi_and_base_roll_quality():
     assert coa.stats.get("socketed_runes") == ["Ber", "Ber"]
     assert coa.sockets == 2
 
+    # 5. Griffon's Eye maps +14% to Lightning Skill Damage -> prop_743 & -16% Enemy Light Res -> prop_736
+    grif = parse_tooltip_lines(
+        [
+            "Griffon's Eye",
+            "Diadem",
+            "Defense: 229",
+            "Required Level: 76",
+            "+1 to all Skills",
+            "+25% Faster Cast Rate",
+            "+14% to Lightning Skill Damage",
+            "-16% to Enemy Lightning Resistance",
+            "+178 Defense",
+            "24% Better Chance of Getting Magic Items",
+            "Socketed (1)",
+        ],
+        detected_rarity="Unique",
+    )
+    assert grif.stats.get("plus_light_dmg") == 14
+    assert grif.stats.get("minus_light_res") == 16
+    grif_create = build_traderie_create_url(
+        grif.traderie_search_term, stats=grif.stats, sockets=grif.sockets, rarity=grif.rarity, base_type=grif.base_type
+    )
+    assert "prop_743=14" in grif_create
+    assert "prop_736=16" in grif_create
+    assert "prop_399=178" in grif_create
+    assert "prop_1855=229" in grif_create
+    assert "prop_461" not in grif_create  # static/socketed MF omitted from Griffon's Eye variable stats
+    grif_pc = build_traderie_url(
+        grif.traderie_search_term,
+        stats=grif.stats,
+        sockets=grif.sockets,
+        rarity=grif.rarity,
+        settings={"price_check_target": "price-check"},
+        base_type=grif.base_type,
+    )
+    assert "/price-check/griffons-eye?" in grif_pc
+    assert "prop_743Min=14&prop_743Max=14" in grif_pc
+    assert "prop_736Min=16&prop_736Max=16" in grif_pc
+    grif_rq = compute_roll_quality(grif.name, grif.stats, grif.rarity, sockets=grif.sockets, base_type=grif.base_type)
+    assert grif_rq is not None
+    assert grif_rq["overall_pct"] == 59  # -16 (20%) + +178 Def (78%) + +14% Light Dmg (80%) -> avg 59%
+    assert any(s["key"] == "plus_light_dmg" and s["value"] == 14 for s in grif_rq["stats"])
+
 
 def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     db_file = tmp_path / "test.db"
@@ -1163,6 +1206,16 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert created["roll_quality"]["overall_pct"] == 90
     assert created["roll_quality"]["tier"] == "high"
     assert created["roll_quality"]["is_perfect"] is False
+    # With default variable_stats_only=true, static '+2 to All Skills' / '+5 Attr' are hidden from Mara's summary_note
+    assert "+29 All Res" in created["summary_note"]
+    assert "+2 to All Skills" not in created["summary_note"]
+
+    # Toggling variable_stats_only=false shows static stats again in summary_note dynamically
+    client.put("/api/settings", json={"settings": {"variable_stats_only": "false"}})
+    mara_all = client.get("/api/items").json()["items"][0]
+    assert "+2 to All Skills" in mara_all["summary_note"]
+    assert "+29 All Res" in mara_all["summary_note"]
+    client.put("/api/settings", json={"settings": {"variable_stats_only": "true"}})
 
     # 2. Update asking price and status -> listed_at tracked & stale listing reminders work
     r = client.patch(
@@ -1505,6 +1558,213 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert r_bd.status_code == 200
     assert r_bd.json()["deleted_count"] == 5
     assert client.get("/api/items").json()["items"] == []
+
+
+def test_stackable_quantities_and_duplicate_detection(tmp_path: Path):
+    """End-to-end: auto-stacking consumables (Runes/Gems/Materials), Qty stepper/export, and exact duplicate resolution."""
+    test_stack_db = tmp_path / "stack_test.db"
+    test_stack_caps = tmp_path / "stack_caps"
+    stack_app = create_app(db_path=test_stack_db, captures_dir=test_stack_caps)
+    s_client = TestClient(stack_app)
+
+    # 4a. Scan Ber Rune twice -> auto-stacks into a single row with quantity=2 and cleans redundant PNG
+    ber_img = _render_tooltip(
+        [
+            ("BER RUNE", (255, 165, 0)),
+            ("Can be Inserted into Socketed Items", (235, 235, 235)),
+            ("Required Level: 63", (235, 235, 235)),
+        ]
+    )
+    buf1 = io.BytesIO()
+    ber_img.save(buf1, format="PNG")
+    buf1.seek(0)
+    r_ber1 = s_client.post("/api/scan/upload", files={"file": ("ber1.png", buf1, "image/png")})
+    assert r_ber1.status_code == 200
+    ber1 = r_ber1.json()
+    assert ber1["name"] == "Ber Rune"
+    assert ber1["is_stackable"] is True
+    assert ber1["quantity"] == 1
+    assert ber1["stacked"] is False
+
+    buf2 = io.BytesIO()
+    ber_img.save(buf2, format="PNG")
+    buf2.seek(0)
+    r_ber2 = s_client.post("/api/scan/upload", files={"file": ("ber2.png", buf2, "image/png")})
+    assert r_ber2.status_code == 200
+    ber2 = r_ber2.json()
+    assert ber2["id"] == ber1["id"]
+    assert ber2["quantity"] == 2
+    assert ber2["stacked"] is True
+    assert len(list(test_stack_caps.glob("*.png"))) == 1  # redundant capture cleaned up!
+
+    # Adjust quantity manually via PATCH -> reflected in Trade List ("5x Ber Rune") and CSV
+    r_qty = s_client.patch(f"/api/items/{ber1['id']}", json={"quantity": 5, "asking_price": "Jah"})
+    assert r_qty.status_code == 200 and r_qty.json()["quantity"] == 5
+    ft_text = s_client.get("/api/export/tradelist?status=scanned").text
+    assert "- 5x Ber Rune — Jah" in ft_text
+    csv_text = s_client.get("/api/export/csv").text
+    assert "Qty" in csv_text and ",5,Ber Rune," in csv_text
+
+    # 4b. Scan identical Mara's Kaleidoscope (+29 All Res) twice + different roll (+24 All Res) once
+    mara29 = _render_tooltip(
+        [
+            ("MARA'S KALEIDOSCOPE", (199, 179, 119)),
+            ("AMULET", (199, 179, 119)),
+            ("+2 to All Skills", (105, 105, 255)),
+            ("All Resistances +29", (105, 105, 255)),
+        ]
+    )
+    mara24 = _render_tooltip(
+        [
+            ("MARA'S KALEIDOSCOPE", (199, 179, 119)),
+            ("AMULET", (199, 179, 119)),
+            ("+2 to All Skills", (105, 105, 255)),
+            ("All Resistances +24", (105, 105, 255)),
+        ]
+    )
+    m_ids = []
+    for tag, im in [("m1.png", mara29), ("m2.png", mara29), ("m3.png", mara24)]:
+        b = io.BytesIO()
+        im.save(b, format="PNG")
+        b.seek(0)
+        res = s_client.post("/api/scan/upload", files={"file": (tag, b, "image/png")})
+        assert res.status_code == 200
+        m_ids.append(res.json())
+    assert m_ids[0]["is_duplicate"] is False
+    assert m_ids[1]["is_duplicate"] is True and m_ids[1]["duplicate_count"] == 2
+    assert m_ids[2]["is_duplicate"] is False  # Different roll (+24) is NOT flagged as duplicate!
+
+    dups_resp = s_client.get("/api/items?status=duplicates").json()
+    assert dups_resp["summary"]["counts"]["duplicates"] == 1
+    assert dups_resp["summary"]["counts"]["duplicate_groups"] == 1
+    assert len(dups_resp["items"]) == 2
+
+    # Stack the 2 identical Mara +29s into Qty ×2 via /api/items/duplicates/resolve (stack_group)
+    r_stack_eq = s_client.post(
+        "/api/items/duplicates/resolve",
+        json={"action": "stack_group", "keep_id": m_ids[0]["id"]},
+    )
+    assert r_stack_eq.status_code == 200
+    assert r_stack_eq.json()["removed_count"] == 1
+    after_stack = s_client.get("/api/items").json()
+    assert after_stack["summary"]["counts"]["duplicates"] == 0
+    kept_mara = next(x for x in after_stack["items"] if x["id"] == m_ids[0]["id"])
+    assert kept_mara["quantity"] == 2
+
+    # Upload 2 more identical Mara +24 copies and clean extra copies via action="dedupe_exact"
+    for tag in ("m4.png", "m5.png"):
+        b = io.BytesIO()
+        mara24.save(b, format="PNG")
+        b.seek(0)
+        assert s_client.post("/api/scan/upload", files={"file": (tag, b, "image/png")}).status_code == 200
+    assert s_client.get("/api/items").json()["summary"]["counts"]["duplicates"] == 2
+    r_clean = s_client.post("/api/items/duplicates/resolve", json={"action": "dedupe_exact"})
+    assert r_clean.status_code == 200
+    assert r_clean.json()["removed_count"] == 2
+    assert s_client.get("/api/items").json()["summary"]["counts"]["duplicates"] == 0
+
+    # 4c. Per-character & per-item Expansion (Reign of the Warlock vs Lord of Destruction vs Classic)
+    r_lod = s_client.post(
+        "/api/characters",
+        json={
+            "name": "LodSorc",
+            "char_class": "Sorceress",
+            "role": "Main",
+            "game_version": "lord of destruction",
+            "mode": "Softcore",
+            "ladder": "Ladder",
+        },
+    )
+    assert r_lod.status_code == 200
+    assert r_lod.json()["game_version"] == "lord of destruction"
+
+    r_cls = s_client.post(
+        "/api/characters",
+        json={
+            "name": "ClassicBarb",
+            "char_class": "Barbarian",
+            "role": "Mule",
+            "game_version": "classic (base game)",
+            "mode": "Hardcore",
+            "ladder": "Non-Ladder",
+        },
+    )
+    assert r_cls.status_code == 200
+    assert r_cls.json()["game_version"] == "classic (base game)"
+
+    # Scan identical Mara's (+24) onto LodSorc -> inherits 'lord of destruction', emits Traderie prop_Game version=lord of destruction,
+    # and is NOT flagged as duplicate of the Reign of the Warlock Mara's (+24)!
+    b_lod = io.BytesIO()
+    mara24.save(b_lod, format="PNG")
+    b_lod.seek(0)
+    r_lod_item = s_client.post(
+        "/api/scan/upload",
+        files={"file": ("mara_lod.png", b_lod, "image/png")},
+        data={"character_name": "LodSorc", "stash_tab": "Personal"},
+    )
+    assert r_lod_item.status_code == 200
+    lod_it = r_lod_item.json()
+    assert lod_it["game_version"] == "lord of destruction"
+    assert lod_it["is_duplicate"] is False
+    assert "prop_Game%20version=lord%20of%20destruction" in lod_it["traderie_create_url"]
+    assert "prop_Game%20version=lord%20of%20destruction" in lod_it["traderie_url_exact"]
+
+    # Filter /api/items by game_version -> only returns LoD items
+    lod_list = s_client.get("/api/items?game_version=lord%20of%20destruction").json()
+    assert len(lod_list["items"]) == 1
+    assert lod_list["items"][0]["id"] == lod_it["id"]
+    assert lod_list["summary"]["expansion_counts"]["lord of destruction"] == 1
+    assert lod_list["summary"]["expansion_counts"]["reign of the warlock"] >= 2
+
+    # Moving item onto ClassicBarb inherits Classic + Hardcore + Non-Ladder automatically
+    r_mv_cls = s_client.patch(
+        f"/api/items/{lod_it['id']}",
+        json={"character_name": "ClassicBarb", "stash_tab": "Personal"},
+    )
+    assert r_mv_cls.status_code == 200
+    cls_it = r_mv_cls.json()
+    assert cls_it["game_version"] == "classic (base game)"
+    assert cls_it["mode"] == "Hardcore"
+    assert cls_it["ladder"] == "Non-Ladder"
+    assert "prop_Game%20version=classic%20%28base%20game%29" in cls_it["traderie_create_url"]
+
+    # Scoped End Season only migrates the requested expansion
+    r_lod_l = s_client.post(
+        "/api/characters",
+        json={"name": "RotwLad", "game_version": "reign of the warlock", "mode": "Softcore", "ladder": "Ladder"},
+    )
+    assert r_lod_l.status_code == 200
+    r_end_lod = s_client.post(
+        "/api/characters/end-season",
+        json={"mode": "Softcore", "game_version": "lord of destruction", "include_shared_stash": True},
+    )
+    assert r_end_lod.status_code == 200
+    chars_after = {c["name"]: c for c in s_client.get("/api/characters").json()["characters"]}
+    assert chars_after["LodSorc"]["ladder"] == "Non-Ladder"
+    assert chars_after["RotwLad"]["ladder"] == "Ladder"  # RotW untouched when migrating LoD!
+
+    # 4d. Safe Character Deletion: move items to another character OR delete items atomically
+    cls_id = chars_after["ClassicBarb"]["id"]
+    rotw_id = chars_after["RotwLad"]["id"]
+    r_del_move = s_client.delete(
+        f"/api/characters/{cls_id}?item_action=move&target_character=LodSorc&target_tab=Personal"
+    )
+    assert r_del_move.status_code == 200
+    assert r_del_move.json()["deleted"] is True
+    assert r_del_move.json()["moved_items"] == 1
+    assert s_client.get("/api/items?character=ClassicBarb").json()["items"] == []
+    lod_items_after_move = s_client.get("/api/items?character=LodSorc").json()["items"]
+    assert len(lod_items_after_move) == 1
+    assert lod_items_after_move[0]["game_version"] == "lord of destruction"  # inherited LodSorc's expansion!
+
+    # Delete LodSorc with item_action=delete -> deletes both character and its item atomically
+    lod_id = chars_after["LodSorc"]["id"]
+    r_del_all = s_client.delete(f"/api/characters/{lod_id}?item_action=delete")
+    assert r_del_all.status_code == 200
+    assert r_del_all.json()["deleted"] is True
+    assert r_del_all.json()["deleted_items"] == 1
+    assert s_client.get("/api/items?character=LodSorc").json()["items"] == []
+    assert s_client.delete(f"/api/characters/{rotw_id}?item_action=keep").status_code == 200
 
 
 def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):

@@ -31,6 +31,7 @@ class ItemUpdateRequest(BaseModel):
     rarity: str | None = None
     ethereal: bool | None = None
     sockets: int | None = None
+    quantity: int | None = None
     variant: str | None = None
     summary_note: str | None = None
     traderie_search_term: str | None = None
@@ -44,6 +45,7 @@ class ItemUpdateRequest(BaseModel):
     stash_tab: str | None = None
     mule_location: str | None = None
     platform: str | None = None
+    game_version: str | None = None
     mode: str | None = None
     ladder: str | None = None
     notes: str | None = None
@@ -61,6 +63,7 @@ class CharacterCreateRequest(BaseModel):
     name: str
     char_class: str = ""
     role: str = "Mule"
+    game_version: str = "reign of the warlock"
     mode: str = "Softcore"
     ladder: str = "Ladder"
 
@@ -69,6 +72,7 @@ class CharacterUpdateRequest(BaseModel):
     name: str | None = None
     char_class: str | None = None
     role: str | None = None
+    game_version: str | None = None
     mode: str | None = None
     ladder: str | None = None
     sync_items: bool = True
@@ -76,6 +80,7 @@ class CharacterUpdateRequest(BaseModel):
 
 class EndSeasonRequest(BaseModel):
     mode: str = "all"  # "all" | "Softcore" | "Hardcore"
+    game_version: str = "all"  # "all" | "reign of the warlock" | "lord of destruction" | "classic (base game)"
     include_shared_stash: bool = True
 
 
@@ -83,6 +88,7 @@ class BatchAssignRequest(BaseModel):
     item_ids: list[int]
     character_name: str | None = None
     stash_tab: str | None = None
+    game_version: str | None = None
     mode: str | None = None
     ladder: str | None = None
 
@@ -94,6 +100,7 @@ class TransferItemsRequest(BaseModel):
     to_tab: str = "keep"
     filter_mode: str | None = None
     filter_ladder: str | None = None
+    filter_game_version: str | None = None
 
 
 class SettingsUpdateRequest(BaseModel):
@@ -113,6 +120,12 @@ class BatchStatusRequest(BaseModel):
 
 class BatchDeleteRequest(BaseModel):
     item_ids: list[int]
+
+
+class ResolveDuplicatesRequest(BaseModel):
+    action: str = "dedupe_exact"  # "merge_stacks" | "dedupe_exact" | "stack_group"
+    keep_id: int | None = None
+    item_ids: list[int] | None = None
 
 
 MAX_BATCH_TABS = 15
@@ -153,6 +166,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
                 name=body.name,
                 char_class=body.char_class,
                 role=body.role,
+                game_version=body.game_version,
                 mode=body.mode,
                 ladder=body.ladder,
                 db_path=db_path,
@@ -164,6 +178,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     def api_end_ladder_season(body: EndSeasonRequest) -> dict[str, Any]:
         return db.end_ladder_season(
             mode=body.mode,
+            game_version=body.game_version,
             include_shared_stash=body.include_shared_stash,
             db_path=db_path,
         )
@@ -196,11 +211,26 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
         return res
 
     @app.delete("/api/characters/{char_id}")
-    def api_delete_character(char_id: int) -> dict[str, bool]:
-        ok = db.delete_character(char_id, db_path=db_path)
-        if not ok:
+    def api_delete_character(
+        char_id: int,
+        item_action: str = Query(default="keep"),
+        target_character: str | None = Query(default=None),
+        target_tab: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        try:
+            res = db.delete_character(
+                char_id,
+                item_action=item_action,
+                target_character=target_character,
+                target_tab=target_tab,
+                db_path=db_path,
+                captures_dir=captures_dir,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not res:
             raise HTTPException(status_code=404, detail="Character not found")
-        return {"deleted": True}
+        return res
 
     @app.get("/api/items")
     def api_list_items(
@@ -211,6 +241,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
         tab: str | None = Query(default=None),
         mode: str | None = Query(default=None),
         ladder: str | None = Query(default=None),
+        game_version: str | None = Query(default=None),
         q: str | None = Query(default=None),
     ) -> dict[str, Any]:
         return {
@@ -222,6 +253,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
                 tab=tab,
                 mode=mode,
                 ladder=ladder,
+                game_version=game_version,
                 q=q,
                 db_path=db_path,
             ),
@@ -459,6 +491,8 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             payload["character_name"] = body.character_name
         if body.stash_tab is not None:
             payload["stash_tab"] = body.stash_tab
+        if body.game_version is not None:
+            payload["game_version"] = body.game_version
         if body.mode is not None:
             payload["mode"] = body.mode
         if body.ladder is not None:
@@ -479,6 +513,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
                 to_tab=body.to_tab,
                 filter_mode=body.filter_mode,
                 filter_ladder=body.filter_ladder,
+                filter_game_version=body.filter_game_version,
                 db_path=db_path,
             )
         except ValueError as exc:
@@ -492,6 +527,19 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
                 deleted += 1
         return {"deleted_count": deleted}
 
+    @app.post("/api/items/duplicates/resolve")
+    def api_resolve_duplicates(body: ResolveDuplicatesRequest) -> dict[str, Any]:
+        try:
+            return db.resolve_duplicates(
+                action=body.action,
+                keep_id=body.keep_id,
+                item_ids=body.item_ids,
+                db_path=db_path,
+                captures_dir=captures_dir,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.get("/api/export/csv")
     def api_export_csv(status: str | None = Query(default=None)) -> StreamingResponse:
         items = db.list_items(status=status, db_path=db_path)
@@ -499,18 +547,18 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
         writer = csv.writer(buf)
         writer.writerow(
             [
-                "ID", "Status", "Rarity", "Name", "Base", "Ethereal", "Sockets",
+                "ID", "Status", "Rarity", "Qty", "Name", "Base", "Ethereal", "Sockets",
                 "Summary Note", "Asking Price", "Sold Price", "Mule / Tab",
-                "Platform", "Mode", "Ladder", "Traderie Search URL", "Listing URL", "Created At",
+                "Platform", "Expansion", "Mode", "Ladder", "Traderie Search URL", "Listing URL", "Created At",
             ]
         )
         for it in items:
             writer.writerow(
                 [
-                    it["id"], it["status"], it["rarity"], it["name"], it["base_type"],
+                    it["id"], it["status"], it["rarity"], it.get("quantity", 1), it["name"], it["base_type"],
                     "Yes" if it["ethereal"] else "No", it["sockets"],
                     it["summary_note"], it["asking_price"], it["sold_price"],
-                    it["mule_location"], it["platform"], it["mode"], it["ladder"],
+                    it["mule_location"], it["platform"], it.get("game_version", ""), it["mode"], it["ladder"],
                     it["traderie_url"], it["listing_url"], it["created_at"],
                 ]
             )
@@ -528,8 +576,10 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
         header = f"For Trade ({cfg.get('platform', 'PC')} {cfg.get('mode', 'Softcore')} {cfg.get('ladder', 'Ladder')}):"
         lines = [header]
         for it in items:
+            qty = int(it.get("quantity") or 1)
+            qty_prefix = f"{qty}x " if qty > 1 else ""
             price = f" — {it['asking_price']}" if it["asking_price"] else ""
-            lines.append(f"- {it['summary_note']}{price}")
+            lines.append(f"- {qty_prefix}{it['summary_note']}{price}")
         return "\n".join(lines)
 
     if STATIC_DIR.exists():
