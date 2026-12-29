@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.2.7",
+    "date": "2026-12-29",
+    "title": "Auto-Detect Active D2R Stash Tab, Capture Cleanup & Release Notes Preview",
+    "highlights": [
+      "Added pixel-only active D2R panel & Stash tab auto-detection on Ctrl+Alt+S full-screen captures: automatically assigns Shared Stash / Shared 1–5 (reading PAGE N / 5 even when tooltips cover top tabs), Personal, Inventory, Horadric Cube, and Mercenary across 1080p, 1440p, 4K, and 21:9 ultrawide screens.",
+      "Added 'Auto-detect active D2R tab' toggle in the Item Scanner card while preserving the active playing character's Realm & Expansion when routing into Shared Stash.",
+      "Hardened data/captures cleanup: lossless PNG optimization, automatic orphan capture sweeping on app startup, shared-reference safety checks on item/batch/character deletion, and a maintenance endpoint (/api/maintenance/cleanup-captures).",
+      "Upgraded the Update Available Release Notes modal to preview the full bulleted changelog of upcoming versions before updating.",
+      "Fixed Reign of the Warlock Set item names (e.g. Bane's Wraithskin) so exact matches in the lower Set piece list are preserved instead of fuzzy-matching another piece.",
+      "Switched to develop → main auto-release workflow on Windows CI with curated release notes and Discord contact link in README."
+    ]
+  },
+  {
     "version": "0.2.6",
     "date": "2026-12-29",
     "title": "Quantities & Auto-Stacking, Exact Duplicates, Expansion Realms, Safe Character Delete & Elemental IDs",
