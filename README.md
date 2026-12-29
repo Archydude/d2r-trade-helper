@@ -6,6 +6,16 @@ A **100% local, offline Windows companion tool** for **Diablo II: Resurrected** 
 
 ---
 
+## Screenshots
+
+### Trade Inventory Dashboard
+![D2R Trade Helper Dashboard](docs/screenshots/dashboard.png)
+
+### Post-Scan Item & Stats Editor (Item-Scoped Roll Ranges & Autocomplete)
+![Edit Item & Stats Modal](docs/screenshots/edit-item-stats.png)
+
+---
+
 ## Features
 
 - **Local Offline D2R Exocet OCR & Tooltip Detection:** Combines neural text-line detection (`RapidOCR`) with an MIT-licensed **Diablo II: Resurrected Exocet-trained OCR model (`d2r.traineddata` via `tesserocr`)**, 1px morphological Top-Hat border detection, background bleed-through filtering, and color-based rarity detection (Unique, Runeword, Set, Rare, Magic, Crafted, Rune, Material, Socketed/Ethereal, Normal). No external Tesseract installation is needed.
