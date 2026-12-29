@@ -574,6 +574,85 @@ def end_ladder_season(
     }
 
 
+def transfer_items(
+    from_character: str,
+    to_character: str,
+    from_tab: str = "all",
+    to_tab: str = "keep",
+    filter_mode: str | None = None,
+    filter_ladder: str | None = None,
+    db_path: Path = DB_PATH,
+) -> dict[str, Any]:
+    """Bulk-move all items from one Character (or Shared Stash tab) to another Character / Shared Stash."""
+    init_db(db_path)
+    src_ch = (from_character or "").strip()
+    dst_ch = (to_character or "").strip()
+    src_tb = (from_tab or "all").strip()
+    dst_tb = (to_tab or "keep").strip()
+    if not src_ch or not dst_ch:
+        raise ValueError("Source and destination characters are required")
+    if src_ch == dst_ch and (dst_tb == "keep" or (src_tb != "all" and src_tb == dst_tb)):
+        raise ValueError("Source and destination are the same")
+
+    personal_tabs = {"Personal", "Inventory", "Cube", "Mercenary"}
+    shared_tabs = {"Shared 1", "Shared 2", "Shared 3", "Shared 4", "Shared 5", "Gems", "Materials", "Runes"}
+    allowed_dst_tabs = shared_tabs if dst_ch == "Shared Stash" else personal_tabs
+    default_dst_tab = "Shared 1" if dst_ch == "Shared Stash" else "Personal"
+
+    clauses = ["character_name = ?"]
+    params: list[Any] = [src_ch]
+    if src_tb and src_tb.lower() != "all":
+        clauses.append("stash_tab = ?")
+        params.append(src_tb)
+    if filter_mode and filter_mode.lower() != "all":
+        clauses.append("mode = ?")
+        params.append(filter_mode)
+    if filter_ladder and filter_ladder.lower() != "all":
+        clauses.append("ladder = ?")
+        params.append(filter_ladder)
+
+    now = _now_iso()
+    with _connect(db_path) as conn:
+        dst_mode: str | None = None
+        dst_ladder: str | None = None
+        if dst_ch != "Shared Stash":
+            ch_row = conn.execute(
+                "SELECT mode, ladder FROM characters WHERE name = ?", (dst_ch,)
+            ).fetchone()
+            if ch_row:
+                dst_mode = ch_row["mode"] or None
+                dst_ladder = ch_row["ladder"] or None
+
+        rows = conn.execute(
+            f"SELECT id, stash_tab, mode, ladder FROM items WHERE {' AND '.join(clauses)}",
+            params,
+        ).fetchall()
+
+        moved = 0
+        for r in rows:
+            cur_tab = (r["stash_tab"] or "").strip()
+            if dst_tb.lower() == "keep":
+                new_tab = cur_tab if cur_tab in allowed_dst_tabs else default_dst_tab
+            else:
+                new_tab = dst_tb
+            new_loc = _compose_mule_location(dst_ch, new_tab)
+            new_mode = dst_mode if dst_mode is not None else (r["mode"] or "Softcore")
+            new_ladder = dst_ladder if dst_ladder is not None else (r["ladder"] or "Ladder")
+            conn.execute(
+                "UPDATE items SET character_name = ?, stash_tab = ?, mule_location = ?, "
+                "mode = ?, ladder = ?, updated_at = ? WHERE id = ?",
+                (dst_ch, new_tab, new_loc, new_mode, new_ladder, now, r["id"]),
+            )
+            moved += 1
+
+    return {
+        "moved_count": moved,
+        "from_character": src_ch,
+        "to_character": dst_ch,
+        "to_tab": dst_tb,
+    }
+
+
 def create_character(
     name: str,
     char_class: str = "",

@@ -1188,6 +1188,34 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert client.patch(f"/api/characters/{druid_id}", json={"name": "Shared Stash"}).status_code == 400
     assert client.patch(f"/api/characters/{druid_id}", json={"name": "HcBarb"}).status_code == 400
 
+    # Bulk character-to-character item transfer (WindDruid -> HcBarb)
+    r_xfer = client.post(
+        "/api/items/transfer",
+        json={
+            "from_character": "WindDruid",
+            "from_tab": "all",
+            "to_character": "HcBarb",
+            "to_tab": "keep",
+        },
+    )
+    assert r_xfer.status_code == 200
+    assert r_xfer.json()["moved_count"] == 1
+    assert client.get("/api/items?character=WindDruid").json()["items"] == []
+    hc_after_xfer = client.get("/api/items?character=HcBarb").json()["items"]
+    assert len(hc_after_xfer) == 2
+    assert all(it["mode"] == "Hardcore" and it["ladder"] == "Ladder" for it in hc_after_xfer)
+    # Move back so subsequent Hardcore season-reset assertion sees expected count
+    r_xfer_back = client.post(
+        "/api/items/transfer",
+        json={
+            "from_character": "HcBarb",
+            "from_tab": "Personal",
+            "to_character": "WindDruid",
+            "to_tab": "Personal",
+        },
+    )
+    assert r_xfer_back.status_code == 200 and r_xfer_back.json()["moved_count"] == 1
+
     # HcBarb is still Ladder Hardcore until season reset runs for Hardcore
     hc_items_before = client.get("/api/items?character=HcBarb").json()["items"]
     assert len(hc_items_before) == 1

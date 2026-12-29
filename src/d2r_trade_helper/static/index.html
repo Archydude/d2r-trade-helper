@@ -535,6 +535,39 @@
       background: rgba(110, 168, 254, 0.24);
       color: #fff;
     }
+    .realm-chars-panel {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+    }
+    .realm-chars-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 9px;
+    }
+    .realm-chars-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .transfer-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 9px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(199, 169, 107, 0.35);
+      background: rgba(199, 169, 107, 0.06);
+      font-size: 0.8rem;
+    }
+    .transfer-bar.show { display: flex; }
     .loc-cell {
       display: flex;
       flex-direction: column;
@@ -592,7 +625,7 @@
     <div class="hotkey-bar">
       <span class="hotkey-pill">Scan near cursor: <kbd>Ctrl+Alt+S</kbd></span>
       <span class="hotkey-pill">Scan clipboard: <kbd>Ctrl+Alt+V</kbd></span>
-      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright);">v0.2.0</span>
+      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright);">v0.2.1</span>
       <button class="small" id="btn-check-update" type="button">Check Updates</button>
     </div>
   </header>
@@ -739,56 +772,12 @@
       </div>
     </section>
 
-    <!-- Characters & Mules Card -->
-    <section class="card">
-      <h2>
-        <span>Characters &amp; Mules</span>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <div class="season-controls" id="season-controls" title="Convert Ladder characters &amp; items to Non-Ladder when a season ends">
-            <select id="season-scope" style="padding:3px 7px; font-size:0.76rem;">
-              <option value="all">All Ladder (SC + HC) → Non-Ladder</option>
-              <option value="Softcore">Ladder Softcore → NL Softcore</option>
-              <option value="Hardcore">Ladder Hardcore → NL Hardcore</option>
-            </select>
-            <button type="button" class="small btn-season" id="btn-end-season">End Season → NL</button>
-          </div>
-          <span style="font-size:0.78rem; color:var(--muted);">Click a character to set it active for scanning</span>
-        </div>
-      </h2>
-      <div class="row" style="margin-top:0;">
-        <input id="new-char-name" placeholder="Character / Mule name (e.g. StormDruid or Mule-Uniques)" style="flex:1; min-width:210px;" />
-        <select id="new-char-class">
-          <option value="">Class (optional)</option>
-          <option value="Amazon">Amazon</option>
-          <option value="Assassin">Assassin</option>
-          <option value="Barbarian">Barbarian</option>
-          <option value="Druid">Druid</option>
-          <option value="Necromancer">Necromancer</option>
-          <option value="Paladin">Paladin</option>
-          <option value="Sorceress">Sorceress</option>
-          <option value="Warlock">Warlock</option>
-        </select>
-        <select id="new-char-role">
-          <option value="Mule">Role: Mule</option>
-          <option value="Main">Role: Main</option>
-        </select>
-        <select id="new-char-realm" title="Character Realm">
-          <option value="Ladder|Softcore">Ladder Softcore</option>
-          <option value="Ladder|Hardcore">Ladder Hardcore</option>
-          <option value="Non-Ladder|Softcore">Non-Ladder Softcore</option>
-          <option value="Non-Ladder|Hardcore">Non-Ladder Hardcore</option>
-        </select>
-        <button class="primary small" id="btn-add-char" type="button">+ Add Character</button>
-      </div>
-      <div class="char-chips" id="char-chips"></div>
-    </section>
-
     <!-- Inventory Table Card -->
     <section class="card">
       <h2>
         <span>Trade Inventory</span>
         <div style="display:flex; gap:8px;">
-          <button class="small" id="btn-copy-tradelist">Copy FT List</button>
+          <button class="small" id="btn-copy-tradelist">Copy For Trade List</button>
           <button class="small" id="btn-export-csv">Export CSV</button>
           <button class="small" id="btn-refresh">Refresh</button>
         </div>
@@ -810,6 +799,63 @@
         <button type="button" class="realm-tab" data-realm="Non-Ladder|Hardcore" onclick="selectRealmTab('Non-Ladder|Hardcore')">
           <span>Non-Ladder Hardcore</span><span class="tab-cnt" id="rcnt-nl-hc">0</span>
         </button>
+      </div>
+
+      <!-- Realm Characters & Mules Panel (filtered directly by the active Realm tab above) -->
+      <div class="realm-chars-panel" id="realm-chars-panel">
+        <div class="realm-chars-header">
+          <span class="realm-chars-title" id="realm-chars-title">Characters &amp; Mules</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="small" id="btn-toggle-transfer" style="border-color:var(--gold); color:var(--gold-bright);" title="Move all items from one character/mule to another">⇄ Move Char → Char</button>
+            <div class="season-controls" id="season-controls" title="Convert Ladder characters &amp; items to Non-Ladder when a season ends">
+              <select id="season-scope" style="padding:3px 7px; font-size:0.76rem;">
+                <option value="all">All Ladder (SC + HC) → Non-Ladder</option>
+                <option value="Softcore">Ladder Softcore → NL Softcore</option>
+                <option value="Hardcore">Ladder Hardcore → NL Hardcore</option>
+              </select>
+              <button type="button" class="small btn-season" id="btn-end-season">End Season → NL</button>
+            </div>
+            <span style="font-size:0.76rem; color:var(--muted);">Click a character to set it active for scanning</span>
+          </div>
+        </div>
+        <div class="char-chips" id="char-chips" style="margin-top:0; margin-bottom:10px;"></div>
+        <div class="row" style="margin-top:0;">
+          <input id="new-char-name" placeholder="Character / Mule name (e.g. StormDruid or Mule-Uniques)" style="flex:1; min-width:210px;" />
+          <select id="new-char-class">
+            <option value="">Class (optional)</option>
+            <option value="Amazon">Amazon</option>
+            <option value="Assassin">Assassin</option>
+            <option value="Barbarian">Barbarian</option>
+            <option value="Druid">Druid</option>
+            <option value="Necromancer">Necromancer</option>
+            <option value="Paladin">Paladin</option>
+            <option value="Sorceress">Sorceress</option>
+            <option value="Warlock">Warlock</option>
+          </select>
+          <select id="new-char-role">
+            <option value="Mule">Role: Mule</option>
+            <option value="Main">Role: Main</option>
+          </select>
+          <select id="new-char-realm" title="Character Realm">
+            <option value="Ladder|Softcore">Ladder Softcore</option>
+            <option value="Ladder|Hardcore">Ladder Hardcore</option>
+            <option value="Non-Ladder|Softcore">Non-Ladder Softcore</option>
+            <option value="Non-Ladder|Hardcore">Non-Ladder Hardcore</option>
+          </select>
+          <button class="primary small" id="btn-add-char" type="button">+ Add Character</button>
+        </div>
+        <div class="transfer-bar" id="transfer-bar">
+          <strong style="color:var(--gold-bright);">Bulk Move:</strong>
+          <span style="color:var(--muted);">From</span>
+          <select id="xfer-from-char" style="padding:3px 7px; font-size:0.79rem;"></select>
+          <select id="xfer-from-tab" style="padding:3px 7px; font-size:0.79rem;"></select>
+          <span style="color:var(--gold-bright); font-weight:700;">→</span>
+          <span style="color:var(--muted);">To</span>
+          <select id="xfer-to-char" style="padding:3px 7px; font-size:0.79rem;"></select>
+          <select id="xfer-to-tab" style="padding:3px 7px; font-size:0.79rem;"></select>
+          <button type="button" class="primary small" id="btn-run-transfer">Move All Items</button>
+          <button type="button" class="small" id="btn-close-transfer">Cancel</button>
+        </div>
       </div>
 
       <div class="filters">
@@ -850,8 +896,9 @@
         <button class="small" id="btn-batch-price-pct" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC ±10%</button>
         <button class="small" id="btn-batch-price-pts" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC ±2 pts</button>
         <button class="small" id="btn-batch-listed" type="button" disabled>Mark Selected Listed</button>
-        <select id="batch-move-char" style="padding:4px 7px; font-size:0.79rem;"></select>
-        <select id="batch-move-tab" style="padding:4px 7px; font-size:0.79rem;"></select>
+        <span style="font-size:0.78rem; color:var(--muted); margin-left:2px;">Move to:</span>
+        <select id="batch-move-char" style="padding:4px 7px; font-size:0.79rem;" title="Target Character or Shared Stash"></select>
+        <select id="batch-move-tab" style="padding:4px 7px; font-size:0.79rem;" title="Target Tab"></select>
         <select id="batch-move-ladder" style="padding:4px 7px; font-size:0.79rem;">
           <option value="">Keep Ladder</option>
           <option value="Ladder">Set Ladder</option>
@@ -862,7 +909,7 @@
           <option value="Softcore">Set Softcore</option>
           <option value="Hardcore">Set Hardcore</option>
         </select>
-        <button class="small" id="btn-batch-move" type="button" disabled>Apply / Move</button>
+        <button class="small" id="btn-batch-move" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Move Selected</button>
         <button class="danger small" id="btn-batch-delete" type="button" disabled>Delete Selected</button>
         <button class="small" id="btn-batch-clear" type="button" disabled>Clear</button>
       </div>
@@ -921,8 +968,73 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="dialog-modal">
+    <div class="modal-box" style="min-width:340px; max-width:480px;">
+      <strong id="dialog-title" style="color:var(--gold-bright); font-size:1rem;"></strong>
+      <div id="dialog-msg" style="font-size:0.88rem; color:var(--text); white-space:pre-line; line-height:1.45;"></div>
+      <input id="dialog-input" style="display:none; width:100%;" />
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button type="button" class="small" id="dialog-cancel">Cancel</button>
+        <button type="button" class="primary small" id="dialog-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const $ = (id) => document.getElementById(id);
+
+    function uiConfirm(title, message, okLabel = "Confirm") {
+      return new Promise((resolve) => {
+        const bd = $("dialog-modal");
+        $("dialog-title").textContent = title;
+        $("dialog-msg").textContent = message;
+        $("dialog-input").style.display = "none";
+        $("dialog-ok").textContent = okLabel;
+        const done = (val) => {
+          bd.classList.remove("open");
+          document.removeEventListener("keydown", onKey);
+          resolve(val);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") done(false);
+          else if (e.key === "Enter") { e.preventDefault(); done(true); }
+        };
+        $("dialog-ok").onclick = () => done(true);
+        $("dialog-cancel").onclick = () => done(false);
+        bd.onclick = (e) => { if (e.target === bd) done(false); };
+        document.addEventListener("keydown", onKey);
+        bd.classList.add("open");
+        $("dialog-ok").focus();
+      });
+    }
+
+    function uiPrompt(title, message, defaultVal = "", okLabel = "Save") {
+      return new Promise((resolve) => {
+        const bd = $("dialog-modal");
+        const inp = $("dialog-input");
+        $("dialog-title").textContent = title;
+        $("dialog-msg").textContent = message;
+        inp.style.display = "";
+        inp.value = defaultVal;
+        $("dialog-ok").textContent = okLabel;
+        const done = (val) => {
+          bd.classList.remove("open");
+          document.removeEventListener("keydown", onKey);
+          resolve(val);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") done(null);
+          else if (e.key === "Enter") { e.preventDefault(); done(inp.value); }
+        };
+        $("dialog-ok").onclick = () => done(inp.value);
+        $("dialog-cancel").onclick = () => done(null);
+        bd.onclick = (e) => { if (e.target === bd) done(null); };
+        document.addEventListener("keydown", onKey);
+        bd.classList.add("open");
+        inp.focus();
+        inp.select();
+      });
+    }
     const PERSONAL_TABS = ["Personal", "Inventory", "Cube", "Mercenary"];
     const SHARED_TABS = ["Shared 1", "Shared 2", "Shared 3", "Shared 4", "Shared 5", "Gems", "Materials", "Runes"];
     const ALL_STASH_TABS = [...PERSONAL_TABS, ...SHARED_TABS];
@@ -1004,7 +1116,83 @@
       $("batch-move-char").innerHTML = buildCharOptions(prevBatchChar);
       $("batch-move-tab").innerHTML = buildTabOptions(prevBatchTab, prevBatchChar);
 
+      syncTransferControls();
       renderCharacterChips();
+    }
+
+    function syncTransferTabs() {
+      const fromCh = $("xfer-from-char").value || "Main";
+      const fromTabs = tabsForChar(fromCh);
+      const prevFromTb = $("xfer-from-tab").value || "all";
+      $("xfer-from-tab").innerHTML = '<option value="all">All Tabs</option>' +
+        fromTabs.map((t) => `<option value="${escapeHtml(t)}" ${t === prevFromTb ? "selected" : ""}>${escapeHtml(t)}</option>`).join("");
+
+      const toCh = $("xfer-to-char").value || "Shared Stash";
+      const toTabs = tabsForChar(toCh);
+      const prevToTb = $("xfer-to-tab").value || "keep";
+      $("xfer-to-tab").innerHTML = '<option value="keep">Keep Tab (auto)</option>' +
+        toTabs.map((t) => `<option value="${escapeHtml(t)}" ${t === prevToTb ? "selected" : ""}>${escapeHtml(t)}</option>`).join("");
+    }
+
+    function syncTransferControls() {
+      const allNames = currentCharacters.map((c) => c.name);
+      if (!allNames.includes("Shared Stash")) allNames.push("Shared Stash");
+      const prevFrom = $("xfer-from-char").value || allNames[0] || "Main";
+      const defaultTo = allNames.find((n) => n !== prevFrom) || "Shared Stash";
+      const prevTo = $("xfer-to-char").value || defaultTo;
+      $("xfer-from-char").innerHTML = buildCharOptions(prevFrom);
+      $("xfer-to-char").innerHTML = buildCharOptions(prevTo);
+      syncTransferTabs();
+    }
+
+    async function runCharacterTransfer() {
+      const fromCh = $("xfer-from-char").value;
+      const fromTb = $("xfer-from-tab").value || "all";
+      const toCh = $("xfer-to-char").value;
+      const toTb = $("xfer-to-tab").value || "keep";
+      if (!fromCh || !toCh) return;
+      if (fromCh === toCh && (toTb === "keep" || (fromTb !== "all" && fromTb === toTb))) {
+        showToast("Choose a different destination character or tab");
+        return;
+      }
+      const fromLabel = fromTb === "all" ? `${fromCh} (All Tabs)` : `${fromCh} / ${fromTb}`;
+      const toLabel = toTb === "keep" ? `${toCh} (Keep Tab)` : `${toCh} / ${toTb}`;
+      const payload = {
+        from_character: fromCh,
+        from_tab: fromTb,
+        to_character: toCh,
+        to_tab: toTb,
+      };
+      let realmNote = "";
+      if (fromCh === "Shared Stash" && activeRealmTab !== "all" && activeRealmTab.includes("|")) {
+        const [lad, mod] = activeRealmTab.split("|");
+        payload.filter_ladder = lad;
+        payload.filter_mode = mod;
+        realmNote = ` in ${lad} ${mod}`;
+      }
+      const ok = await uiConfirm(
+        "Bulk Move Items",
+        `Move ALL items${realmNote} from ${fromLabel} → ${toLabel}?`,
+        "Move All Items"
+      );
+      if (!ok) return;
+      try {
+        const res = await api("/api/items/transfer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        await loadCharacters();
+        await loadItems();
+        if (res.moved_count === 0) {
+          showToast(`No matching items found in ${fromLabel} to move`);
+        } else {
+          showToast(`Moved ${res.moved_count} item(s): ${fromCh} → ${toCh}`);
+          $("transfer-bar").classList.remove("show");
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
     }
 
     function updateSeasonControls() {
@@ -1015,6 +1203,12 @@
 
     function renderCharacterChips() {
       const activeChar = $("current-character").value;
+      const titleEl = $("realm-chars-title");
+      if (titleEl) {
+        titleEl.textContent = activeRealmTab === "all"
+          ? "Characters & Mules (All Realms)"
+          : `${activeRealmTab.replace("|", " ")} — Characters & Stash`;
+      }
       const box = $("char-chips");
       const visibleChars = activeRealmTab === "all"
         ? currentCharacters
@@ -1059,7 +1253,12 @@
     }
 
     async function renameCharacter(id, oldName) {
-      const entered = window.prompt(`Rename character "${oldName}" to:`, oldName);
+      const entered = await uiPrompt(
+        "Rename Character",
+        `Enter a new name for "${oldName}":`,
+        oldName,
+        "Rename"
+      );
       if (entered === null) return;
       const newName = entered.trim();
       if (!newName || newName === oldName) return;
@@ -1086,8 +1285,10 @@
 
     async function migrateCharToNonLadder(id, name, mode, itemCount) {
       const targetRealm = `Non-Ladder ${mode || "Softcore"}`;
-      const ok = window.confirm(
-        `Move character "${name}" and its ${itemCount} item(s) from Ladder ${mode || "Softcore"} → ${targetRealm}?\n\nAll Traderie links for this character's items will switch to Non-Ladder.`
+      const ok = await uiConfirm(
+        "Move Character to Non-Ladder",
+        `Move character "${name}" and its ${itemCount} item(s) from Ladder ${mode || "Softcore"} → ${targetRealm}?\n\nAll Traderie links for this character's items will switch to Non-Ladder.`,
+        "Move to Non-Ladder"
       );
       if (!ok) return;
       try {
@@ -1108,8 +1309,10 @@
         : scope === "Hardcore"
           ? "ALL Ladder Hardcore characters & items (including Shared Stash) → Non-Ladder Hardcore"
           : "ALL Ladder characters & items (Softcore + Hardcore + Shared Stash) → Non-Ladder";
-      const ok = window.confirm(
-        `End Ladder Season?\n\nThis will move ${scopeLabel}.\nEvery migrated item's Traderie URLs will switch to Non-Ladder.`
+      const ok = await uiConfirm(
+        "End Ladder Season",
+        `This will move ${scopeLabel}.\nEvery migrated item's Traderie URLs will switch to Non-Ladder.`,
+        "End Season → NL"
       );
       if (!ok) return;
       try {
@@ -1196,6 +1399,9 @@
 
     async function loadSettings() {
       const data = await api("/api/settings");
+      if (data.version) {
+        $("app-version").textContent = `v${data.version}`;
+      }
       const s = data.settings;
       const ch = s.current_character || "Main";
       const tb = defaultTabForChar(ch, s.current_tab || "Personal");
@@ -1650,6 +1856,14 @@
     };
 
     $("btn-end-season").onclick = () => endLadderSeason();
+    $("btn-toggle-transfer").onclick = () => {
+      syncTransferControls();
+      $("transfer-bar").classList.toggle("show");
+    };
+    $("btn-close-transfer").onclick = () => $("transfer-bar").classList.remove("show");
+    $("xfer-from-char").onchange = () => syncTransferTabs();
+    $("xfer-to-char").onchange = () => syncTransferTabs();
+    $("btn-run-transfer").onclick = () => runCharacterTransfer();
 
     $("btn-add-char").onclick = async () => {
       const name = $("new-char-name").value.trim();
@@ -1687,7 +1901,7 @@
       const status = $("filter-status").value === "all" ? "scanned" : $("filter-status").value;
       const txt = await api(`/api/export/tradelist?status=${encodeURIComponent(status)}`);
       await navigator.clipboard.writeText(txt);
-      showToast("FT trade list copied to clipboard!");
+      showToast("For Trade list copied to clipboard!");
     };
 
     $("btn-export-csv").onclick = () => {

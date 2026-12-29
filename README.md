@@ -12,7 +12,7 @@ A 100% local, offline Windows companion tool for **Diablo II: Resurrected** play
 - **Pre-Filtered Traderie Price Check (`PC Exact`, `PC ±%`, `PC ±pts`):** Three dedicated one-click buttons per item (and batch) to check exact rolls, percentage ranges, or fixed point ranges — with sockets and class/tree skills always kept exact.
 - **Listing Refresh Reminders:** Tracks how long each `Listed` item has been on Traderie and highlights overdue listings (default `24h`, configurable) with a dashboard reminder banner, filter, and one-click **Mark Refreshed** timer reset.
 - **Characters, Shared Stash, Auto-Routing, Realm Tabs & Season Reset:** Organize items across 5 **Realm Tabs** (`All Realms`, `Ladder Softcore`, `Ladder Hardcore`, `Non-Ladder Softcore`, `Non-Ladder Hardcore`). Assign every character to its exact Realm, choose either a **Character** (`Personal`, `Inventory`, `Cube`, `Mercenary`) or **`Shared Stash`** (`Shared 1–5`, `Gems`, `Materials`, `Runes`), automatically route scanned **Gems**, **Materials** (Keys, Organs, Essences, Tokens, Worldstone Shards, Statues, Rejuv Potions), and **Runes** straight to their Shared Stash tabs, and convert a single character (`→ NL`) or an entire season (**End Season → NL**) from Ladder to Non-Ladder along with all its items in one click.
-- **Batch Actions & Stash Tracking:** Multi-select items for **Batch Create Listings**, **Batch PC Exact / ±% / ±pts**, bulk move/status updates, CSV export, and FT trade-list copy.
+- **Batch Actions & Stash Tracking:** Multi-select items for **Batch Create Listings**, **Batch PC Exact / ±% / ±pts**, bulk move/status updates, CSV export, and For Trade list copy.
 
 ## Quick Start
 

@@ -82,6 +82,15 @@ class BatchAssignRequest(BaseModel):
     ladder: str | None = None
 
 
+class TransferItemsRequest(BaseModel):
+    from_character: str
+    to_character: str
+    from_tab: str = "all"
+    to_tab: str = "keep"
+    filter_mode: str | None = None
+    filter_ladder: str | None = None
+
+
 class SettingsUpdateRequest(BaseModel):
     settings: dict[str, str]
 
@@ -292,7 +301,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     @app.get("/api/settings")
     def api_get_settings() -> dict[str, Any]:
         cfg = db.get_settings(db_path=db_path)
-        return {"settings": cfg}
+        return {"settings": cfg, "version": __version__}
 
     @app.put("/api/settings")
     def api_update_settings(body: SettingsUpdateRequest) -> dict[str, Any]:
@@ -403,6 +412,21 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
                 updated += 1
         return {"updated_count": updated}
 
+    @app.post("/api/items/transfer")
+    def api_transfer_items(body: TransferItemsRequest) -> dict[str, Any]:
+        try:
+            return db.transfer_items(
+                from_character=body.from_character,
+                to_character=body.to_character,
+                from_tab=body.from_tab,
+                to_tab=body.to_tab,
+                filter_mode=body.filter_mode,
+                filter_ladder=body.filter_ladder,
+                db_path=db_path,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/items/batch-delete")
     def api_batch_delete(body: BatchDeleteRequest) -> dict[str, int]:
         deleted = 0
@@ -444,7 +468,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     def api_export_tradelist(status: str | None = Query(default="scanned")) -> str:
         items = db.list_items(status=status, db_path=db_path)
         cfg = db.get_settings(db_path=db_path)
-        header = f"FT ({cfg.get('platform', 'PC')} {cfg.get('mode', 'SC')} {cfg.get('ladder', 'Ladder')}):"
+        header = f"For Trade ({cfg.get('platform', 'PC')} {cfg.get('mode', 'Softcore')} {cfg.get('ladder', 'Ladder')}):"
         lines = [header]
         for it in items:
             price = f" — {it['asking_price']}" if it["asking_price"] else ""
