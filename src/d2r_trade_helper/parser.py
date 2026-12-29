@@ -1014,15 +1014,15 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["defense"] = int(m.group(1))
 
-        m = re.search(r"^\+(\d+)\s*defense\s*vs\.?\s*missiles?", low)
+        m = re.search(r"^\+\s*(\d+)\s*defense\s*vs\.?\s*missiles?", low)
         if m:
             stats["def_vs_missile"] = f"+{m.group(1)} Def vs Missile"
         else:
-            m = re.search(r"^\+(\d+)\s*defense\b", low)
+            m = re.search(r"^\+\s*(\d+)\s*defense\b", low)
             if m:
                 stats["plus_def"] = f"+{m.group(1)} Def"
 
-        m = re.search(r"hit blinds target(?:\s*\+(\d+))?", low)
+        m = re.search(r"hit blinds target(?:\s*\+\s*(\d+))?", low)
         if m:
             lvl = int(m.group(1)) if m.group(1) else 1
             stats["hit_blinds"] = f"Hit Blinds +{lvl}"
@@ -1031,31 +1031,31 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["atld"] = f"ATLD {m.group(1)}"
 
-        m = re.search(r"\+?(\d+)%\s*enhanced defense", low)
+        m = re.search(r"\+?\s*(\d+)%\s*enhanced defense", low)
         if m:
             stats["ed_def"] = f"+{m.group(1)}% ED"
 
-        m = re.search(r"\+?(\d+)%\s*enhanced damage", low)
+        m = re.search(r"\+?\s*(\d+)%\s*enhanced damage", low)
         if m:
             stats["ed_dmg"] = f"+{m.group(1)}% EDmg"
 
-        m = re.search(r"all resistances\s*\+(\d+)", low)
+        m = re.search(r"all resistances\s*\+\s*(\d+)", low)
         if m:
             stats["all_res"] = f"+{m.group(1)} All Res"
 
-        m = re.search(r"fire resist\s*\+(\d+)%", low)
+        m = re.search(r"fire resist\s*\+\s*(\d+)%", low)
         if m:
             stats["fire_res"] = f"+{m.group(1)}% Fire Res"
 
-        m = re.search(r"lightning resist\s*\+(\d+)%", low)
+        m = re.search(r"lightning resist\s*\+\s*(\d+)%", low)
         if m:
             stats["light_res"] = f"+{m.group(1)}% Light Res"
 
-        m = re.search(r"cold resist\s*\+(\d+)%", low)
+        m = re.search(r"cold resist\s*\+\s*(\d+)%", low)
         if m:
             stats["cold_res"] = f"+{m.group(1)}% Cold Res"
 
-        m = re.search(r"poison resist\s*\+(\d+)%", low)
+        m = re.search(r"poison resist\s*\+\s*(\d+)%", low)
         if m:
             stats["poison_res"] = f"+{m.group(1)}% Poison Res"
 
@@ -1063,19 +1063,19 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["plr"] = f"PLR {m.group(1)}%"
 
-        m = re.search(r"\+?(\d+)%\s*faster cast rate", low)
+        m = re.search(r"\+?\s*(\d+)%\s*faster cast rate", low)
         if m:
             stats["fcr"] = f"{m.group(1)}% FCR"
 
-        m = re.search(r"\+?(\d+)%\s*increased attack speed", low)
+        m = re.search(r"\+?\s*(\d+)%\s*increased attack speed", low)
         if m:
             stats["ias"] = f"{m.group(1)}% IAS"
 
-        m = re.search(r"\+?(\d+)%\s*faster run/walk", low)
+        m = re.search(r"\+?\s*(\d+)%\s*faster run/walk", low)
         if m:
             stats["frw"] = f"{m.group(1)}% FRW"
 
-        m = re.search(r"\+?(\d+)%\s*faster hit recovery", low)
+        m = re.search(r"\+?\s*(\d+)%\s*faster hit recovery", low)
         if m:
             stats["fhr"] = f"{m.group(1)}% FHR"
 
@@ -1083,19 +1083,19 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["mf"] = f"{m.group(1)}% MF"
 
-        m = re.search(r"\+(\d+)\s*to life", low)
+        m = re.search(r"\+\s*(\d+)\s*to life", low)
         if m:
             stats["life"] = f"+{m.group(1)} Life"
 
-        m = re.search(r"\+(\d+)\s*to mana", low)
+        m = re.search(r"\+\s*(\d+)\s*to mana", low)
         if m:
             stats["mana"] = f"+{m.group(1)} Mana"
 
-        m = re.search(r"\+(\d+)\s*to energy", low)
+        m = re.search(r"\+\s*(\d+)\s*to energy", low)
         if m:
             stats["energy"] = f"+{m.group(1)} Energy"
 
-        m = re.search(r"\+(\d+)\s*to light radius", low)
+        m = re.search(r"\+\s*(\d+)\s*to light radius", low)
         if m:
             stats["light_radius"] = f"+{m.group(1)} Light Rad"
 
@@ -1105,19 +1105,19 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
             stats["max_light_dmg"] = int(m.group(2))
             stats["light_dmg"] = f"Adds {m.group(1)}-{m.group(2)} Light Dmg"
 
-        m = re.search(r"\+?(\d+)\s*maximum stamina", low)
+        m = re.search(r"\+?\s*(\d+)\s*maximum stamina", low)
         if m:
             stats["stamina"] = f"+{m.group(1)} Max Stamina"
 
-        m = re.search(r"\+(\d+)\s*to minimum damage", low)
+        m = re.search(r"\+\s*(\d+)\s*to minimum damage", low)
         if m:
             stats["min_dmg"] = f"+{m.group(1)} Min Dmg"
 
-        m = re.search(r"\+(\d+)\s*to maximum damage", low)
+        m = re.search(r"\+\s*(\d+)\s*to maximum damage", low)
         if m:
             stats["max_dmg"] = f"+{m.group(1)} Max Dmg"
 
-        m = re.search(r"\+(\d+)\s*poison damage", low)
+        m = re.search(r"\+\s*(\d+)\s*poison damage", low)
         if m:
             stats["poison_dmg"] = f"+{m.group(1)} Poison Dmg"
 
@@ -1129,19 +1129,19 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["mana_leech"] = f"{m.group(1)}% ML"
 
-        m = re.search(r"\+(\d+)\s*to attack rating", low)
+        m = re.search(r"\+\s*(\d+)\s*to attack rating", low)
         if m:
             stats["ar"] = f"+{m.group(1)} AR"
 
-        m = re.search(r"\+(\d+)\s*to strength", low)
+        m = re.search(r"\+\s*(\d+)\s*to strength", low)
         if m:
             stats["str"] = f"+{m.group(1)} Str"
 
-        m = re.search(r"\+(\d+)\s*to dexterity", low)
+        m = re.search(r"\+\s*(\d+)\s*to dexterity", low)
         if m:
             stats["dex"] = f"+{m.group(1)} Dex"
 
-        m = re.search(r"\+(\d+)\s*to all attributes", low)
+        m = re.search(r"\+\s*(\d+)\s*to all attributes", low)
         if m:
             stats["all_attr"] = f"+{m.group(1)} Attr"
 
@@ -1149,9 +1149,13 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["mdr"] = f"MDR {m.group(1)}"
         else:
-            m = re.search(r"damage\s+reduced\s+by\s*(\d+%?)", low)
+            m = re.search(r"(?:physical\s+)?damage\s+(?:received\s+)?reduced\s+by\s*(\d+\s*%?)", low)
             if m:
-                stats["dr"] = f"DR {m.group(1)}"
+                stats["dr"] = f"DR {re.sub(r'\s+', '', m.group(1))}"
+
+        m = re.search(r"repairs\s+\d+\s+durability\s+in\s+(\d+)\s+seconds?", low)
+        if m:
+            stats["repair_dur"] = f"Repairs in {m.group(1)}s"
 
         m = re.search(r"-\s*(\d+)%\s*to\s+enemy\s+(\w+)\s+resistance", low)
         if m:
@@ -1261,6 +1265,7 @@ TRADERIE_STAT_PROP_IDS: dict[str, int] = {
     "sockets": 402,         # Socketed (X)
     "skill_barb": 403,      # +X to Barbarian Skill Levels
     "skill_barb_combat": 404,  # +X to Combat Skills (Barbarian Only)
+    "dr": 413,              # Damage Reduced by X (flat; percentage DR automatically switches to 1865)
     "mdr": 414,             # Magic Damage Reduced by X
     "min_dmg": 416,         # +X to Minimum Damage
     "life": 418,            # +X to Life
@@ -1273,6 +1278,7 @@ TRADERIE_STAT_PROP_IDS: dict[str, int] = {
     "light_res": 428,       # Lightning Resist +X%
     "dex": 429,             # +X to Dexterity
     "fhr": 430,             # +X% Faster Hit Recovery
+    "repair_dur": 431,      # Repairs 1 durability in X seconds
     "str": 437,             # +X to Strength
     "all_res": 441,         # +X to All Resistances
     "skill_paladin": 442,   # +X to Paladin Skill Levels
@@ -1317,10 +1323,12 @@ TRADERIE_STAT_PROP_IDS: dict[str, int] = {
 
 # Exact-only stats that never widen under +/- % or +/- pts Price Check tolerance (sockets & class/tree skills)
 _EXACT_ONLY_STAT_KEYS = {
-    "sockets", "skill_amazon", "skill_assassin", "skill_barb", "skill_barb_combat",
+    "sockets", "repair_dur", "skill_amazon", "skill_assassin", "skill_barb", "skill_barb_combat",
     "skill_bow_xbow", "skill_druid", "skill_jav_spear", "skill_necro",
     "skill_paladin", "skill_passive_magic", "skill_sorc", "skill_warlock",
 }
+
+_TRADERIE_DR_PCT_PROP_ID = 1865  # Physical Damage Received Reduced by X%
 
 # Verified Runeword Base Item dropdown parameter names on Traderie
 RUNEWORD_BASE_PROP_NAMES: dict[str, str] = {
@@ -1399,6 +1407,7 @@ EDITABLE_STAT_CATALOG: list[dict[str, str]] = [
     {"key": "req_lvl", "label": "Required Level", "group": "Utility & Misc", "kind": "int"},
     {"key": "req_str", "label": "Required Strength", "group": "Utility & Misc", "kind": "int"},
     {"key": "max_dur", "label": "+% Maximum Durability", "group": "Utility & Misc", "kind": "int"},
+    {"key": "repair_dur", "label": "Repairs 1 Durability in X sec", "group": "Utility & Misc", "kind": "int"},
     {"key": "light_radius", "label": "+Light Radius", "group": "Utility & Misc", "kind": "int"},
     {"key": "hit_blinds", "label": "Hit Blinds Target (+N)", "group": "Utility & Misc", "kind": "int"},
     {"key": "atld", "label": "Attacker Takes Lightning Dmg", "group": "Utility & Misc", "kind": "int"},
@@ -1450,6 +1459,7 @@ _FORMATTED_INT_STATS: dict[str, str] = {
     "mdr": "MDR {v}",
     "crushing_blow": "+{v}% CB",
     "max_dur": "+{v}% Max Dura",
+    "repair_dur": "Repairs in {v}s",
     "stack_size": "+{v} Stack Size",
 }
 
@@ -1910,7 +1920,12 @@ def build_traderie_create_url(
                 if num is not None and rune_bonuses:
                     num = _subtract_socketed_rune_bonus(stat_key, num, rune_bonuses, var_ranges)
                 if num is not None and num > 0:
-                    params.append((f"prop_{prop_id}", str(num)))
+                    eff_prop_id = (
+                        _TRADERIE_DR_PCT_PROP_ID
+                        if stat_key == "dr" and str(stats[stat_key]).strip().endswith("%")
+                        else prop_id
+                    )
+                    params.append((f"prop_{eff_prop_id}", str(num)))
 
     price_slug = asking_price_to_traderie_slug(asking_price)
     if price_slug:
@@ -1999,8 +2014,13 @@ def build_traderie_url(
                         delta = tolerance
                     min_val = max(1, num - delta)
                     max_val = num + delta
-                    params.append((f"prop_{prop_id}Min", str(min_val)))
-                    params.append((f"prop_{prop_id}Max", str(max_val)))
+                    eff_prop_id = (
+                        _TRADERIE_DR_PCT_PROP_ID
+                        if stat_key == "dr" and str(stats[stat_key]).strip().endswith("%")
+                        else prop_id
+                    )
+                    params.append((f"prop_{eff_prop_id}Min", str(min_val)))
+                    params.append((f"prop_{eff_prop_id}Max", str(max_val)))
 
     query = "&".join(f"{quote(k, safe='')}={quote(v, safe='')}" for k, v in params)
     pc_target = cfg.get("price_check_target", "listings").strip().lower()
@@ -2076,7 +2096,7 @@ def format_summary_note(
         "all_attr", "min_dmg", "max_dmg", "light_dmg", "poison_dmg", "crushing_blow",
         "ar", "life_leech", "mana_leech",
         "life", "mana", "energy", "stamina", "str", "dex", "dr", "mdr",
-        "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "stack_size",
+        "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "repair_dur", "stack_size",
     ):
         if key in st and _stat_allowed(key):
             stat_bits.append(str(st[key]))

@@ -2451,6 +2451,55 @@ def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
     assert r_rare.status_code == 200
     assert r_rare.json()["item_stat_ranges"] is None
 
+    # Rare Hard Leather Armor: space after '+' ('Cold Resist + 9%'), flat DR ('Damage Reduced by 1' -> prop_413),
+    # and self-repair ('Repairs 1 Durability in 33 Seconds' -> prop_431), plus % DR ('Damage Reduced by 10%' -> prop_1865)
+    rare_armor = parse_tooltip_lines(
+        [
+            "Bramble Carapace",
+            "Hard Leather Armor",
+            "Defense: 23",
+            "Required Strength: 20",
+            "Required Level: 5",
+            "+15 to Attack Rating",
+            "Cold Resist + 9%",
+            "Poison resist +10%",
+            "Damage Reduced by 1",
+            "+3 to Light Radius",
+            "Repairs 1 Durability in 33 Seconds",
+        ],
+        detected_rarity="Rare",
+    )
+    assert rare_armor.stats["cold_res"] == "+9% Cold Res"
+    assert rare_armor.stats["poison_res"] == "+10% Poison Res"
+    assert rare_armor.stats["dr"] == "DR 1"
+    assert rare_armor.stats["repair_dur"] == "Repairs in 33s"
+    assert "Repairs in 33s" in rare_armor.summary_note
+    assert "+9% Cold Res" in rare_armor.summary_note
+    rare_create = build_traderie_create_url(
+        rare_armor.traderie_search_term, stats=rare_armor.stats, rarity=rare_armor.rarity
+    )
+    assert "prop_426=9" in rare_create
+    assert "prop_413=1" in rare_create
+    assert "prop_431=33" in rare_create
+    assert "prop_1865" not in rare_create
+    rare_pc = build_traderie_url(
+        rare_armor.traderie_search_term, stats=rare_armor.stats, rarity=rare_armor.rarity
+    )
+    assert "prop_426Min=9&prop_426Max=9" in rare_pc
+    assert "prop_413Min=1&prop_413Max=1" in rare_pc
+    assert "prop_431Min=33&prop_431Max=33" in rare_pc
+
+    # Percentage DR ('Damage Reduced by 10%') maps to prop_1865 instead of flat prop_413
+    shaft = parse_tooltip_lines(
+        ["Shaftstop", "Mesh Armor", "Defense: 650", "+200% Enhanced Defense", "Damage Reduced by 30%"],
+        detected_rarity="Unique",
+    )
+    shaft_create = build_traderie_create_url(
+        shaft.traderie_search_term, stats=shaft.stats, rarity=shaft.rarity, settings={"variable_stats_only": "false"}
+    )
+    assert "prop_1865=30" in shaft_create
+    assert "prop_413" not in shaft_create
+
 
 
 
