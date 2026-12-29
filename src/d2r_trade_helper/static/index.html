@@ -542,6 +542,58 @@
       font-family: Consolas, monospace;
       width: 100%;
     }
+    .stat-ac-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+    }
+    .stat-ac-wrap input {
+      width: 100%;
+      padding: 5px 9px;
+      font-size: 0.81rem;
+    }
+    .stat-ac-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 4px);
+      max-height: 220px;
+      overflow-y: auto;
+      background: #17141d;
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+      z-index: 150;
+      padding: 4px;
+    }
+    .stat-ac-menu.open { display: block; }
+    .stat-ac-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+    .stat-ac-item:hover, .stat-ac-item.active {
+      background: rgba(199, 169, 107, 0.2);
+      color: var(--gold-bright);
+    }
+    .stat-ac-grp {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .stat-ac-empty {
+      padding: 8px;
+      font-size: 0.79rem;
+      color: var(--muted);
+      text-align: center;
+    }
     .search-inline {
       flex: 0 1 135px;
       min-width: 80px;
@@ -1392,7 +1444,12 @@
             </div>
             <div id="edit-stats-list" style="display:grid; gap:6px; max-height:230px; overflow-y:auto; padding-right:2px;"></div>
             <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding-top:6px; border-top:1px solid var(--border);">
-              <select id="edit-add-stat-key" style="flex:1; min-width:180px; padding:5px 7px; font-size:0.8rem;"></select>
+              <div class="stat-ac-wrap">
+                <input type="text" id="edit-add-stat-search" autocomplete="off"
+                  placeholder="Type to search stat (e.g. All Res, FCR, Light, Sorc, MF)..." />
+                <input type="hidden" id="edit-add-stat-key" />
+                <div class="stat-ac-menu" id="edit-add-stat-menu" role="listbox"></div>
+              </div>
               <input id="edit-add-stat-val" placeholder="Value (e.g. 35)" style="width:110px; padding:5px 8px; font-size:0.82rem; font-family:Consolas,monospace;" />
               <button type="button" class="small" id="btn-edit-add-stat" style="border-color:var(--gold); color:var(--gold-bright);">+ Add Stat</button>
             </div>
@@ -1685,6 +1742,8 @@
     let editingStatsRows = [];
     let editingPreservedExtra = {};
     let zoomedItemId = null;
+    let statAcMatches = [];
+    let statAcActiveIdx = -1;
     let sharedStashCount = 0;
     let sharedStashCounts = { all: 0 };
     let lastRealmCounts = {};
@@ -2774,23 +2833,69 @@
     }
 
     function populateAddStatDropdown() {
-      const sel = $("edit-add-stat-key");
-      if (!sel || !statCatalog.length) return;
-      const groups = new Map();
+      // Kept as hook called after loadSettings(); autocomplete renders dynamically on focus/typing
+      statAcMatches = statCatalog.slice();
+      statAcActiveIdx = -1;
+    }
+
+    function filterStatAutocomplete(query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return statCatalog.slice();
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const scored = [];
       for (const entry of statCatalog) {
-        const g = entry.group || "Other";
-        if (!groups.has(g)) groups.set(g, []);
-        groups.get(g).push(entry);
+        const hay = `${entry.label} ${entry.key} ${entry.group || ""}`.toLowerCase();
+        if (!tokens.every((t) => hay.includes(t))) continue;
+        const lblLow = entry.label.toLowerCase();
+        const score = lblLow.startsWith(q) ? 0 : (entry.key.toLowerCase() === q ? 0 : (lblLow.includes(q) ? 1 : 2));
+        scored.push({ entry, score });
       }
-      const html = ['<option value="">+ Choose a stat to add...</option>'];
-      for (const [grpName, entries] of groups.entries()) {
-        html.push(`<optgroup label="${escapeHtml(grpName)}">`);
-        for (const e of entries) {
-          html.push(`<option value="${escapeHtml(e.key)}">${escapeHtml(e.label)}</option>`);
-        }
-        html.push("</optgroup>");
+      scored.sort((a, b) => a.score - b.score);
+      return scored.map((x) => x.entry);
+    }
+
+    function closeStatAutocomplete() {
+      $("edit-add-stat-menu")?.classList.remove("open");
+      statAcActiveIdx = -1;
+    }
+
+    function selectStatAutocomplete(entry) {
+      if (!entry) return;
+      $("edit-add-stat-key").value = entry.key;
+      $("edit-add-stat-search").value = entry.label;
+      closeStatAutocomplete();
+      $("edit-add-stat-val").focus();
+    }
+
+    function renderStatAutocomplete(openMenu = true) {
+      const menu = $("edit-add-stat-menu");
+      if (!menu) return;
+      const q = $("edit-add-stat-search").value;
+      statAcMatches = filterStatAutocomplete(q);
+      if (statAcActiveIdx >= statAcMatches.length) {
+        statAcActiveIdx = statAcMatches.length ? 0 : -1;
       }
-      sel.innerHTML = html.join("");
+      if (!statAcMatches.length) {
+        menu.innerHTML = '<div class="stat-ac-empty">No matching stat found</div>';
+      } else {
+        const existingKeys = new Set(editingStatsRows.map((r) => r.key));
+        menu.innerHTML = statAcMatches.map((entry, idx) => {
+          const isAct = idx === statAcActiveIdx;
+          const badge = existingKeys.has(entry.key) ? `${entry.group} • exists` : (entry.group || "");
+          return `<div class="stat-ac-item ${isAct ? "active" : ""}" role="option" data-ac-idx="${idx}">
+            <span>${escapeHtml(entry.label)}</span>
+            <span class="stat-ac-grp">${escapeHtml(badge)}</span>
+          </div>`;
+        }).join("");
+        menu.querySelectorAll("[data-ac-idx]").forEach((el) => {
+          el.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            const idx = Number(el.dataset.acIdx);
+            selectStatAutocomplete(statAcMatches[idx]);
+          });
+        });
+      }
+      if (openMenu) menu.classList.add("open");
     }
 
     function extractEditableStatValue(key, rawVal) {
@@ -2833,10 +2938,21 @@
     }
 
     function addEditStatRow() {
-      const key = $("edit-add-stat-key").value;
+      let key = $("edit-add-stat-key").value;
+      const searchTxt = $("edit-add-stat-search").value.trim();
+      if (!key && searchTxt) {
+        const exact = statCatalog.find(
+          (e) => e.label.toLowerCase() === searchTxt.toLowerCase() || e.key.toLowerCase() === searchTxt.toLowerCase()
+        );
+        const matches = exact ? [exact] : filterStatAutocomplete(searchTxt);
+        if (matches.length >= 1) {
+          key = matches[0].key;
+        }
+      }
       const val = $("edit-add-stat-val").value.trim();
       if (!key) {
-        showToast("Choose a stat from the dropdown first");
+        showToast("Type and select a stat first");
+        $("edit-add-stat-search").focus();
         return;
       }
       if (!val) {
@@ -2851,8 +2967,11 @@
         editingStatsRows.push({ key, value: val });
       }
       $("edit-add-stat-key").value = "";
+      $("edit-add-stat-search").value = "";
       $("edit-add-stat-val").value = "";
+      closeStatAutocomplete();
       renderEditStatsList();
+      $("edit-add-stat-search").focus();
     }
 
     function openEditItemModal(id) {
@@ -2895,7 +3014,9 @@
       }
       renderEditStatsList();
       $("edit-add-stat-key").value = "";
+      $("edit-add-stat-search").value = "";
       $("edit-add-stat-val").value = "";
+      closeStatAutocomplete();
       $("edit-item-modal").classList.add("open");
     }
 
@@ -2966,6 +3087,49 @@
     $("edit-item-cancel").onclick = () => $("edit-item-modal").classList.remove("open");
     $("edit-item-modal").onclick = (e) => { if (e.target.id === "edit-item-modal") $("edit-item-modal").classList.remove("open"); };
     $("btn-edit-add-stat").onclick = () => addEditStatRow();
+    $("edit-add-stat-search").addEventListener("focus", () => renderStatAutocomplete(true));
+    $("edit-add-stat-search").addEventListener("input", () => {
+      $("edit-add-stat-key").value = "";
+      statAcActiveIdx = 0;
+      renderStatAutocomplete(true);
+    });
+    $("edit-add-stat-search").addEventListener("blur", () => {
+      setTimeout(closeStatAutocomplete, 120);
+    });
+    $("edit-add-stat-search").addEventListener("keydown", (e) => {
+      const menuOpen = $("edit-add-stat-menu").classList.contains("open");
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!menuOpen) {
+          statAcActiveIdx = 0;
+          renderStatAutocomplete(true);
+          return;
+        }
+        if (statAcMatches.length) {
+          statAcActiveIdx = (statAcActiveIdx + 1) % statAcMatches.length;
+          renderStatAutocomplete(true);
+          $("edit-add-stat-menu").querySelector(".stat-ac-item.active")?.scrollIntoView({ block: "nearest" });
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (statAcMatches.length) {
+          statAcActiveIdx = (statAcActiveIdx - 1 + statAcMatches.length) % statAcMatches.length;
+          renderStatAutocomplete(true);
+          $("edit-add-stat-menu").querySelector(".stat-ac-item.active")?.scrollIntoView({ block: "nearest" });
+        }
+      } else if (e.key === "Enter") {
+        if (menuOpen && statAcMatches.length) {
+          e.preventDefault();
+          const chosen = statAcMatches[statAcActiveIdx >= 0 ? statAcActiveIdx : 0];
+          selectStatAutocomplete(chosen);
+        }
+      } else if (e.key === "Escape") {
+        if (menuOpen) {
+          e.stopPropagation();
+          closeStatAutocomplete();
+        }
+      }
+    });
     $("edit-add-stat-val").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); addEditStatRow(); }
     });
