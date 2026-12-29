@@ -4,7 +4,7 @@ A 100% local, offline Windows companion tool for **Diablo II: Resurrected** play
 
 ## Features
 
-- **Local Offline OCR & D2R Tooltip Detection:** Uses `RapidOCR` with 1px morphological Top-Hat border detection, background bleed-through filtering, color-based rarity detection (Unique, Runeword, Set, Rare, Magic, Crafted, Rune, Socketed/Ethereal, Normal), and Exocet font normalization.
+- **Local Offline D2R Exocet OCR & Tooltip Detection:** Combines neural text-line detection (`RapidOCR`) with an MIT-licensed **Diablo II: Resurrected Exocet-trained OCR model (`d2r.traineddata` via `tesserocr`)**, 1px morphological Top-Hat border detection, background bleed-through filtering, and color-based rarity detection (Unique, Runeword, Set, Rare, Magic, Crafted, Rune, Socketed/Ethereal, Normal).
 - **Safe Windows Hotkeys (`RegisterHotKey`):**
   - `Ctrl + Alt + S` — Capture active monitor around cursor, auto-crop the D2R tooltip, parse stats, and save to local inventory.
   - `Ctrl + Alt + V` — Scan an image from the Windows clipboard (e.g., after `Win + Shift + S`).

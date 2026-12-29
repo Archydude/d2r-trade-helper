@@ -162,10 +162,14 @@ _STAT_STOP_PREFIXES = (
 _UI_NOISE_PATTERNS = [
     re.compile(r"^(invent(ory)?|stash|shared|personal|horadric cube|mercenary)$", re.IGNORECASE),
     re.compile(r"^(mana|life)\s*:\s*\d+", re.IGNORECASE),
+    re.compile(r"^sell\s+value\s*:", re.IGNORECASE),
+    re.compile(r"^eligible\s+for\s+chronicle$", re.IGNORECASE),
+    re.compile(r"\bctrl\s*\+", re.IGNORECASE),
     re.compile(r"(ctrl|shift|alt)\s*[\+\-]?\s*(left|right)?\s*cl[i1l]ck", re.IGNORECASE),
-    re.compile(r"(left|right)\s*cl[i1l]ck\s+t[o0θ]", re.IGNORECASE),
+    re.compile(r"(left|right)\s*c[il1]{1,2}ck\s+t[oe0θ]", re.IGNORECASE),
     re.compile(r"h[oe0θ]ld\s+sh[i1l]ft.*c[o0θ]m?[i1l]?m?[i1l]?p[a@]re", re.IGNORECASE),
-    re.compile(r"m[il1]?[o0θ]ve\s+t[o0θ]\s+([i1l]nvent|h[o0θ]radric|stash|cube)", re.IGNORECASE),
+    re.compile(r"m[il1]?[oe0θ]ve\s+t[oe0θ]\s+([i1l]nvent|h[oe0θ]radric|stash|cube)", re.IGNORECASE),
+    re.compile(r"h[oe0θ]radric\s+cube", re.IGNORECASE),
     re.compile(r"^\d[\d,\s]*$"),  # standalone gold numbers
 ]
 
@@ -1158,6 +1162,70 @@ _MATERIAL_EXACT_NAMES = {
 }
 
 
+CANONICAL_MATERIAL_NAMES: list[str] = [
+    # Pandemonium Keys & Organs
+    "Key of Terror",
+    "Key of Hate",
+    "Key of Destruction",
+    "Diablo's Horn",
+    "Mephisto's Brain",
+    "Baal's Eye",
+    # Respec Essences & Token of Absolution (orange text in D2R, never Crafted equipment!)
+    "Twisted Essence of Suffering",
+    "Charged Essence of Hatred",
+    "Burning Essence of Terror",
+    "Festering Essence of Destruction",
+    "Token of Absolution",
+    # Reign of the Warlock Worldstone Shards & Colossal Ancient Statues
+    "Worldstone Shard",
+    "Western Worldstone Shard",
+    "Eastern Worldstone Shard",
+    "Southern Worldstone Shard",
+    "Deep Worldstone Shard",
+    "Northern Worldstone Shard",
+    "Tainted Worldstone Shard",
+    "Talic's Anguish",
+    "Korlic's Pain",
+    "Madawc's Ire",
+    "Bul-Kathos' Nightmare",
+    "Worusk's End",
+    # Stackable endgame/utility materials
+    "Standard of Heroes",
+    "Rejuvenation Potion",
+    "Full Rejuvenation Potion",
+]
+
+_MATERIAL_BY_LOWER = {m.lower(): m for m in CANONICAL_MATERIAL_NAMES}
+_MATERIAL_BY_EO = {_exocet_o_norm(m): m for m in CANONICAL_MATERIAL_NAMES}
+_MATERIAL_BY_NO_OF = {
+    _exocet_o_norm(re.sub(r"\bof\b", "", m, flags=re.IGNORECASE)): m
+    for m in CANONICAL_MATERIAL_NAMES
+}
+
+
+def _match_canonical_material(title: str) -> str | None:
+    """Match a noisy or clean tooltip title to a canonical D2R Shared-Stash Material."""
+    clean = re.sub(r"\s+", " ", (title or "").strip()).lower()
+    if not clean or len(clean) < 8:
+        return None
+    if clean in _MATERIAL_BY_LOWER:
+        return _MATERIAL_BY_LOWER[clean]
+    eo = _exocet_o_norm(clean)
+    if eo in _MATERIAL_BY_EO:
+        return _MATERIAL_BY_EO[eo]
+    eo_no_of = _exocet_o_norm(re.sub(r"\bof\b", "", clean))
+    if eo_no_of in _MATERIAL_BY_NO_OF:
+        return _MATERIAL_BY_NO_OF[eo_no_of]
+    # Fuzzy match for minor Exocet OCR errors (e.g., "Ky of Destruction", "Burning Essence Terror")
+    hits = difflib.get_close_matches(eo, list(_MATERIAL_BY_EO.keys()), n=1, cutoff=0.80)
+    if hits:
+        return _MATERIAL_BY_EO[hits[0]]
+    hits_no_of = difflib.get_close_matches(eo_no_of, list(_MATERIAL_BY_NO_OF.keys()), n=1, cutoff=0.82)
+    if hits_no_of:
+        return _MATERIAL_BY_NO_OF[hits_no_of[0]]
+    return None
+
+
 def classify_auto_shared_tab(name: str, base_type: str = "", rarity: str = "") -> str | None:
     """Return 'Gems', 'Materials', or 'Runes' if an item auto-routes to a Shared Stash tab."""
     nm = re.sub(r"\s+", " ", (name or "").strip()).lower()
@@ -1402,6 +1470,21 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
             traderie_search_term=gem_name,
             traderie_url=build_traderie_url(gem_name),
             summary_note=gem_name,
+            raw_text=raw_text,
+        )
+
+    # Check if this is a D2R Material (Essences, Token of Absolution, Keys, Organs, Worldstone Shards, Statues, Rejuv)
+    # Note: Essences & Token of Absolution render in orange text (looks like 'Crafted'), so handle before Crafted/Rare!
+    matched_mat = _match_canonical_material(first_clean)
+    if matched_mat:
+        return ParsedItem(
+            name=matched_mat,
+            base_type="Material",
+            rarity="Material",
+            stats={},
+            traderie_search_term=matched_mat,
+            traderie_url=build_traderie_url(matched_mat),
+            summary_note=matched_mat,
             raw_text=raw_text,
         )
 

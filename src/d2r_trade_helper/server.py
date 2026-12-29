@@ -61,6 +61,7 @@ class CharacterCreateRequest(BaseModel):
 
 
 class CharacterUpdateRequest(BaseModel):
+    name: str | None = None
     char_class: str | None = None
     role: str | None = None
     mode: str | None = None
@@ -159,12 +160,15 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             for k, v in body.model_dump().items()
             if k != "sync_items" and v is not None
         }
-        res = db.update_character(
-            char_id,
-            payload,
-            sync_items=body.sync_items,
-            db_path=db_path,
-        )
+        try:
+            res = db.update_character(
+                char_id,
+                payload,
+                sync_items=body.sync_items,
+                db_path=db_path,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         if not res:
             raise HTTPException(status_code=404, detail="Character not found")
         return res

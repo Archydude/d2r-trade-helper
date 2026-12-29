@@ -1177,6 +1177,17 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert "prop_Ladder=false" in druid_items[0]["traderie_create_url"]
     assert "prop_Mode=softcore" in druid_items[0]["traderie_create_url"]
 
+    # Rename character: updates character + all its items & mule_location cleanly; rejects reserved/duplicate names
+    r_ren = client.patch(f"/api/characters/{druid_id}", json={"name": "WindDruid"})
+    assert r_ren.status_code == 200
+    assert r_ren.json()["character"]["name"] == "WindDruid"
+    assert r_ren.json()["renamed_items"] == 1
+    wind_items = client.get("/api/items?character=WindDruid").json()["items"]
+    assert len(wind_items) == 1
+    assert wind_items[0]["mule_location"] == "WindDruid / Personal"
+    assert client.patch(f"/api/characters/{druid_id}", json={"name": "Shared Stash"}).status_code == 400
+    assert client.patch(f"/api/characters/{druid_id}", json={"name": "HcBarb"}).status_code == 400
+
     # HcBarb is still Ladder Hardcore until season reset runs for Hardcore
     hc_items_before = client.get("/api/items?character=HcBarb").json()["items"]
     assert len(hc_items_before) == 1
@@ -1214,6 +1225,41 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert classify_auto_shared_tab("Death", "Decapitator", "Runeword") is None
     assert classify_auto_shared_tab("Tancred's Skull", "Bone Helm", "Set") is None
     assert classify_auto_shared_tab("Jewel of Daring", "Jewel", "Magic") is None
+
+    # Orange D2R Materials (Essences, Token of Absolution, Keys) must NEVER become Crafted equipment or Horadric Cube footer
+    tw_ess = parse_tooltip_lines(
+        [
+            "TwistEd EssencE Suffering",
+            "CTRL + SHIFT + LEFT Ciick to meve Te HORAdRIC CUBE",
+            "CTRL + LEFT CLICK TO MOVE TO INVENTORY",
+        ],
+        detected_rarity="Crafted",
+    )
+    assert tw_ess.name == "Twisted Essence of Suffering"
+    assert tw_ess.base_type == "Material"
+    assert tw_ess.rarity == "Material"
+    assert "prop_Rarity=" not in build_traderie_create_url(tw_ess.traderie_search_term, rarity=tw_ess.rarity)
+    assert classify_auto_shared_tab(tw_ess.name, tw_ess.base_type, tw_ess.rarity) == "Materials"
+
+    tok = parse_tooltip_lines(["TeKEn ABSOLuTION"], detected_rarity="Crafted")
+    assert tok.name == "Token of Absolution"
+    assert tok.base_type == "Material"
+    assert tok.rarity == "Material"
+
+    key_d = parse_tooltip_lines(["Ky of Destruction", "Ctrl + Left Click to Move to Inventory"], detected_rarity="Normal")
+    assert key_d.name == "Key of Destruction"
+    assert key_d.base_type == "Material"
+
+    burn = parse_tooltip_lines(["Burning Essence 田 Terror"], detected_rarity="Crafted")
+    assert burn.name == "Burning Essence of Terror"
+    assert burn.base_type == "Material"
+
+    vend_jewel = parse_tooltip_lines(
+        ["Sell Value: 500", "Jewel", "Can be Inserted into Socketed Items", "Unidentified"],
+        detected_rarity="Rare",
+    )
+    assert vend_jewel.name == "Jewel"
+    assert vend_jewel.base_type == "Jewel"
 
     # Scanning a Gem onto a Ladder Hardcore character keeps Ladder Hardcore realm but routes to Shared Stash / Gems
     db.create_character("GemCarrier", char_class="Sorceress", role="Main", mode="Hardcore", ladder="Ladder", db_path=db_file)

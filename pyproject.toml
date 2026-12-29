@@ -12,6 +12,7 @@ dependencies = [
     "pyperclip>=1.11.0",
     "python-multipart>=0.0.37",
     "rapidocr-onnxruntime>=1.4.4",
+    "tesserocr>=2.13.0",
     "uvicorn>=0.58.0",
 ]
 

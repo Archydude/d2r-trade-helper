@@ -373,8 +373,24 @@ def update_character(
         existing = conn.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
         if not existing:
             return None
-        char_name = existing["name"]
+        old_name = existing["name"]
+        char_name = old_name
         updates: dict[str, str] = {}
+        if fields.get("name") is not None:
+            new_name = str(fields["name"]).strip()
+            if not new_name:
+                raise ValueError("Character name cannot be empty")
+            if new_name.lower() == "shared stash":
+                raise ValueError("'Shared Stash' is reserved for shared stash tabs")
+            dup = conn.execute(
+                "SELECT id FROM characters WHERE LOWER(name) = LOWER(?) AND id != ?",
+                (new_name, char_id),
+            ).fetchone()
+            if dup:
+                raise ValueError(f"Character '{new_name}' already exists")
+            if new_name != old_name:
+                updates["name"] = new_name
+                char_name = new_name
         if fields.get("char_class") is not None:
             updates["char_class"] = str(fields["char_class"]).strip()
         if fields.get("role") is not None:
@@ -385,16 +401,50 @@ def update_character(
             updates["ladder"] = "Non-Ladder" if "non" in str(fields["ladder"]).strip().lower() else "Ladder"
 
         moved_items = 0
+        renamed_items = 0
+        now = _now_iso()
         if updates:
             sets = ", ".join(f"{k} = ?" for k in updates)
             conn.execute(f"UPDATE characters SET {sets} WHERE id = ?", list(updates.values()) + [char_id])
+
+            if "name" in updates:
+                item_rows = conn.execute(
+                    "SELECT id, stash_tab FROM items WHERE character_name = ?",
+                    (old_name,),
+                ).fetchall()
+                for ir in item_rows:
+                    new_loc = _compose_mule_location(char_name, ir["stash_tab"] or "Personal")
+                    conn.execute(
+                        "UPDATE items SET character_name = ?, mule_location = ?, updated_at = ? WHERE id = ?",
+                        (char_name, new_loc, now, ir["id"]),
+                    )
+                renamed_items = len(item_rows)
+                active_ch = conn.execute(
+                    "SELECT value FROM settings WHERE key = 'current_character'"
+                ).fetchone()
+                if active_ch and active_ch["value"] == old_name:
+                    active_tb_row = conn.execute(
+                        "SELECT value FROM settings WHERE key = 'current_tab'"
+                    ).fetchone()
+                    active_tb = active_tb_row["value"] if active_tb_row else "Personal"
+                    conn.execute(
+                        "INSERT INTO settings (key, value) VALUES ('current_character', ?) "
+                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        (char_name,),
+                    )
+                    conn.execute(
+                        "INSERT INTO settings (key, value) VALUES ('current_mule', ?) "
+                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        (_compose_mule_location(char_name, active_tb),),
+                    )
+
             if sync_items and ("mode" in updates or "ladder" in updates):
                 new_mode = updates.get("mode", existing["mode"])
                 new_ladder = updates.get("ladder", existing["ladder"])
                 cur = conn.execute(
                     "UPDATE items SET mode = ?, ladder = ?, updated_at = ? "
                     "WHERE character_name = ? AND (mode != ? OR ladder != ?)",
-                    (new_mode, new_ladder, _now_iso(), char_name, new_mode, new_ladder),
+                    (new_mode, new_ladder, now, char_name, new_mode, new_ladder),
                 )
                 moved_items = int(cur.rowcount)
                 # Keep active scanner settings in sync if this character is currently active
@@ -419,7 +469,7 @@ def update_character(
         ).fetchone()["cnt"]
     d = dict(row)
     d["item_count"] = int(cnt)
-    return {"character": d, "moved_items": moved_items}
+    return {"character": d, "moved_items": moved_items, "renamed_items": renamed_items}
 
 
 def migrate_character_to_non_ladder(

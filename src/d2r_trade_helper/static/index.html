@@ -237,7 +237,7 @@
     .rarity-Set { color: var(--set); }
     .rarity-Rare { color: var(--rare); }
     .rarity-Magic { color: var(--magic); }
-    .rarity-Crafted, .rarity-Rune { color: var(--crafted); }
+    .rarity-Crafted, .rarity-Rune, .rarity-Material { color: var(--crafted); }
     .rarity-Socketed { color: var(--socketed); }
     .rarity-Normal { color: #ffffff; }
     .item-sub {
@@ -469,6 +469,15 @@
       line-height: 1;
     }
     .char-chip .chip-del:hover { color: var(--danger); background: transparent; }
+    .char-chip .chip-edit-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 3px;
+      font-size: 0.78rem;
+      line-height: 1;
+    }
+    .char-chip .chip-edit-btn:hover { color: var(--gold-bright); background: transparent; }
     .realm-tag {
       font-size: 0.69rem;
       font-weight: 600;
@@ -819,6 +828,7 @@
           <option value="Runeword">Runeword</option>
           <option value="Set">Set</option>
           <option value="Rune">Rune</option>
+          <option value="Material">Material</option>
           <option value="Rare">Rare</option>
           <option value="Magic">Magic</option>
           <option value="Crafted">Crafted</option>
@@ -1016,6 +1026,7 @@
         const nlBtn = (c.ladder || "Ladder") === "Ladder"
           ? `<button type="button" class="chip-nl-btn" title="Season ended? Move ${escapeHtml(c.name)} &amp; its items to Non-Ladder ${escapeHtml(c.mode || 'Softcore')}" onclick="event.stopPropagation(); migrateCharToNonLadder(${c.id}, '${escapeHtml(c.name)}', '${escapeHtml(c.mode || 'Softcore')}', ${c.item_count})">→ NL</button>`
           : "";
+        const editBtn = `<button type="button" class="chip-edit-btn" title="Rename character" onclick="event.stopPropagation(); renameCharacter(${c.id}, '${escapeHtml(c.name)}')">✎</button>`;
         const delBtn = currentCharacters.length > 1
           ? `<button type="button" class="chip-del" title="Remove character" onclick="event.stopPropagation(); deleteCharacter(${c.id}, '${escapeHtml(c.name)}')">×</button>`
           : "";
@@ -1024,6 +1035,7 @@
           ${meta ? `<span class="role-tag">${escapeHtml(meta)}</span>` : ""}
           <span class="realm-tag ${ri.cls}">${ri.full}</span>
           <span style="color:var(--muted); font-size:0.75rem;">(${c.item_count})</span>
+          ${editBtn}
           ${nlBtn}
           ${delBtn}
         </div>`;
@@ -1044,6 +1056,32 @@
       }
       box.innerHTML = chips.join("");
       updateSeasonControls();
+    }
+
+    async function renameCharacter(id, oldName) {
+      const entered = window.prompt(`Rename character "${oldName}" to:`, oldName);
+      if (entered === null) return;
+      const newName = entered.trim();
+      if (!newName || newName === oldName) return;
+      try {
+        const res = await api(`/api/characters/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: newName }),
+        });
+        if ($("current-character").value === oldName) {
+          $("current-character").value = res.character.name;
+        }
+        if ($("filter-char").value === oldName) {
+          $("filter-char").value = res.character.name;
+        }
+        await loadCharacters();
+        await loadSettings();
+        await loadItems();
+        showToast(`Renamed "${oldName}" → "${res.character.name}" (${res.renamed_items} item(s) updated)`);
+      } catch (err) {
+        showToast(err.message);
+      }
     }
 
     async function migrateCharToNonLadder(id, name, mode, itemCount) {

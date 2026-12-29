@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+import threading
 from typing import Sequence
 
 import cv2
@@ -11,6 +13,10 @@ from PIL import Image
 from rapidocr_onnxruntime import RapidOCR
 
 _OCR_INSTANCE: RapidOCR | None = None
+_TESSDATA_DIR = Path(__file__).resolve().parent / "data" / "tessdata"
+_EXOCET_API = None
+_EXOCET_CHECKED = False
+_EXOCET_LOCK = threading.Lock()
 
 
 def get_ocr_engine() -> RapidOCR:
@@ -18,6 +24,31 @@ def get_ocr_engine() -> RapidOCR:
     if _OCR_INSTANCE is None:
         _OCR_INSTANCE = RapidOCR()
     return _OCR_INSTANCE
+
+
+def get_exocet_api():
+    """Return a cached tesserocr PyTessBaseAPI loaded with the D2R Exocet model (or None if unavailable)."""
+    global _EXOCET_API, _EXOCET_CHECKED
+    if _EXOCET_CHECKED:
+        return _EXOCET_API
+    with _EXOCET_LOCK:
+        if _EXOCET_CHECKED:
+            return _EXOCET_API
+        _EXOCET_CHECKED = True
+        traineddata = _TESSDATA_DIR / "d2r.traineddata"
+        if not traineddata.is_file():
+            return None
+        try:
+            import tesserocr
+
+            _EXOCET_API = tesserocr.PyTessBaseAPI(
+                path=str(_TESSDATA_DIR),
+                lang="d2r",
+                psm=tesserocr.PSM.SINGLE_LINE,
+            )
+        except Exception:
+            _EXOCET_API = None
+    return _EXOCET_API
 
 
 @dataclass
@@ -360,7 +391,7 @@ def _find_framed_d2r_tooltip(
 
         # If the top border of a tooltip was broken, near y=0, or overlapped by Inventory UI, expand upward!
         expanded_top = _expand_tooltip_upward(gray, thin_h_raw, thin_v, x, min(w, x + bw), y_top)
-        if (y_top - expanded_top) >= 40:
+        if (y_top - expanded_top) >= 24:
             y_lines = [expanded_top] + [s[1] for s in g]
         else:
             y_lines = [s[1] for s in g]
@@ -382,16 +413,17 @@ def _find_framed_d2r_tooltip(
         if bh < 45 or bh > h:
             continue
 
-        # Trim 1-line (~35-48px) OR 2-line/3-line (~58-135px) bottom action footer ONLY when genuine bottom border was found
+        # Trim 1-line (~35-48px) OR 2-line/3-line (~58-140px) bottom action footer ONLY when genuine bottom border was found
+        # Allow single-line item titles (e.g. Essences, Tokens, Keys, Runes) with upper_h >= 24px
         crop_bot = full_bot
         if not expanded_down and len(y_lines) >= 3:
             last_gap = y_lines[-1] - y_lines[-2]
             upper_h = y_lines[-2] - full_top
-            if 22 <= last_gap <= 140 and upper_h >= 50:
+            if 22 <= last_gap <= 140 and upper_h >= 24:
                 crop_bot = y_lines[-2]
 
         body_h = crop_bot - full_top
-        if body_h < 40:
+        if body_h < 22:
             continue
 
         # Expand horizontally if a vertical Inventory/Stash frame pillar broke the 1px horizontal border mid-tooltip
@@ -650,17 +682,89 @@ def _merge_ocr_boxes(raw_results: list) -> list[OcrLine]:
     return lines
 
 
+def _prep_crop_for_exocet(rgb_crop: np.ndarray, scale: float = 2.5) -> Image.Image:
+    """Build a crisp black-text-on-white crop for the D2R Exocet Tesseract model."""
+    mc = rgb_crop.max(axis=2)
+    up = cv2.resize(mc, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    peak = max(120.0, float(np.percentile(up, 99)))
+    lo = max(45.0, peak * 0.28)
+    hi = max(lo + 40.0, peak * 0.92)
+    norm = np.clip((up.astype(np.float32) - lo) * (255.0 / (hi - lo)), 0, 255)
+    inv = (255.0 - norm).astype(np.uint8)
+    inv = cv2.copyMakeBorder(inv, 14, 14, 18, 18, cv2.BORDER_CONSTANT, value=255)
+    return Image.fromarray(inv)
+
+
+def _detect_line_boxes(
+    rgb: np.ndarray,
+    bgr_padded: np.ndarray,
+    scale: float,
+    pad: int,
+    engine: RapidOCR,
+) -> list[tuple[int, int, int, int]]:
+    """Use RapidOCR's neural DBNet text detector to locate tight, ordered tooltip text lines."""
+    h, w = rgb.shape[:2]
+    dt_boxes, _ = engine.text_det(bgr_padded)
+    if dt_boxes is None or len(dt_boxes) == 0:
+        return []
+
+    raw: list[tuple[int, int, int, int]] = []
+    for pts in dt_boxes:
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ox1 = max(0, int((min(xs) - pad) / scale))
+        oy1 = max(0, int((min(ys) - pad) / scale))
+        ox2 = min(w, int((max(xs) - pad) / scale))
+        oy2 = min(h, int((max(ys) - pad) / scale))
+        if ox2 - ox1 < 4 or oy2 - oy1 < 4:
+            continue
+        # Reject dim background bleed-through (e.g. 'INVENTORY' behind translucent tooltip ~p95 50-75)
+        patch = rgb[oy1:oy2, ox1:ox2]
+        if patch.size > 0 and float(np.percentile(patch.max(axis=2), 95)) < 100.0:
+            continue
+        raw.append((oy1, oy2, ox1, ox2))
+
+    if not raw:
+        return []
+
+    raw.sort(key=lambda r: ((r[0] + r[1]) / 2.0, r[2]))
+    grouped: list[list[tuple[int, int, int, int]]] = []
+    for box in raw:
+        cy = (box[0] + box[1]) / 2.0
+        bh = max(1, box[1] - box[0])
+        if not grouped:
+            grouped.append([box])
+            continue
+        last = grouped[-1]
+        ref_cy = sum((x[0] + x[1]) / 2.0 for x in last) / len(last)
+        ref_h = max(1.0, sum(x[1] - x[0] for x in last) / len(last))
+        if abs(cy - ref_cy) <= max(bh, ref_h) * 0.55:
+            last.append(box)
+        else:
+            grouped.append([box])
+
+    merged: list[tuple[int, int, int, int]] = []
+    for row in grouped:
+        # Generous horizontal padding (+6px) preserves Exocet curved left 'J', '+' and '-'
+        x1 = max(0, min(r[2] for r in row) - 6)
+        y1 = max(0, min(r[0] for r in row) - 2)
+        x2 = min(w, max(r[3] for r in row) + 6)
+        y2 = min(h, max(r[1] for r in row) + 2)
+        merged.append((x1, y1, x2, y2))
+    return merged
+
+
 def run_ocr_on_image(
     image: Image.Image,
     cursor_pos: tuple[int, int] | None = None,
     auto_crop: bool = True,
 ) -> OcrResult:
-    """Detect D2R tooltip, run RapidOCR, and classify rarity by title color."""
+    """Detect D2R tooltip, run Exocet-trained OCR (with RapidOCR detector + fallback), and classify rarity."""
     cropped = detect_tooltip_crop(image, cursor_pos=cursor_pos) if auto_crop else image.convert("RGB")
     rgb = np.array(cropped)
     h, w = rgb.shape[:2]
 
-    # Upscale small crops for crisp Exocet text recognition + add dark margin
+    # Upscale small crops for crisp Exocet text detection + add dark margin
     scale = 2.0 if max(w, h) < 900 else 1.5
     pad = 24
     resized = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
@@ -670,23 +774,63 @@ def run_ocr_on_image(
     bgr = cv2.cvtColor(padded, cv2.COLOR_RGB2BGR)
 
     engine = get_ocr_engine()
-    raw_results, _ = engine(bgr)
-    scaled_lines = _merge_ocr_boxes(raw_results or [])
-
+    exocet_api = get_exocet_api()
     lines: list[OcrLine] = []
-    for ln in scaled_lines:
-        x1, y1, x2, y2 = ln.bbox
-        ox1 = max(0, int((x1 - pad) / scale))
-        oy1 = max(0, int((y1 - pad) / scale))
-        ox2 = min(w, int((x2 - pad) / scale))
-        oy2 = min(h, int((y2 - pad) / scale))
-        # Reject dim background bleed-through (e.g. 'INVENTORY' behind translucent tooltip ~p95 50-75)
-        patch = rgb[oy1:oy2, ox1:ox2]
-        if patch.size > 0 and float(np.percentile(patch.max(axis=2), 95)) < 100.0:
-            continue
-        lines.append(OcrLine(text=ln.text, confidence=ln.confidence, bbox=(ox1, oy1, ox2, oy2)))
 
-    detected_rarity = classify_title_rarity(rgb, [ln.bbox for ln in lines[:2]])
+    if exocet_api is not None:
+        line_boxes = _detect_line_boxes(rgb, bgr, scale, pad, engine)
+        if line_boxes:
+            with _EXOCET_LOCK:
+                for (ox1, oy1, ox2, oy2) in line_boxes:
+                    crop_rgb = rgb[oy1:oy2, ox1:ox2]
+                    if crop_rgb.size == 0:
+                        continue
+                    exocet_api.SetImage(_prep_crop_for_exocet(crop_rgb))
+                    txt = exocet_api.GetUTF8Text().strip()
+                    conf = max(0.0, min(1.0, float(exocet_api.MeanTextConf()) / 100.0))
+
+                    # Dual-engine confidence handoff: Exocet d2r.traineddata scores 0.90-0.96 on real D2R
+                    # Exocet lines (skipping RapidOCR rec completely for speed), whereas on tricky lines
+                    # (Runeword formulas, clipped glyphs, or non-Exocet fonts) RapidOCR rec acts as verifier.
+                    if not txt or conf < 0.88:
+                        try:
+                            rec_crop = cv2.cvtColor(
+                                cv2.resize(crop_rgb, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC),
+                                cv2.COLOR_RGB2BGR,
+                            )
+                            rec_res, _ = engine.text_rec([rec_crop])
+                            if rec_res and rec_res[0]:
+                                r_txt, r_conf = str(rec_res[0][0]).strip(), float(rec_res[0][1])
+                                has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in r_txt)
+                                if r_txt and not has_cjk and (not txt or r_conf > conf + 0.03):
+                                    txt, conf = r_txt, r_conf
+                        except Exception:
+                            pass
+
+                    if txt:
+                        lines.append(OcrLine(text=txt, confidence=conf, bbox=(ox1, oy1, ox2, oy2)))
+
+    # Full RapidOCR fallback when Exocet model is unavailable or produced no lines
+    if not lines:
+        raw_results, _ = engine(bgr)
+        scaled_lines = _merge_ocr_boxes(raw_results or [])
+        for ln in scaled_lines:
+            x1, y1, x2, y2 = ln.bbox
+            ox1 = max(0, int((x1 - pad) / scale))
+            oy1 = max(0, int((y1 - pad) / scale))
+            ox2 = min(w, int((x2 - pad) / scale))
+            oy2 = min(h, int((y2 - pad) / scale))
+            patch = rgb[oy1:oy2, ox1:ox2]
+            if patch.size > 0 and float(np.percentile(patch.max(axis=2), 95)) < 100.0:
+                continue
+            lines.append(OcrLine(text=ln.text, confidence=ln.confidence, bbox=(ox1, oy1, ox2, oy2)))
+
+    # Skip vendor 'Sell Value: ...' line when determining the item title rarity color
+    rarity_boxes = [
+        ln.bbox for ln in lines[:3]
+        if not ln.text.strip().lower().startswith("sell value")
+    ] or [ln.bbox for ln in lines[:2]]
+    detected_rarity = classify_title_rarity(rgb, rarity_boxes)
     avg_conf = (sum(ln.confidence for ln in lines) / len(lines)) if lines else 0.0
 
     return OcrResult(
