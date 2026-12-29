@@ -22,69 +22,36 @@ A **100% local, offline Windows companion tool** for **Diablo II: Resurrected** 
 
 ---
 
-## Full Windows Installation Guide (Step-by-Step)
+## Quick Windows Installation (No Command Line Needed!)
 
 > **System Requirements:** Windows 10 or Windows 11 (64-bit).  
-> You do **not** need to install Python or Tesseract manually — **`uv`** automatically downloads Python 3.13 and installs the self-contained Exocet OCR wheel for you.
+> You do **not** need to install Python, Git, or Tesseract — **`run.bat`** sets up everything automatically on first launch.
 
-### Option A — Install from a GitHub Release ZIP (Easiest, no Git required)
+### Option A — One-Click Release ZIP (Easiest — Recommended)
 
-1. **Install `uv` (Python package & runtime manager):**  
-   Open **PowerShell** (press `Win`, type `PowerShell`, press `Enter`) and run:
-   ```powershell
-   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-   ```
-2. **Close and reopen PowerShell**, then verify `uv` is ready:
-   ```powershell
-   uv --version
-   ```
-3. **Download and extract the app:**
-   - Go to the [GitHub Releases](https://github.com/Archydude/d2r-trade-helper/releases) page and download the latest `d2r-trade-helper-vX.Y.Z.zip`.
-   - Extract the ZIP into a permanent folder (for example: `D:\D2R Trade Helper`).
-4. **Install dependencies (first time only):**  
-   In PowerShell, navigate into the extracted folder and run `uv sync`:
-   ```powershell
-   cd "D:\D2R Trade Helper"
-   uv sync
-   ```
-   *(First run downloads Python 3.13 if missing, plus RapidOCR, tesserocr, FastAPI, and OpenCV into a local `.venv` folder inside the project.)*
-5. **Launch D2R Trade Helper:**  
-   Double-click **`run.bat`** in the folder, or run in PowerShell:
-   ```powershell
-   uv run d2r-trade-helper
-   ```
-   Your browser will automatically open **`http://127.0.0.1:8765`**.
+1. Go to the [GitHub Releases](https://github.com/Archydude/d2r-trade-helper/releases/latest) page and download **`d2r-trade-helper-vX.Y.Z.zip`** (~13 MB).
+2. Right-click the ZIP → **Extract All...** into a permanent folder (for example: `D:\D2R Trade Helper`).
+3. **Double-click `run.bat`** inside the extracted folder.
+   - On the very first launch, `run.bat` automatically installs `uv`, downloads Python 3.13, and installs the offline Exocet OCR engine (~30–60 seconds, one time only).
+   - Every launch after that opens **`http://127.0.0.1:8765`** in seconds!
+   - Keep the window open (you can minimize it) while playing D2R.
 
 ---
 
-### Option B — Install via Git (Recommended for Developers & Instant Git Updates)
+### Option B — Install via Git (For Developers)
 
 1. **Install Git** (skip if `git --version` already works):
    ```powershell
    winget install --id Git.Git -e --source winget
    ```
-2. **Install `uv`** (skip if `uv --version` already works):
-   ```powershell
-   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-   ```
-3. **Close and reopen PowerShell** so both `git` and `uv` are on your `PATH`, then verify:
-   ```powershell
-   git --version
-   uv --version
-   ```
-4. **Clone the repository and install dependencies:**
+2. **Clone the repository:**
    ```powershell
    cd D:\
    git clone https://github.com/Archydude/d2r-trade-helper.git "D2R Trade Helper"
-   cd "D:\D2R Trade Helper"
-   uv sync
+   cd "D2R Trade Helper"
    ```
-5. **Start the app:**  
-   Double-click **`run.bat`**, or run:
-   ```powershell
-   uv run d2r-trade-helper
-   ```
-   *(Optional: pass `--no-browser` if you don't want a browser tab opened automatically, or `--port 8766` to use a different port.)*
+3. **Double-click `run.bat`** (automatically installs `uv` and `.venv` on first run and starts the dashboard).
+   *(Or run `uv run d2r-trade-helper --no-browser` / `--port 8766` from PowerShell.)*
 
 ---
 
