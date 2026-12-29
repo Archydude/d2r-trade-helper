@@ -3049,7 +3049,7 @@
       $("edit-socketed-runes").value = Array.isArray(st.socketed_runes) ? st.socketed_runes.join(", ") : "";
       $("edit-skills-text").value = Array.isArray(st.skills) ? st.skills.join("\n") : "";
 
-      const skipKeys = new Set(["unidentified", "superior", "socketed_runes", "skills", "minus_res", "plus_elem", "light_dmg", "unid_candidates"]);
+      const skipKeys = new Set(["unidentified", "superior", "socketed_runes", "skills", "minus_res", "plus_elem", "fire_dmg", "light_dmg", "cold_dmg", "unid_candidates"]);
       editingPreservedExtra = {};
       if (st.unid_candidates) editingPreservedExtra.unid_candidates = st.unid_candidates;
 

@@ -1099,11 +1099,24 @@ def _extract_stats(lines: list[str]) -> tuple[dict[str, str | int | list[str]], 
         if m:
             stats["light_radius"] = f"+{m.group(1)} Light Rad"
 
-        m = re.search(r"adds\s*(\d+)\s*[-–]\s*(\d+)\s*lightning damage", low)
-        if m:
-            stats["min_light_dmg"] = int(m.group(1))
-            stats["max_light_dmg"] = int(m.group(2))
-            stats["light_dmg"] = f"Adds {m.group(1)}-{m.group(2)} Light Dmg"
+        for elem_pat, min_k, max_k, disp_k, elem_lbl in (
+            ("lightning", "min_light_dmg", "max_light_dmg", "light_dmg", "Light"),
+            ("cold", "min_cold_dmg", "max_cold_dmg", "cold_dmg", "Cold"),
+            ("fire", "min_fire_dmg", "max_fire_dmg", "fire_dmg", "Fire"),
+        ):
+            m = re.search(rf"adds\s*(\d+)\s*[-–]\s*(\d+)\s*{elem_pat}\s+damage\b", low)
+            if m:
+                mn, mx = int(m.group(1)), int(m.group(2))
+                stats[min_k] = mn
+                stats[max_k] = mx
+                stats[disp_k] = f"+{mn} {elem_lbl} Dmg" if mn == mx else f"Adds {mn}-{mx} {elem_lbl} Dmg"
+            else:
+                m = re.search(rf"(?<![%\w])\+\s*(\d+)\s*(?:to\s+)?{elem_pat}\s+damage\b", low)
+                if m:
+                    val = int(m.group(1))
+                    stats[min_k] = val
+                    stats[max_k] = val
+                    stats[disp_k] = f"+{val} {elem_lbl} Dmg"
 
         m = re.search(r"\+?\s*(\d+)\s*maximum stamina", low)
         if m:
@@ -1289,12 +1302,16 @@ TRADERIE_STAT_PROP_IDS: dict[str, int] = {
     "skill_passive_magic": 455,  # +X to Passive and Magic Skills (Amazon Only)
     "skill_jav_spear": 456,  # +X to Javelin and Spear Skills (Amazon Only)
     "ias": 457,             # +X% Increased Attack Speed
+    "min_fire_dmg": 458,    # +X to Minimum Fire Damage
+    "max_fire_dmg": 459,    # +X to Maximum Fire Damage
     "mf": 461,              # X% Better Chance of Getting Magic Items
     "life_leech": 462,      # X% Life stolen per hit
     "mana_leech": 463,      # X% Mana stolen per hit
     "min_light_dmg": 478,   # +X to Minimum Lightning Damage
     "max_light_dmg": 479,   # +X to Maximum Lightning Damage
     "frw": 480,             # +X% Faster Run/Walk
+    "min_cold_dmg": 482,    # +X to Minimum Cold Damage
+    "max_cold_dmg": 483,    # +X to Maximum Cold Damage
     "skill_druid": 488,     # +X to Druid Skill Levels
     "skill_necro": 498,     # +X to Necromancer Skill Levels
     "ed_dmg": 510,          # +X% Enhanced Damage
@@ -1354,8 +1371,12 @@ EDITABLE_STAT_CATALOG: list[dict[str, str]] = [
     {"key": "max_dmg", "label": "+Maximum Damage", "group": "Defense & Damage", "kind": "int"},
     {"key": "ar", "label": "+Attack Rating", "group": "Defense & Damage", "kind": "int"},
     {"key": "crushing_blow", "label": "+% Crushing Blow", "group": "Defense & Damage", "kind": "int"},
+    {"key": "min_fire_dmg", "label": "+Min Fire Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "max_fire_dmg", "label": "+Max Fire Damage", "group": "Defense & Damage", "kind": "int"},
     {"key": "min_light_dmg", "label": "+Min Lightning Damage", "group": "Defense & Damage", "kind": "int"},
     {"key": "max_light_dmg", "label": "+Max Lightning Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "min_cold_dmg", "label": "+Min Cold Damage", "group": "Defense & Damage", "kind": "int"},
+    {"key": "max_cold_dmg", "label": "+Max Cold Damage", "group": "Defense & Damage", "kind": "int"},
     {"key": "poison_dmg", "label": "+Poison Damage", "group": "Defense & Damage", "kind": "int"},
     # Speed, MF & Leech
     {"key": "fcr", "label": "% Faster Cast Rate (FCR)", "group": "Speed, MF & Leech", "kind": "int"},
@@ -1416,7 +1437,9 @@ EDITABLE_STAT_CATALOG: list[dict[str, str]] = [
 
 _INT_DIRECT_STAT_KEYS = {
     "defense", "req_lvl", "req_str",
+    "min_fire_dmg", "max_fire_dmg",
     "min_light_dmg", "max_light_dmg",
+    "min_cold_dmg", "max_cold_dmg",
     "minus_light_res", "minus_fire_res", "minus_cold_res", "minus_poison_res",
     "plus_light_dmg", "plus_fire_dmg", "plus_cold_dmg", "plus_poison_dmg",
     "skill_amazon", "skill_bow_xbow", "skill_passive_magic", "skill_jav_spear",
@@ -1531,7 +1554,7 @@ def normalize_edited_stats(raw_stats: dict[str, Any]) -> dict[str, Any]:
             continue
 
         # Preserve any non-catalog read-only display strings (e.g. unid_candidates) if passed through
-        if k not in {"minus_res", "plus_elem", "light_dmg"}:
+        if k not in {"minus_res", "plus_elem", "fire_dmg", "light_dmg", "cold_dmg"}:
             out[k] = raw_v
 
     # Rebuild paired display summaries cleanly from numeric elemental/lightning keys
@@ -1555,8 +1578,18 @@ def normalize_edited_stats(raw_stats: dict[str, Any]) -> dict[str, Any]:
             out["plus_elem"] = f"+{out[elem_key]}% {elem_lbl} Dmg"
             break
 
-    if "min_light_dmg" in out and "max_light_dmg" in out:
-        out["light_dmg"] = f"Adds {out['min_light_dmg']}-{out['max_light_dmg']} Light Dmg"
+    for min_k, max_k, disp_k, elem_lbl in (
+        ("min_fire_dmg", "max_fire_dmg", "fire_dmg", "Fire"),
+        ("min_light_dmg", "max_light_dmg", "light_dmg", "Light"),
+        ("min_cold_dmg", "max_cold_dmg", "cold_dmg", "Cold"),
+    ):
+        if min_k in out and max_k in out:
+            mn, mx = out[min_k], out[max_k]
+            out[disp_k] = f"+{mn} {elem_lbl} Dmg" if mn == mx else f"Adds {mn}-{mx} {elem_lbl} Dmg"
+        elif min_k in out:
+            out[disp_k] = f"+{out[min_k]} Min {elem_lbl} Dmg"
+        elif max_k in out:
+            out[disp_k] = f"+{out[max_k]} Max {elem_lbl} Dmg"
 
     return out
 
@@ -2079,6 +2112,12 @@ def format_summary_note(
             return any(k in allowed for k in ("minus_light_res", "minus_fire_res", "minus_cold_res", "minus_poison_res"))
         if key == "plus_elem":
             return any(k in allowed for k in ("plus_light_dmg", "plus_fire_dmg", "plus_cold_dmg", "plus_poison_dmg"))
+        if key == "fire_dmg":
+            return any(k in allowed for k in ("min_fire_dmg", "max_fire_dmg"))
+        if key == "light_dmg":
+            return any(k in allowed for k in ("min_light_dmg", "max_light_dmg"))
+        if key == "cold_dmg":
+            return any(k in allowed for k in ("min_cold_dmg", "max_cold_dmg"))
         return False
 
     stat_bits: list[str] = []
@@ -2093,7 +2132,7 @@ def format_summary_note(
         "ed_dmg", "ed_def", "fcr", "ias", "frw", "fhr",
         "all_res", "fire_res", "light_res", "cold_res", "poison_res",
         "mf", "minus_res", "plus_elem", "plr",
-        "all_attr", "min_dmg", "max_dmg", "light_dmg", "poison_dmg", "crushing_blow",
+        "all_attr", "min_dmg", "max_dmg", "fire_dmg", "light_dmg", "cold_dmg", "poison_dmg", "crushing_blow",
         "ar", "life_leech", "mana_leech",
         "life", "mana", "energy", "stamina", "str", "dex", "dr", "mdr",
         "plus_def", "def_vs_missile", "hit_blinds", "atld", "light_radius", "max_dur", "repair_dur", "stack_size",

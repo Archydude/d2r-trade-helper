@@ -2500,6 +2500,63 @@ def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
     assert "prop_1865=30" in shaft_create
     assert "prop_413" not in shaft_create
 
+    # Flat +N Cold/Fire/Lightning damage (when min == max) and Adds X-Y Cold/Fire damage -> verified Traderie prop IDs
+    short_bow = parse_tooltip_lines(
+        [
+            "Bone Needle",
+            "Short Bow",
+            "Two-Hand Damage: 1 to 4",
+            "Required Dexterity: 15",
+            "Bow Class - Fast Attack Speed",
+            "Adds 1-3 Lightning Damage",
+            "+1 Cold Damage",
+            "+2 Poison Damage Over 2 Seconds",
+        ],
+        detected_rarity="Rare",
+    )
+    assert short_bow.stats["min_cold_dmg"] == 1
+    assert short_bow.stats["max_cold_dmg"] == 1
+    assert short_bow.stats["cold_dmg"] == "+1 Cold Dmg"
+    assert "+1 Cold Dmg" in short_bow.summary_note
+    assert "Adds 1-3 Light Dmg" in short_bow.summary_note
+    bow_create = build_traderie_create_url(
+        short_bow.traderie_search_term, stats=short_bow.stats, rarity=short_bow.rarity
+    )
+    assert "prop_478=1" in bow_create and "prop_479=3" in bow_create
+    assert "prop_482=1" in bow_create and "prop_483=1" in bow_create
+    assert "prop_518=2" in bow_create
+    bow_pc = build_traderie_url(
+        short_bow.traderie_search_term, stats=short_bow.stats, rarity=short_bow.rarity
+    )
+    assert "prop_482Min=1&prop_482Max=1" in bow_pc
+    assert "prop_483Min=1&prop_483Max=1" in bow_pc
+
+    # Range Cold & Fire damage (Adds X-Y) and flat +N Fire Damage
+    elem_bow = parse_tooltip_lines(
+        [
+            "Storm Horn",
+            "Short Bow",
+            "Adds 2-5 Cold Damage",
+            "Adds 5-12 Fire Damage",
+        ],
+        detected_rarity="Rare",
+    )
+    assert elem_bow.stats["cold_dmg"] == "Adds 2-5 Cold Dmg"
+    assert elem_bow.stats["fire_dmg"] == "Adds 5-12 Fire Dmg"
+    elem_create = build_traderie_create_url(
+        elem_bow.traderie_search_term, stats=elem_bow.stats, rarity=elem_bow.rarity
+    )
+    assert "prop_482=2" in elem_create and "prop_483=5" in elem_create
+    assert "prop_458=5" in elem_create and "prop_459=12" in elem_create
+
+    # Ensure '% to Cold Skill Damage' is NOT misclassified as flat '+N Cold Damage'
+    nw = parse_tooltip_lines(
+        ["Nightwing's Veil", "Spired Helm", "Defense: 320", "+15% to Cold Skill Damage", "+2 to All Skills"],
+        detected_rarity="Unique",
+    )
+    assert nw.stats.get("plus_cold_dmg") == 15
+    assert "min_cold_dmg" not in nw.stats and "cold_dmg" not in nw.stats
+
 
 
 
