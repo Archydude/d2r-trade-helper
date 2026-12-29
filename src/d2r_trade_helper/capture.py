@@ -14,7 +14,8 @@ from PIL import Image, ImageGrab
 from . import db
 from .config import CAPTURES_DIR, DB_PATH, ensure_data_dirs
 from .ocr_engine import run_ocr_on_image
-from .parser import parse_tooltip_lines
+from .parser import parse_tooltip_lines, slugify_traderie_name
+from .skins import detect_charm_skin
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 
@@ -100,6 +101,8 @@ def scan_pil_image(
     cursor_pos: tuple[int, int] | None = None,
     auto_crop: bool = True,
     mule_override: str | None = None,
+    character_override: str | None = None,
+    tab_override: str | None = None,
     source_file: str = "",
     trigger_side_effects: bool = True,
     db_path: Path = DB_PATH,
@@ -113,6 +116,13 @@ def scan_pil_image(
     raw_lines = [ln.text for ln in ocr_res.lines]
     parsed = parse_tooltip_lines(raw_lines, detected_rarity=ocr_res.detected_rarity)
 
+    # Auto-detect charm skin/variant from the hovered item icon in the original screenshot
+    detected_variant = ""
+    item_slug = slugify_traderie_name(parsed.traderie_search_term or parsed.name)
+    skin_hit = detect_charm_skin(image, item_slug, cursor_pos=cursor_pos)
+    if skin_hit:
+        detected_variant = skin_hit[0]
+
     img_name = f"{uuid.uuid4().hex[:12]}.png"
     ocr_res.cropped_image.save(captures_dir / img_name, format="PNG")
 
@@ -122,6 +132,9 @@ def scan_pil_image(
         image_filename=img_name,
         source_file=source_file,
         mule_override=mule_override,
+        character_override=character_override,
+        tab_override=tab_override,
+        variant=detected_variant,
         db_path=db_path,
     )
 
@@ -171,6 +184,8 @@ def capture_around_cursor(
 
 def capture_from_clipboard(
     mule_override: str | None = None,
+    character_override: str | None = None,
+    tab_override: str | None = None,
     trigger_side_effects: bool = True,
     db_path: Path = DB_PATH,
     captures_dir: Path = CAPTURES_DIR,
@@ -182,6 +197,8 @@ def capture_from_clipboard(
             clip,
             auto_crop=True,
             mule_override=mule_override,
+            character_override=character_override,
+            tab_override=tab_override,
             trigger_side_effects=trigger_side_effects,
             db_path=db_path,
             captures_dir=captures_dir,
@@ -195,6 +212,8 @@ def capture_from_clipboard(
                         im.copy(),
                         auto_crop=True,
                         mule_override=mule_override,
+                        character_override=character_override,
+                        tab_override=tab_override,
                         source_file=str(p.resolve()),
                         trigger_side_effects=trigger_side_effects,
                         db_path=db_path,
@@ -206,6 +225,8 @@ def capture_from_clipboard(
 def scan_folder(
     folder_path: str | Path,
     mule_override: str | None = None,
+    character_override: str | None = None,
+    tab_override: str | None = None,
     skip_existing: bool = True,
     db_path: Path = DB_PATH,
     captures_dir: Path = CAPTURES_DIR,
@@ -235,6 +256,8 @@ def scan_folder(
                     im.copy(),
                     auto_crop=True,
                     mule_override=mule_override,
+                    character_override=character_override,
+                    tab_override=tab_override,
                     source_file=resolved,
                     trigger_side_effects=False,
                     db_path=db_path,

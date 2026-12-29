@@ -1,0 +1,417 @@
+"""Safe GitHub auto-updater for D2R Trade Helper (supports GitHub Releases ZIP & Git installs).
+
+Always preserves user data (`data/`, `.venv/`, `.env`) when updating.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .config import GITHUB_REPO, PROJECT_ROOT
+
+_ALLOWED_DOWNLOAD_HOSTS = {
+    "github.com",
+    "api.github.com",
+    "objects.githubusercontent.com",
+    "codeload.github.com",
+    "release-assets.githubusercontent.com",
+}
+
+_PRESERVE_TOP_LEVEL = {"data", ".venv", "venv", ".git", ".env", "__pycache__", ".pytest_cache"}
+
+_CACHE_TTL_SECONDS = 900  # 15 minutes
+_cached_check: tuple[float, dict[str, Any]] | None = None
+
+
+def parse_version(tag: str) -> tuple[int, ...]:
+    """Parse a semantic version string like 'v0.2.1' or '0.10.0' into a comparable int tuple."""
+    clean = (tag or "").strip().lstrip("vV")
+    nums = [int(n) for n in re.findall(r"\d+", clean)]
+    return tuple(nums) if nums else (0,)
+
+
+def is_newer_version(latest: str, current: str = __version__) -> bool:
+    """Return True if `latest` is strictly newer than `current`."""
+    lv = parse_version(latest)
+    cv = parse_version(current)
+    max_len = max(len(lv), len(cv))
+    lv_pad = lv + (0,) * (max_len - len(lv))
+    cv_pad = cv + (0,) * (max_len - len(cv))
+    return lv_pad > cv_pad
+
+
+def _http_get_json(url: str, timeout: float = 5.0) -> dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"d2r-trade-helper/{__version__}",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _pick_release_zip_url(release: dict[str, Any]) -> str:
+    """Prefer an attached .zip release asset; fall back to GitHub's auto-generated zipball."""
+    for asset in release.get("assets") or []:
+        name = str(asset.get("name") or "").lower()
+        dl = str(asset.get("browser_download_url") or "")
+        if name.endswith(".zip") and dl:
+            return dl
+    return str(release.get("zipball_url") or "")
+
+
+def _check_git_ahead(project_root: Path = PROJECT_ROOT) -> dict[str, Any] | None:
+    """For git-cloned installs, check whether the tracked remote branch has newer commits."""
+    if not (project_root / ".git").exists():
+        return None
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    try:
+        fetch = subprocess.run(
+            ["git", "fetch", "--quiet"],
+            cwd=str(project_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=6,
+        )
+        if fetch.returncode != 0:
+            return None
+        ahead = subprocess.run(
+            ["git", "rev-list", "--count", "HEAD..@{u}"],
+            cwd=str(project_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=4,
+        )
+        if ahead.returncode != 0:
+            return None
+        count = int((ahead.stdout or "0").strip() or "0")
+        short_hash = subprocess.run(
+            ["git", "rev-parse", "--short", "@{u}"],
+            cwd=str(project_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=4,
+        )
+        remote_rev = (short_hash.stdout or "").strip()
+        if count > 0:
+            return {
+                "status": "update_available",
+                "update_available": True,
+                "current_version": __version__,
+                "latest_version": f"git:{remote_rev}" if remote_rev else f"+{count} commits",
+                "release_notes": f"{count} new commit(s) available on GitHub.",
+                "release_url": f"https://github.com/{GITHUB_REPO}",
+                "download_url": "",
+                "method": "git",
+                "message": f"{count} new commit(s) available on GitHub.",
+            }
+        return {
+            "status": "up_to_date",
+            "update_available": False,
+            "current_version": __version__,
+            "latest_version": __version__,
+            "release_notes": "",
+            "release_url": f"https://github.com/{GITHUB_REPO}",
+            "download_url": "",
+            "method": "git",
+            "message": f"You are up to date (v{__version__}).",
+        }
+    except Exception:
+        return None
+
+
+def check_for_updates(
+    repo: str = GITHUB_REPO,
+    current_version: str = __version__,
+    project_root: Path = PROJECT_ROOT,
+    force: bool = False,
+    timeout: float = 5.0,
+) -> dict[str, Any]:
+    """Check GitHub Releases (with Git fallback) for a newer version of D2R Trade Helper."""
+    global _cached_check
+    now = time.monotonic()
+    if (
+        not force
+        and repo == GITHUB_REPO
+        and current_version == __version__
+        and project_root == PROJECT_ROOT
+        and _cached_check is not None
+        and (now - _cached_check[0]) < _CACHE_TTL_SECONDS
+    ):
+        return dict(_cached_check[1])
+
+    install_method = "git" if (project_root / ".git").exists() else "zip"
+    api_url = f"https://api.github.com/repos/{repo}/releases/latest"
+
+    result: dict[str, Any]
+    try:
+        release = _http_get_json(api_url, timeout=timeout)
+        tag = str(release.get("tag_name") or "").strip()
+        latest_clean = tag.lstrip("vV") or current_version
+        dl_url = _pick_release_zip_url(release)
+        rel_url = str(release.get("html_url") or f"https://github.com/{repo}/releases")
+        notes = str(release.get("body") or "").strip()
+
+        if tag and is_newer_version(latest_clean, current_version):
+            result = {
+                "status": "update_available",
+                "update_available": True,
+                "current_version": current_version,
+                "latest_version": latest_clean,
+                "release_notes": notes,
+                "release_url": rel_url,
+                "download_url": dl_url,
+                "method": install_method,
+                "message": f"Update available: v{latest_clean} (installed: v{current_version})",
+            }
+        else:
+            result = {
+                "status": "up_to_date",
+                "update_available": False,
+                "current_version": current_version,
+                "latest_version": latest_clean,
+                "release_notes": notes,
+                "release_url": rel_url,
+                "download_url": dl_url,
+                "method": install_method,
+                "message": f"You are up to date (v{current_version}).",
+            }
+    except urllib.error.HTTPError as exc:
+        if exc.code in (404, 403):
+            git_res = _check_git_ahead(project_root) if install_method == "git" else None
+            if git_res is not None:
+                result = git_res
+            else:
+                result = {
+                    "status": "no_release",
+                    "update_available": False,
+                    "current_version": current_version,
+                    "latest_version": current_version,
+                    "release_notes": "",
+                    "release_url": f"https://github.com/{repo}/releases",
+                    "download_url": "",
+                    "method": install_method,
+                    "message": (
+                        f"Running v{current_version}. No public GitHub release found yet "
+                        "(publish a Release when ready)."
+                    ),
+                }
+        else:
+            result = {
+                "status": "error",
+                "update_available": False,
+                "current_version": current_version,
+                "latest_version": current_version,
+                "release_notes": "",
+                "release_url": f"https://github.com/{repo}/releases",
+                "download_url": "",
+                "method": install_method,
+                "message": f"GitHub update check failed (HTTP {exc.code}).",
+            }
+    except Exception as exc:
+        result = {
+            "status": "offline",
+            "update_available": False,
+            "current_version": current_version,
+            "latest_version": current_version,
+            "release_notes": "",
+            "release_url": f"https://github.com/{repo}/releases",
+            "download_url": "",
+            "method": install_method,
+            "message": f"Could not reach GitHub ({type(exc).__name__}). Running offline on v{current_version}.",
+        }
+
+    if repo == GITHUB_REPO and current_version == __version__ and project_root == PROJECT_ROOT:
+        _cached_check = (now, dict(result))
+    return result
+
+
+def _validate_download_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() not in _ALLOWED_DOWNLOAD_HOSTS:
+        raise ValueError(f"Refusing to download update from untrusted host: {url}")
+
+
+def _find_extracted_root(extract_dir: Path) -> Path:
+    """Locate the folder containing pyproject.toml (or src/) inside an extracted release zip."""
+    if (extract_dir / "pyproject.toml").exists() or (extract_dir / "src").exists():
+        return extract_dir
+    for child in extract_dir.iterdir():
+        if child.is_dir() and ((child / "pyproject.toml").exists() or (child / "src").exists()):
+            return child
+    return extract_dir
+
+
+def apply_zip_update(
+    zip_path: Path,
+    project_root: Path = PROJECT_ROOT,
+    run_uv_sync: bool = True,
+) -> dict[str, Any]:
+    """Extract a downloaded release ZIP over `project_root` while strictly preserving `data/` and `.venv/`."""
+    if not zip_path.exists():
+        raise FileNotFoundError(f"Update archive not found: {zip_path}")
+
+    with tempfile.TemporaryDirectory(prefix="d2r_update_") as tmp:
+        tmp_dir = Path(tmp)
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            # Guard against zip-slip path traversal
+            resolved_tmp = tmp_dir.resolve()
+            for member in zf.infolist():
+                target = (tmp_dir / member.filename).resolve()
+                if not str(target).startswith(str(resolved_tmp)):
+                    raise ValueError(f"Unsafe path in update archive: {member.filename}")
+            zf.extractall(tmp_dir)
+
+        src_root = _find_extracted_root(tmp_dir)
+        copied = 0
+        for entry in src_root.iterdir():
+            if entry.name in _PRESERVE_TOP_LEVEL:
+                continue
+            dest = project_root / entry.name
+            if entry.is_dir():
+                if dest.exists():
+                    shutil.rmtree(dest)
+                shutil.copytree(entry, dest)
+            else:
+                shutil.copy2(entry, dest)
+            copied += 1
+
+    sync_note = ""
+    if run_uv_sync and shutil.which("uv"):
+        res = subprocess.run(
+            ["uv", "sync"],
+            cwd=str(project_root),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        if res.returncode != 0:
+            sync_note = f" (uv sync warning: {(res.stderr or res.stdout).strip()[:160]})"
+
+    return {
+        "updated": True,
+        "method": "zip",
+        "copied_entries": copied,
+        "restart_required": True,
+        "message": f"Update installed cleanly (user data preserved){sync_note}. Restart the app to use the new version.",
+    }
+
+
+def apply_git_update(project_root: Path = PROJECT_ROOT, run_uv_sync: bool = True) -> dict[str, Any]:
+    """Pull fast-forward updates on a clean git checkout and sync dependencies."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    status = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=str(project_root),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    if status.stdout.strip():
+        return {
+            "updated": False,
+            "method": "git",
+            "restart_required": False,
+            "message": "Local uncommitted changes detected — commit or stash them before running git auto-update.",
+        }
+
+    pull = subprocess.run(
+        ["git", "pull", "--ff-only"],
+        cwd=str(project_root),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if pull.returncode != 0:
+        err = (pull.stderr or pull.stdout or "git pull failed").strip()
+        return {
+            "updated": False,
+            "method": "git",
+            "restart_required": False,
+            "message": f"Git update failed: {err}",
+        }
+
+    already = "already up to date" in (pull.stdout or "").lower()
+    if not already and run_uv_sync and shutil.which("uv"):
+        subprocess.run(
+            ["uv", "sync"],
+            cwd=str(project_root),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    return {
+        "updated": not already,
+        "method": "git",
+        "restart_required": not already,
+        "message": (
+            "Already up to date."
+            if already
+            else "Updated via git pull & uv sync! Restart the app to apply the new version."
+        ),
+    }
+
+
+def apply_update(
+    repo: str = GITHUB_REPO,
+    project_root: Path = PROJECT_ROOT,
+    run_uv_sync: bool = True,
+) -> dict[str, Any]:
+    """Check and install the latest update using Git (for git installs) or GitHub Releases ZIP."""
+    global _cached_check
+    info = check_for_updates(repo=repo, project_root=project_root, force=True)
+    if not info.get("update_available"):
+        return {
+            "updated": False,
+            "method": info.get("method", "zip"),
+            "restart_required": False,
+            "message": info.get("message", "Already up to date."),
+        }
+
+    if (project_root / ".git").exists():
+        res = apply_git_update(project_root=project_root, run_uv_sync=run_uv_sync)
+        _cached_check = None
+        return res
+
+    dl_url = str(info.get("download_url") or "")
+    if not dl_url:
+        return {
+            "updated": False,
+            "method": "zip",
+            "restart_required": False,
+            "message": "No downloadable release archive URL found for this version.",
+        }
+
+    _validate_download_url(dl_url)
+    with tempfile.TemporaryDirectory(prefix="d2r_dl_") as tmp:
+        zip_path = Path(tmp) / "release.zip"
+        req = urllib.request.Request(
+            dl_url,
+            headers={"User-Agent": f"d2r-trade-helper/{__version__}"},
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp, open(zip_path, "wb") as out:
+            shutil.copyfileobj(resp, out)
+        res = apply_zip_update(zip_path, project_root=project_root, run_uv_sync=run_uv_sync)
+        _cached_check = None
+        return res

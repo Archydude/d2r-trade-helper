@@ -15,7 +15,10 @@ from .parser import (
     build_traderie_create_url,
     build_traderie_search_url,
     build_traderie_url,
+    classify_auto_shared_tab,
+    slugify_traderie_name,
 )
+from .skins import get_variant_options_for_ui
 
 ALLOWED_UPDATE_FIELDS = {
     "name",
@@ -23,6 +26,7 @@ ALLOWED_UPDATE_FIELDS = {
     "rarity",
     "ethereal",
     "sockets",
+    "variant",
     "summary_note",
     "traderie_search_term",
     "traderie_url",
@@ -30,6 +34,9 @@ ALLOWED_UPDATE_FIELDS = {
     "asking_price",
     "sold_price",
     "status",
+    "listed_at",
+    "character_name",
+    "stash_tab",
     "mule_location",
     "platform",
     "mode",
@@ -78,7 +85,21 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 ladder TEXT NOT NULL DEFAULT 'Ladder',
                 image_filename TEXT NOT NULL DEFAULT '',
                 source_file TEXT NOT NULL DEFAULT '',
-                notes TEXT NOT NULL DEFAULT ''
+                notes TEXT NOT NULL DEFAULT '',
+                variant TEXT NOT NULL DEFAULT '',
+                listed_at TEXT NOT NULL DEFAULT '',
+                character_name TEXT NOT NULL DEFAULT '',
+                stash_tab TEXT NOT NULL DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS characters (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                char_class TEXT NOT NULL DEFAULT '',
+                role TEXT NOT NULL DEFAULT 'Mule',
+                mode TEXT NOT NULL DEFAULT 'Softcore',
+                ladder TEXT NOT NULL DEFAULT 'Ladder',
+                created_at TEXT NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS settings (
@@ -87,11 +108,93 @@ def init_db(db_path: Path = DB_PATH) -> None:
             );
             """
         )
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(items)")}
+        if "variant" not in cols:
+            conn.execute("ALTER TABLE items ADD COLUMN variant TEXT NOT NULL DEFAULT ''")
+        if "listed_at" not in cols:
+            conn.execute("ALTER TABLE items ADD COLUMN listed_at TEXT NOT NULL DEFAULT ''")
+            conn.execute(
+                "UPDATE items SET listed_at = updated_at WHERE status = 'listed' AND listed_at = ''"
+            )
+        if "character_name" not in cols:
+            conn.execute("ALTER TABLE items ADD COLUMN character_name TEXT NOT NULL DEFAULT ''")
+        if "stash_tab" not in cols:
+            conn.execute("ALTER TABLE items ADD COLUMN stash_tab TEXT NOT NULL DEFAULT ''")
+        # Backfill character_name / stash_tab from legacy mule_location ("Char / Tab")
+        for r in conn.execute(
+            "SELECT id, mule_location FROM items WHERE character_name = '' AND stash_tab = '' AND mule_location != ''"
+        ).fetchall():
+            ch, tb = _split_mule_location(r["mule_location"])
+            conn.execute(
+                "UPDATE items SET character_name = ?, stash_tab = ? WHERE id = ?",
+                (ch, tb, r["id"]),
+            )
+        char_cols = {r["name"] for r in conn.execute("PRAGMA table_info(characters)")}
+        if "mode" not in char_cols:
+            conn.execute("ALTER TABLE characters ADD COLUMN mode TEXT NOT NULL DEFAULT 'Softcore'")
+        if "ladder" not in char_cols:
+            conn.execute("ALTER TABLE characters ADD COLUMN ladder TEXT NOT NULL DEFAULT 'Ladder'")
+        # Seed characters table from existing items / defaults if empty
+        char_count = conn.execute("SELECT COUNT(*) as cnt FROM characters").fetchone()["cnt"]
+        if char_count == 0:
+            now = _now_iso()
+            seed_names = ["Main"]
+            for r in conn.execute(
+                "SELECT DISTINCT character_name FROM items WHERE character_name != '' AND character_name != 'Shared Stash'"
+            ).fetchall():
+                if r["character_name"] not in seed_names:
+                    seed_names.append(r["character_name"])
+            for idx, nm in enumerate(seed_names):
+                conn.execute(
+                    "INSERT OR IGNORE INTO characters (name, char_class, role, created_at) VALUES (?, ?, ?, ?)",
+                    (nm, "", "Main" if idx == 0 else "Mule", now),
+                )
         for k, v in DEFAULT_SETTINGS.items():
             conn.execute(
                 "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
                 (k, v),
             )
+        conn.execute(
+            "DELETE FROM settings WHERE key IN ('game_name', 'game_pass', 'battletag', 'region', 'trade_chat_template')"
+        )
+        # One-time migration from legacy use_stat_max checkbox to Exact default mode
+        legacy_max = conn.execute(
+            "SELECT 1 FROM settings WHERE key = 'use_stat_max'"
+        ).fetchone()
+        if legacy_max:
+            conn.execute(
+                "UPDATE settings SET value = 'exact' WHERE key = 'stat_tolerance_mode'"
+            )
+            conn.execute("DELETE FROM settings WHERE key = 'use_stat_max'")
+
+
+def _compute_listing_age(
+    status: str,
+    listed_at: str,
+    updated_at: str,
+    settings: dict[str, str] | None = None,
+) -> tuple[float | None, bool]:
+    """Return (hours_since_listed, is_stale) for listed items."""
+    if status != "listed":
+        return None, False
+    ts_raw = (listed_at or updated_at or "").strip()
+    if not ts_raw:
+        return 0.0, False
+    try:
+        dt = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        hours = max(0.0, (datetime.now(timezone.utc) - dt).total_seconds() / 3600.0)
+    except ValueError:
+        return 0.0, False
+
+    cfg = settings or {}
+    try:
+        threshold = float(cfg.get("stale_listing_hours", DEFAULT_SETTINGS["stale_listing_hours"]))
+    except (TypeError, ValueError):
+        threshold = 24.0
+    is_stale = threshold > 0 and hours >= threshold
+    return round(hours, 1), is_stale
 
 
 def _row_to_dict(row: sqlite3.Row, settings: dict[str, str] | None = None) -> dict[str, Any]:
@@ -103,15 +206,52 @@ def _row_to_dict(row: sqlite3.Row, settings: dict[str, str] | None = None) -> di
         d["stats"] = {}
 
     term = (d.get("traderie_search_term") or d.get("name") or "").strip()
+    variant = str(d.get("variant") or "")
+    slug = slugify_traderie_name(term)
+    base_val = str(d.get("base_type") or "")
+    item_cfg: dict[str, str] | None = None
     if settings is not None:
-        d["traderie_url"] = build_traderie_url(
+        item_cfg = {
+            **settings,
+            "mode": str(d.get("mode") or settings.get("mode", "Softcore")),
+            "ladder": str(d.get("ladder") or settings.get("ladder", "Ladder")),
+        }
+        pct_tol = item_cfg.get("stat_tolerance_percent", item_cfg.get("stat_tolerance", "10"))
+        pts_tol = item_cfg.get("stat_tolerance_fixed", "2")
+        exact_cfg = {**item_cfg, "stat_tolerance_mode": "exact", "stat_tolerance": "0"}
+        pct_cfg = {**item_cfg, "stat_tolerance_mode": "percent", "stat_tolerance": str(pct_tol)}
+        pts_cfg = {**item_cfg, "stat_tolerance_mode": "fixed", "stat_tolerance": str(pts_tol)}
+        d["traderie_url_exact"] = build_traderie_url(
             search_term=term,
             stats=d["stats"],
             ethereal=d["ethereal"],
             sockets=int(d.get("sockets") or 0),
             rarity=str(d.get("rarity") or ""),
-            settings=settings,
+            settings=exact_cfg,
+            variant=variant,
+            base_type=base_val,
         )
+        d["traderie_url_percent"] = build_traderie_url(
+            search_term=term,
+            stats=d["stats"],
+            ethereal=d["ethereal"],
+            sockets=int(d.get("sockets") or 0),
+            rarity=str(d.get("rarity") or ""),
+            settings=pct_cfg,
+            variant=variant,
+            base_type=base_val,
+        )
+        d["traderie_url_fixed"] = build_traderie_url(
+            search_term=term,
+            stats=d["stats"],
+            ethereal=d["ethereal"],
+            sockets=int(d.get("sockets") or 0),
+            rarity=str(d.get("rarity") or ""),
+            settings=pts_cfg,
+            variant=variant,
+            base_type=base_val,
+        )
+        d["traderie_url"] = d["traderie_url_exact"]
     d["traderie_search_url"] = build_traderie_search_url(term)
     d["traderie_create_url"] = build_traderie_create_url(
         search_term=term,
@@ -119,9 +259,20 @@ def _row_to_dict(row: sqlite3.Row, settings: dict[str, str] | None = None) -> di
         ethereal=d["ethereal"],
         sockets=int(d.get("sockets") or 0),
         rarity=str(d.get("rarity") or ""),
-        settings=settings,
+        settings=item_cfg if item_cfg is not None else settings,
         asking_price=str(d.get("asking_price") or ""),
+        variant=variant,
+        base_type=base_val,
     )
+    d["variant_options"] = get_variant_options_for_ui(slug)
+    listed_hours, is_stale = _compute_listing_age(
+        status=str(d.get("status") or ""),
+        listed_at=str(d.get("listed_at") or ""),
+        updated_at=str(d.get("updated_at") or ""),
+        settings=settings,
+    )
+    d["listed_hours"] = listed_hours
+    d["is_stale"] = is_stale
     return d
 
 
@@ -147,21 +298,269 @@ def update_settings(updates: dict[str, str], db_path: Path = DB_PATH) -> dict[st
     return get_settings(db_path)
 
 
-def format_trade_chat_message(settings: dict[str, str] | None = None) -> str:
-    cfg = settings or get_settings()
-    template = cfg.get("trade_chat_template") or DEFAULT_SETTINGS["trade_chat_template"]
-    try:
-        return template.format(
-            game_name=cfg.get("game_name", ""),
-            game_pass=cfg.get("game_pass", ""),
-            region=cfg.get("region", ""),
-            battletag=cfg.get("battletag", ""),
-            platform=cfg.get("platform", ""),
-            mode=cfg.get("mode", ""),
-            ladder=cfg.get("ladder", ""),
-        ).strip()
-    except KeyError:
-        return template
+def _split_mule_location(loc: str) -> tuple[str, str]:
+    raw = (loc or "").strip()
+    if not raw:
+        return "", ""
+    if "/" in raw:
+        left, right = raw.split("/", 1)
+        ch, tb = left.strip(), right.strip()
+        if tb.lower() in {"tab 1", "tab1"}:
+            tb = "Personal"
+        return ch, tb
+    return raw, "Personal"
+
+
+def _compose_mule_location(character_name: str, stash_tab: str) -> str:
+    ch = (character_name or "").strip()
+    tb = (stash_tab or "").strip()
+    if ch and tb:
+        return f"{ch} / {tb}"
+    return ch or tb
+
+
+def list_characters(db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        counts = {
+            r["character_name"]: r["cnt"]
+            for r in conn.execute(
+                "SELECT character_name, COUNT(*) as cnt FROM items WHERE character_name != '' GROUP BY character_name"
+            )
+        }
+        rows = conn.execute("SELECT * FROM characters ORDER BY CASE WHEN role='Main' THEN 0 ELSE 1 END, name COLLATE NOCASE").fetchall()
+    result = []
+    for r in rows:
+        d = dict(r)
+        d["item_count"] = int(counts.get(d["name"], 0))
+        result.append(d)
+    return result
+
+
+def get_shared_stash_counts(db_path: Path = DB_PATH) -> dict[str, int]:
+    init_db(db_path)
+    counts: dict[str, int] = {
+        "all": 0,
+        "Ladder|Softcore": 0,
+        "Ladder|Hardcore": 0,
+        "Non-Ladder|Softcore": 0,
+        "Non-Ladder|Hardcore": 0,
+    }
+    with _connect(db_path) as conn:
+        for row in conn.execute(
+            "SELECT ladder, mode, COUNT(*) as cnt FROM items "
+            "WHERE character_name = 'Shared Stash' GROUP BY ladder, mode"
+        ):
+            rk = f"{row['ladder'] or 'Ladder'}|{row['mode'] or 'Softcore'}"
+            cnt = int(row["cnt"])
+            counts[rk] = counts.get(rk, 0) + cnt
+            counts["all"] += cnt
+    return counts
+
+
+def get_shared_stash_count(db_path: Path = DB_PATH) -> int:
+    return get_shared_stash_counts(db_path=db_path)["all"]
+
+
+def update_character(
+    char_id: int,
+    fields: dict[str, Any],
+    sync_items: bool = True,
+    db_path: Path = DB_PATH,
+) -> dict[str, Any] | None:
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        existing = conn.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
+        if not existing:
+            return None
+        char_name = existing["name"]
+        updates: dict[str, str] = {}
+        if fields.get("char_class") is not None:
+            updates["char_class"] = str(fields["char_class"]).strip()
+        if fields.get("role") is not None:
+            updates["role"] = "Main" if str(fields["role"]).strip().lower() == "main" else "Mule"
+        if fields.get("mode") is not None:
+            updates["mode"] = "Hardcore" if str(fields["mode"]).strip().lower() == "hardcore" else "Softcore"
+        if fields.get("ladder") is not None:
+            updates["ladder"] = "Non-Ladder" if "non" in str(fields["ladder"]).strip().lower() else "Ladder"
+
+        moved_items = 0
+        if updates:
+            sets = ", ".join(f"{k} = ?" for k in updates)
+            conn.execute(f"UPDATE characters SET {sets} WHERE id = ?", list(updates.values()) + [char_id])
+            if sync_items and ("mode" in updates or "ladder" in updates):
+                new_mode = updates.get("mode", existing["mode"])
+                new_ladder = updates.get("ladder", existing["ladder"])
+                cur = conn.execute(
+                    "UPDATE items SET mode = ?, ladder = ?, updated_at = ? "
+                    "WHERE character_name = ? AND (mode != ? OR ladder != ?)",
+                    (new_mode, new_ladder, _now_iso(), char_name, new_mode, new_ladder),
+                )
+                moved_items = int(cur.rowcount)
+                # Keep active scanner settings in sync if this character is currently active
+                active_ch = conn.execute(
+                    "SELECT value FROM settings WHERE key = 'current_character'"
+                ).fetchone()
+                if active_ch and active_ch["value"] == char_name:
+                    conn.execute(
+                        "INSERT INTO settings (key, value) VALUES ('mode', ?) "
+                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        (new_mode,),
+                    )
+                    conn.execute(
+                        "INSERT INTO settings (key, value) VALUES ('ladder', ?) "
+                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                        (new_ladder,),
+                    )
+
+        row = conn.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
+        cnt = conn.execute(
+            "SELECT COUNT(*) as cnt FROM items WHERE character_name = ?", (char_name,)
+        ).fetchone()["cnt"]
+    d = dict(row)
+    d["item_count"] = int(cnt)
+    return {"character": d, "moved_items": moved_items}
+
+
+def migrate_character_to_non_ladder(
+    char_id: int,
+    db_path: Path = DB_PATH,
+) -> dict[str, Any] | None:
+    """Season-end migration: move one Ladder character + all its Ladder items to Non-Ladder."""
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        existing = conn.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
+        if not existing:
+            return None
+        char_name = existing["name"]
+        conn.execute("UPDATE characters SET ladder = 'Non-Ladder' WHERE id = ?", (char_id,))
+        cur = conn.execute(
+            "UPDATE items SET ladder = 'Non-Ladder', updated_at = ? "
+            "WHERE character_name = ? AND ladder = 'Ladder'",
+            (_now_iso(), char_name),
+        )
+        moved_items = int(cur.rowcount)
+        active_ch = conn.execute(
+            "SELECT value FROM settings WHERE key = 'current_character'"
+        ).fetchone()
+        if active_ch and active_ch["value"] == char_name:
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES ('ladder', 'Non-Ladder') "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+            )
+        row = conn.execute("SELECT * FROM characters WHERE id = ?", (char_id,)).fetchone()
+        cnt = conn.execute(
+            "SELECT COUNT(*) as cnt FROM items WHERE character_name = ?", (char_name,)
+        ).fetchone()["cnt"]
+    d = dict(row)
+    d["item_count"] = int(cnt)
+    return {"character": d, "moved_items": moved_items}
+
+
+def end_ladder_season(
+    mode: str | None = None,
+    include_shared_stash: bool = True,
+    db_path: Path = DB_PATH,
+) -> dict[str, Any]:
+    """Full D2R Ladder season reset: convert Ladder characters & items to Non-Ladder."""
+    init_db(db_path)
+    raw_mode = (mode or "all").strip().lower()
+    target_mode: str | None = None
+    if raw_mode == "softcore":
+        target_mode = "Softcore"
+    elif raw_mode == "hardcore":
+        target_mode = "Hardcore"
+
+    now = _now_iso()
+    with _connect(db_path) as conn:
+        if target_mode:
+            c_cur = conn.execute(
+                "UPDATE characters SET ladder = 'Non-Ladder' WHERE ladder = 'Ladder' AND mode = ?",
+                (target_mode,),
+            )
+            if include_shared_stash:
+                i_cur = conn.execute(
+                    "UPDATE items SET ladder = 'Non-Ladder', updated_at = ? "
+                    "WHERE ladder = 'Ladder' AND mode = ?",
+                    (now, target_mode),
+                )
+            else:
+                i_cur = conn.execute(
+                    "UPDATE items SET ladder = 'Non-Ladder', updated_at = ? "
+                    "WHERE ladder = 'Ladder' AND mode = ? AND character_name != 'Shared Stash'",
+                    (now, target_mode),
+                )
+        else:
+            c_cur = conn.execute(
+                "UPDATE characters SET ladder = 'Non-Ladder' WHERE ladder = 'Ladder'"
+            )
+            if include_shared_stash:
+                i_cur = conn.execute(
+                    "UPDATE items SET ladder = 'Non-Ladder', updated_at = ? WHERE ladder = 'Ladder'",
+                    (now,),
+                )
+            else:
+                i_cur = conn.execute(
+                    "UPDATE items SET ladder = 'Non-Ladder', updated_at = ? "
+                    "WHERE ladder = 'Ladder' AND character_name != 'Shared Stash'",
+                    (now,),
+                )
+
+        # Keep active scanner settings aligned if currently scanning in a migrated Ladder realm
+        s_lad = conn.execute("SELECT value FROM settings WHERE key = 'ladder'").fetchone()
+        s_mod = conn.execute("SELECT value FROM settings WHERE key = 'mode'").fetchone()
+        cur_lad = s_lad["value"] if s_lad else "Ladder"
+        cur_mod = s_mod["value"] if s_mod else "Softcore"
+        if cur_lad == "Ladder" and (target_mode is None or cur_mod == target_mode):
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES ('ladder', 'Non-Ladder') "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+            )
+
+    return {
+        "moved_characters": int(c_cur.rowcount),
+        "moved_items": int(i_cur.rowcount),
+        "mode": target_mode or "all",
+    }
+
+
+def create_character(
+    name: str,
+    char_class: str = "",
+    role: str = "Mule",
+    mode: str = "Softcore",
+    ladder: str = "Ladder",
+    db_path: Path = DB_PATH,
+) -> dict[str, Any]:
+    init_db(db_path)
+    clean_name = name.strip()
+    if not clean_name:
+        raise ValueError("Character name is required")
+    clean_role = "Main" if role.strip().lower() == "main" else "Mule"
+    clean_mode = "Hardcore" if mode.strip().lower() == "hardcore" else "Softcore"
+    clean_ladder = "Non-Ladder" if "non" in ladder.strip().lower() else "Ladder"
+    now = _now_iso()
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO characters (name, char_class, role, mode, ladder, created_at) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(name) DO UPDATE SET char_class = excluded.char_class, role = excluded.role, "
+            "mode = excluded.mode, ladder = excluded.ladder",
+            (clean_name, char_class.strip(), clean_role, clean_mode, clean_ladder, now),
+        )
+        row = conn.execute("SELECT * FROM characters WHERE name = ?", (clean_name,)).fetchone()
+        cnt = conn.execute(
+            "SELECT COUNT(*) as cnt FROM items WHERE character_name = ?", (clean_name,)
+        ).fetchone()["cnt"]
+    d = dict(row)
+    d["item_count"] = int(cnt)
+    return d
+
+
+def delete_character(char_id: int, db_path: Path = DB_PATH) -> bool:
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        cur = conn.execute("DELETE FROM characters WHERE id = ?", (char_id,))
+    return cur.rowcount > 0
 
 
 def add_item(
@@ -170,19 +569,55 @@ def add_item(
     image_filename: str = "",
     source_file: str = "",
     mule_override: str | None = None,
+    character_override: str | None = None,
+    tab_override: str | None = None,
+    variant: str = "",
     db_path: Path = DB_PATH,
 ) -> dict[str, Any]:
     init_db(db_path)
     cfg = get_settings(db_path)
     now = _now_iso()
-    mule = mule_override if mule_override is not None else cfg.get("current_mule", "")
+    if character_override is not None or tab_override is not None:
+        char_name = (character_override if character_override is not None else cfg.get("current_character", "")).strip()
+        stash_tab = (tab_override if tab_override is not None else cfg.get("current_tab", "Personal")).strip()
+        mule = _compose_mule_location(char_name, stash_tab)
+    elif mule_override is not None:
+        mule = mule_override.strip()
+        char_name, stash_tab = _split_mule_location(mule)
+    else:
+        char_name = cfg.get("current_character", "Main").strip()
+        stash_tab = cfg.get("current_tab", "Personal").strip()
+        mule = _compose_mule_location(char_name, stash_tab) or cfg.get("current_mule", "")
+    item_mode = cfg.get("mode", "Softcore")
+    item_ladder = cfg.get("ladder", "Ladder")
+    if char_name and char_name != "Shared Stash":
+        with _connect(db_path) as conn:
+            ch_row = conn.execute(
+                "SELECT mode, ladder FROM characters WHERE name = ?", (char_name,)
+            ).fetchone()
+        if ch_row:
+            item_mode = ch_row["mode"] or item_mode
+            item_ladder = ch_row["ladder"] or item_ladder
+
+    if cfg.get("auto_route_shared_tabs", "true").lower() == "true":
+        auto_tab = classify_auto_shared_tab(parsed.name, parsed.base_type, parsed.rarity)
+        if auto_tab:
+            char_name = "Shared Stash"
+            stash_tab = auto_tab
+            mule = _compose_mule_location(char_name, stash_tab)
+
+    item_cfg = dict(cfg)
+    item_cfg["mode"] = item_mode
+    item_cfg["ladder"] = item_ladder
     traderie_url = build_traderie_url(
         search_term=parsed.traderie_search_term or parsed.name,
         stats=parsed.stats,
         ethereal=parsed.ethereal,
         sockets=parsed.sockets,
         rarity=parsed.rarity,
-        settings=cfg,
+        settings=item_cfg,
+        variant=variant,
+        base_type=parsed.base_type,
     )
 
     with _connect(db_path) as conn:
@@ -192,8 +627,9 @@ def add_item(
                 created_at, updated_at, name, base_type, rarity, ethereal, sockets,
                 stats_json, summary_note, raw_ocr, confidence,
                 traderie_search_term, traderie_url, status,
-                mule_location, platform, mode, ladder, image_filename, source_file
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scanned', ?, ?, ?, ?, ?, ?)
+                mule_location, character_name, stash_tab,
+                platform, mode, ladder, image_filename, source_file, variant
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scanned', ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 now,
@@ -210,11 +646,14 @@ def add_item(
                 parsed.traderie_search_term,
                 traderie_url,
                 mule,
+                char_name,
+                stash_tab,
                 cfg.get("platform", "PC"),
-                cfg.get("mode", "Softcore"),
-                cfg.get("ladder", "Ladder"),
+                item_mode,
+                item_ladder,
                 image_filename,
                 source_file,
+                variant,
             ),
         )
         item_id = cur.lastrowid
@@ -237,6 +676,10 @@ def list_items(
     status: str | None = None,
     rarity: str | None = None,
     mule: str | None = None,
+    character: str | None = None,
+    tab: str | None = None,
+    mode: str | None = None,
+    ladder: str | None = None,
     q: str | None = None,
     db_path: Path = DB_PATH,
 ) -> list[dict[str, Any]]:
@@ -244,7 +687,10 @@ def list_items(
     clauses: list[str] = []
     params: list[Any] = []
 
-    if status and status != "all":
+    stale_only = status == "stale"
+    if stale_only:
+        clauses.append("status = 'listed'")
+    elif status and status != "all":
         clauses.append("status = ?")
         params.append(status)
     if rarity and rarity != "all":
@@ -253,13 +699,25 @@ def list_items(
     if mule and mule != "all":
         clauses.append("mule_location = ?")
         params.append(mule)
+    if character and character != "all":
+        clauses.append("character_name = ?")
+        params.append(character)
+    if tab and tab != "all":
+        clauses.append("stash_tab = ?")
+        params.append(tab)
+    if mode and mode != "all":
+        clauses.append("mode = ?")
+        params.append(mode)
+    if ladder and ladder != "all":
+        clauses.append("ladder = ?")
+        params.append(ladder)
     if q:
         like = f"%{q.strip()}%"
         clauses.append(
             "(name LIKE ? OR base_type LIKE ? OR summary_note LIKE ? "
-            "OR raw_ocr LIKE ? OR mule_location LIKE ? OR asking_price LIKE ?)"
+            "OR raw_ocr LIKE ? OR mule_location LIKE ? OR character_name LIKE ? OR stash_tab LIKE ? OR asking_price LIKE ?)"
         )
-        params.extend([like] * 6)
+        params.extend([like] * 8)
 
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     sql = f"SELECT * FROM items {where} ORDER BY id DESC"
@@ -267,7 +725,10 @@ def list_items(
     cfg = get_settings(db_path)
     with _connect(db_path) as conn:
         rows = conn.execute(sql, params).fetchall()
-    return [_row_to_dict(r, settings=cfg) for r in rows]
+    items = [_row_to_dict(r, settings=cfg) for r in rows]
+    if stale_only:
+        items = [it for it in items if it["is_stale"]]
+    return items
 
 
 def get_item(item_id: int, db_path: Path = DB_PATH) -> dict[str, Any] | None:
@@ -285,25 +746,57 @@ def update_item(
 ) -> dict[str, Any] | None:
     init_db(db_path)
     cfg = get_settings(db_path)
+    existing = get_item(item_id, db_path=db_path)
+    if not existing:
+        return None
+
     clean: dict[str, Any] = {}
     for k, v in fields.items():
         if k in ALLOWED_UPDATE_FIELDS:
             clean[k] = int(v) if k == "ethereal" else v
 
+    if clean.get("listed_at") == "now":
+        clean["listed_at"] = _now_iso()
+    elif clean.get("status") == "listed" and "listed_at" not in clean:
+        if existing.get("status") != "listed" or not existing.get("listed_at"):
+            clean["listed_at"] = _now_iso()
+
+    if "character_name" in clean or "stash_tab" in clean:
+        new_ch = str(clean.get("character_name", existing.get("character_name", ""))).strip()
+        new_tb = str(clean.get("stash_tab", existing.get("stash_tab", ""))).strip()
+        clean["character_name"] = new_ch
+        clean["stash_tab"] = new_tb
+        clean["mule_location"] = _compose_mule_location(new_ch, new_tb)
+        # When moving an item onto a specific character, inherit its realm unless explicitly overridden
+        if "character_name" in fields and new_ch and new_ch != "Shared Stash":
+            if "mode" not in clean or "ladder" not in clean:
+                with _connect(db_path) as conn:
+                    ch_row = conn.execute(
+                        "SELECT mode, ladder FROM characters WHERE name = ?", (new_ch,)
+                    ).fetchone()
+                if ch_row:
+                    if "mode" not in clean and ch_row["mode"]:
+                        clean["mode"] = ch_row["mode"]
+                    if "ladder" not in clean and ch_row["ladder"]:
+                        clean["ladder"] = ch_row["ladder"]
+    elif "mule_location" in clean:
+        new_ch, new_tb = _split_mule_location(str(clean["mule_location"]))
+        clean["character_name"] = new_ch
+        clean["stash_tab"] = new_tb
+
     if "traderie_search_term" in clean and "traderie_url" not in clean:
-        existing = get_item(item_id, db_path=db_path)
         term = str(clean["traderie_search_term"]).strip()
         clean["traderie_url"] = build_traderie_url(
             search_term=term,
-            stats=existing["stats"] if existing else None,
-            ethereal=bool(existing["ethereal"]) if existing else False,
-            sockets=int(existing["sockets"]) if existing else 0,
-            rarity=str(existing["rarity"]) if existing else "",
+            stats=existing["stats"],
+            ethereal=bool(existing["ethereal"]),
+            sockets=int(existing["sockets"]),
+            rarity=str(existing["rarity"]),
             settings=cfg,
         )
 
     if not clean:
-        return get_item(item_id, db_path)
+        return existing
 
     clean["updated_at"] = _now_iso()
     sets = ", ".join(f"{k} = ?" for k in clean)
@@ -342,16 +835,53 @@ def delete_item(
 
 def get_summary(db_path: Path = DB_PATH) -> dict[str, Any]:
     init_db(db_path)
-    counts = {"scanned": 0, "listed": 0, "sold": 0, "archived": 0, "total": 0}
+    cfg = get_settings(db_path)
+    counts = {"scanned": 0, "listed": 0, "stale": 0, "sold": 0, "archived": 0, "total": 0}
     mules: list[str] = []
+    characters: list[str] = []
+    tabs: list[str] = []
+    realm_counts: dict[str, int] = {
+        "Ladder|Softcore": 0,
+        "Ladder|Hardcore": 0,
+        "Non-Ladder|Softcore": 0,
+        "Non-Ladder|Hardcore": 0,
+    }
     with _connect(db_path) as conn:
         for row in conn.execute("SELECT status, COUNT(*) as cnt FROM items GROUP BY status"):
             st = row["status"]
             if st in counts:
                 counts[st] = row["cnt"]
             counts["total"] += row["cnt"]
+        for row in conn.execute("SELECT ladder, mode, COUNT(*) as cnt FROM items GROUP BY ladder, mode"):
+            rk = f"{row['ladder'] or 'Ladder'}|{row['mode'] or 'Softcore'}"
+            realm_counts[rk] = realm_counts.get(rk, 0) + int(row["cnt"])
+        for row in conn.execute(
+            "SELECT listed_at, updated_at FROM items WHERE status = 'listed'"
+        ):
+            _, is_stale = _compute_listing_age(
+                status="listed",
+                listed_at=row["listed_at"] or "",
+                updated_at=row["updated_at"] or "",
+                settings=cfg,
+            )
+            if is_stale:
+                counts["stale"] += 1
         for row in conn.execute(
             "SELECT DISTINCT mule_location FROM items WHERE mule_location != '' ORDER BY mule_location"
         ):
             mules.append(row["mule_location"])
-    return {"counts": counts, "mules": mules}
+        for row in conn.execute(
+            "SELECT DISTINCT character_name FROM items WHERE character_name != '' ORDER BY character_name COLLATE NOCASE"
+        ):
+            characters.append(row["character_name"])
+        for row in conn.execute(
+            "SELECT DISTINCT stash_tab FROM items WHERE stash_tab != '' ORDER BY stash_tab COLLATE NOCASE"
+        ):
+            tabs.append(row["stash_tab"])
+    return {
+        "counts": counts,
+        "realm_counts": realm_counts,
+        "mules": mules,
+        "characters": characters,
+        "tabs": tabs,
+    }

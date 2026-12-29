@@ -8,9 +8,7 @@ import threading
 import traceback
 from typing import Callable
 
-import pyperclip
-
-from . import capture, db
+from . import capture
 
 MOD_ALT = 0x0001
 MOD_CONTROL = 0x0002
@@ -21,11 +19,9 @@ WM_QUIT = 0x0012
 
 HOTKEY_SCAN_CURSOR = 1
 HOTKEY_SCAN_CLIPBOARD = 2
-HOTKEY_COPY_TRADE_CHAT = 3
 
 VK_S = 0x53
 VK_V = 0x56
-VK_T = 0x54
 
 
 class HotkeyListener:
@@ -70,11 +66,6 @@ class HotkeyListener:
                     f"[Ctrl+Alt+V] Scanned clipboard: {item['name']} ({item['rarity']}) "
                     f"| Search: {item['traderie_search_term']}"
                 )
-            elif hk_id == HOTKEY_COPY_TRADE_CHAT:
-                msg = db.format_trade_chat_message()
-                pyperclip.copy(msg)
-                capture.play_feedback_beep(True)
-                self._log(f"[Ctrl+Alt+T] Copied trade chat: {msg}")
         except Exception as exc:
             capture.play_feedback_beep(False)
             self._log(f"[Hotkey error] {exc}")
@@ -89,7 +80,6 @@ class HotkeyListener:
         bindings = [
             (HOTKEY_SCAN_CURSOR, mods, VK_S, "Ctrl+Alt+S (Scan near cursor)"),
             (HOTKEY_SCAN_CLIPBOARD, mods, VK_V, "Ctrl+Alt+V (Scan clipboard)"),
-            (HOTKEY_COPY_TRADE_CHAT, mods, VK_T, "Ctrl+Alt+T (Copy trade chat)"),
         ]
 
         for hk_id, mod, vk, label in bindings:

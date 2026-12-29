@@ -16,6 +16,7 @@ from d2r_trade_helper.parser import (
     parse_tooltip_lines,
 )
 from d2r_trade_helper.server import create_app
+from d2r_trade_helper.skins import SKINS_DIR, detect_charm_skin
 
 
 def _load_font(size: int = 24) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -71,7 +72,17 @@ def test_unique_shako_ocr_and_parse():
     assert parsed.stats.get("defense") == 138
     assert parsed.stats.get("mf") == "50% MF"
     assert "/product/harlequin-crest?" in parsed.traderie_url
-    assert "prop_461Min=45&prop_461Max=55" in parsed.traderie_url  # default +/-10% of 50 = +/-5
+    # Default variable_stats_only=true: Shako's Defense (98-141) is variable, while 50% MF is static (skipped)
+    assert "prop_1855Min=138&prop_1855Max=138" in parsed.traderie_url
+    assert "prop_461" not in parsed.traderie_url
+    # When variable_stats_only=false, static 50% MF is also included
+    shako_all = build_traderie_url(
+        parsed.traderie_search_term,
+        stats=parsed.stats,
+        rarity=parsed.rarity,
+        settings={"variable_stats_only": "false"},
+    )
+    assert "prop_461Min=50&prop_461Max=50" in shako_all
 
 
 def test_eth_4os_thresher_ocr_and_parse():
@@ -92,10 +103,23 @@ def test_eth_4os_thresher_ocr_and_parse():
     assert parsed.rarity == "Socketed"
     assert parsed.ethereal is True
     assert parsed.sockets == 4
+    assert parsed.stats.get("superior") == "Superior"
     assert parsed.traderie_search_term == "Thresher"
+    assert "prop_Rarity=superior" in parsed.traderie_url
     assert "prop_Ethereal=true" in parsed.traderie_url
-    assert "prop_402Min=4&prop_402Max=4" in parsed.traderie_url  # sockets stay exact!
-    assert "prop_510Min=13&prop_510Max=17" in parsed.traderie_url  # +15% EDmg +/-10% = +/-2
+    assert "prop_402Min=4&prop_402Max=4" in parsed.traderie_url  # sockets stay exact
+    assert "prop_510Min=15&prop_510Max=15" in parsed.traderie_url  # default exact match
+    # Sockets still stay exact even in percent range mode
+    pct_eth = build_traderie_url(
+        "Thresher",
+        stats=parsed.stats,
+        ethereal=True,
+        sockets=4,
+        rarity="Socketed",
+        settings={"stat_tolerance_mode": "percent", "stat_tolerance": "10"},
+    )
+    assert "prop_402Min=4&prop_402Max=4" in pct_eth
+    assert "prop_510Min=13&prop_510Max=17" in pct_eth
     assert "Eth 4os" in parsed.summary_note
     assert "+15% EDmg" in parsed.summary_note
 
@@ -163,7 +187,7 @@ def test_rare_ring_searches_by_base():
     assert parsed.stats.get("fcr") == "10% FCR"
     assert parsed.stats.get("all_res") == "+11 All Res"
     assert "prop_Rarity=rare" in parsed.traderie_url
-    assert "prop_520Min=9&prop_520Max=11" in parsed.traderie_url
+    assert "prop_520Min=10&prop_520Max=10" in parsed.traderie_url
 
 
 def test_rare_long_battle_bow_all_props_and_rarity():
@@ -228,34 +252,36 @@ def test_magic_charm_exocet_ocr_noise():
     assert parsed.base_type == "Large Charm"
     assert parsed.traderie_search_term == "Large Charm"
     assert parsed.stats.get("stamina") == "+16 Max Stamina"
-    # Default tolerance +/- 10%: round(1.6)=2 -> 14..18
+    # Default exact match: 16..16
     assert (
         parsed.traderie_url
         == "https://traderie.com/diablo2resurrected/product/large-charm"
         "?prop_Platform=PC&prop_Mode=softcore&prop_Ladder=true"
-        "&prop_Game%20version=reign%20of%20the%20warlock&prop_452Min=14&prop_452Max=18"
+        "&prop_Game%20version=reign%20of%20the%20warlock&prop_452Min=16&prop_452Max=16"
     )
-    # Percent scaling on large stat (e.g. +200% ED @ +/-10% -> 180..220)
+    # Percent mode (+/-10% on 16 -> 14..18, on 200 -> 180..220)
+    pct_small = build_traderie_url(
+        "Large Charm", stats=parsed.stats, settings={"stat_tolerance_mode": "percent", "stat_tolerance": "10"}
+    )
+    assert pct_small.endswith("&prop_452Min=14&prop_452Max=18")
     pct_big = build_traderie_url(
         "Shako", stats={"ed_def": "+200% ED"}, settings={"stat_tolerance_mode": "percent", "stat_tolerance": "10"}
     )
     assert "prop_425Min=180&prop_425Max=220" in pct_big
-    # Fixed mode (+/- 3 pts on 16 -> 13..19)
+    # Fixed mode (+/- 2 pts on 16 -> 14..18, on 200 -> 198..202)
     fixed_url = build_traderie_url(
-        "Large Charm", stats=parsed.stats, settings={"stat_tolerance_mode": "fixed", "stat_tolerance": "3"}
+        "Large Charm", stats=parsed.stats, settings={"stat_tolerance_mode": "fixed", "stat_tolerance": "2"}
     )
-    assert fixed_url.endswith("&prop_452Min=13&prop_452Max=19")
-    # Tolerance 0 -> exact 16..16
+    assert fixed_url.endswith("&prop_452Min=14&prop_452Max=18")
+    fixed_big = build_traderie_url(
+        "Shako", stats={"ed_def": "+200% ED"}, settings={"stat_tolerance_mode": "fixed", "stat_tolerance": "2"}
+    )
+    assert "prop_425Min=198&prop_425Max=202" in fixed_big
+    # Explicit exact mode ignores non-zero tolerance value
     exact_url = build_traderie_url(
-        "Large Charm", stats=parsed.stats, settings={"stat_tolerance": "0", "use_stat_max": "true"}
+        "Large Charm", stats=parsed.stats, settings={"stat_tolerance_mode": "exact", "stat_tolerance": "10"}
     )
     assert exact_url.endswith("&prop_452Min=16&prop_452Max=16")
-    # Min only (use_stat_max = false) -> 14+ without Max
-    min_only_url = build_traderie_url(
-        "Large Charm", stats=parsed.stats, settings={"stat_tolerance_mode": "percent", "stat_tolerance": "10", "use_stat_max": "false"}
-    )
-    assert min_only_url.endswith("&prop_452Min=14")
-    assert "prop_452Max" not in min_only_url
 
 
 def test_exocet_split_defense_and_unidentified_greaves():
@@ -309,14 +335,27 @@ def test_tancreds_skull_set_self_verify_and_ocr_stats():
     assert parsed.stats.get("ed_dmg") == "+10% EDmg"
     assert parsed.stats.get("ar") == "+40 AR"
     assert "/product/tancreds-skull?" in parsed.traderie_url
-    assert "prop_423Min=36&prop_423Max=44" in parsed.traderie_url
-    assert "prop_510Min=9&prop_510Max=11" in parsed.traderie_url
+    # Default variable_stats_only=true: on Tancred's Skull, Defense (33-36) is variable while +10% EDmg / +40 AR are static
+    assert "prop_1855Min=35&prop_1855Max=35" in parsed.traderie_url
+    assert "prop_423" not in parsed.traderie_url
+    assert "prop_510" not in parsed.traderie_url
     assert (
-        build_traderie_create_url(parsed.traderie_search_term, stats=parsed.stats, asking_price="Ist")
+        build_traderie_create_url(
+            parsed.traderie_search_term, stats=parsed.stats, rarity=parsed.rarity, asking_price="Ist"
+        )
         == "https://traderie.com/diablo2resurrected/listings/create"
         "?item=tancreds-skull&prop_Platform=PC&prop_Mode=softcore&prop_Ladder=true"
-        "&prop_Game%20version=reign%20of%20the%20warlock&prop_423=40&prop_510=10&price=ist-rune"
+        "&prop_Game%20version=reign%20of%20the%20warlock&prop_1855=35&price=ist-rune"
     )
+    # With variable_stats_only=false, static +40 AR / +10% EDmg / Req Lvl 20 are also sent
+    tancred_all = build_traderie_create_url(
+        parsed.traderie_search_term,
+        stats=parsed.stats,
+        rarity=parsed.rarity,
+        settings={"variable_stats_only": "false"},
+        asking_price="Ist",
+    )
+    assert "prop_423=40&prop_510=10&prop_796=20&prop_1855=35&price=ist-rune" in tancred_all
     assert (
         build_traderie_create_url("Large Charm", stats={"stamina": "+16 Max Stamina"}, asking_price="2 Ber")
         == "https://traderie.com/diablo2resurrected/listings/create"
@@ -324,6 +363,458 @@ def test_tancreds_skull_set_self_verify_and_ocr_stats():
         "&prop_Game%20version=reign%20of%20the%20warlock&prop_452=16&price=ber-rune"
     )
     assert "price=" not in build_traderie_create_url("Large Charm", asking_price="Ask for Offers")
+
+
+def test_charm_skin_urls_and_auto_detection():
+    # 1. Verify variant=<id> in both Create Listing and Price Check URLs for Large Charm (Obelisk)
+    create_url = build_traderie_create_url(
+        "Large Charm",
+        stats={"stamina": "+16 Max Stamina"},
+        variant="235865829",
+    )
+    assert "item=large-charm&variant=235865829&" in create_url
+    assert "prop_452=16" in create_url
+
+    product_url = build_traderie_url(
+        "Large Charm",
+        stats={"stamina": "+16 Max Stamina"},
+        variant="235865829",
+    )
+    assert "/product/large-charm?variant=235865829&" in product_url
+
+    # Ring uses prop_Ring Variant
+    ring_create = build_traderie_create_url("Ring", rarity="Rare", variant="big blue")
+    assert "prop_Ring%20Variant=big%20blue" in ring_create
+
+    # 2. Synthetic 1920x1080 D2R inventory with 3 adjacent Large Charm skins (Horn, Obelisk, Paper)
+    canvas = Image.new("RGB", (1920, 1080), (14, 14, 22))
+    placements = [
+        ("1502741354", "Horn", "large-charm_1502741354.png", 1300, 620),
+        ("235865829", "Obelisk", "large-charm_235865829.png", 1352, 620),
+        ("1770486612", "Paper", "large-charm_1770486612.png", 1404, 620),
+    ]
+    for vid, label, fname, px, py in placements:
+        icon = Image.open(SKINS_DIR / fname).convert("RGBA")
+        scaled = icon.resize((int(icon.width * 1.5), int(icon.height * 1.5)), Image.Resampling.BICUBIC)
+        canvas.paste(scaled, (px, py), scaled)
+
+    # Hover cursor over EACH charm and confirm detector picks ONLY the hovered charm, not its neighbor!
+    for expected_vid, expected_label, _, px, py in placements:
+        hit = detect_charm_skin(canvas, "large-charm", cursor_pos=(px + 45, py + 48))
+        assert hit is not None, f"Failed to detect {expected_label}"
+        assert hit[0] == expected_vid, f"Expected {expected_label} ({expected_vid}), got {hit}"
+
+    # 3. Jewel color auto-detection (green, blue, red, pink, white)
+    jewel_colors = [
+        ("green", (35, 225, 85)),
+        ("blue", (40, 110, 240)),
+        ("red", (235, 35, 40)),
+        ("pink", (220, 60, 210)),
+        ("white", (235, 238, 240)),
+    ]
+    for expected_color, rgb_col in jewel_colors:
+        jcanvas = Image.new("RGB", (1920, 1080), (14, 14, 22))
+        jdraw = ImageDraw.Draw(jcanvas)
+        jdraw.rectangle([1420, 700, 1468, 748], fill=(22, 46, 28))
+        jdraw.ellipse([1428, 708, 1460, 740], fill=rgb_col)
+        jhit = detect_charm_skin(jcanvas, "jewel", cursor_pos=(1444, 724))
+        assert jhit is not None and jhit[0] == expected_color, f"Expected {expected_color}, got {jhit}"
+
+
+def test_exocet_o_and_m_confusions_coif_ring_boots_gem_charm():
+    # 1. Coif of Glory: Exocet '⊕' read as 'e' -> 'CeIf of GLerY', +IOO -> +100, Hit Blinds, ATLD, Defense: 27
+    coif = parse_tooltip_lines(
+        [
+            "CeIf of GLerY",
+            "HELm",
+            "Defense: 27",
+            "Required Level: 14",
+            "Hit Blinds TargET",
+            "+10 DefeNse",
+            "+IOO DEfense vs. missile",
+            "LighTning Resist +15%",
+            "AttackEr Takes lightning Damage of 7",
+        ],
+        detected_rarity="Unique",
+    )
+    assert coif.name == "Coif of Glory"
+    assert coif.stats.get("defense") == 27
+    assert coif.stats.get("plus_def") == "+10 Def"
+    assert coif.stats.get("def_vs_missile") == "+100 Def vs Missile"
+    assert coif.stats.get("hit_blinds") == "Hit Blinds +1"
+    assert coif.stats.get("atld") == "ATLD 7"
+    assert coif.stats.get("light_res") == "+15% Light Res"
+    # Default variable_stats_only=true: Coif of Glory only rolls base Defense (25-28); other 6 stats are fixed
+    coif_create = build_traderie_create_url(coif.traderie_search_term, stats=coif.stats, rarity=coif.rarity)
+    assert "item=coif-of-glory" in coif_create
+    assert "prop_1855=27" in coif_create
+    assert "prop_428" not in coif_create
+    # With variable_stats_only=false, all 7 mapped stats are emitted
+    coif_all = build_traderie_create_url(
+        coif.traderie_search_term,
+        stats=coif.stats,
+        rarity=coif.rarity,
+        settings={"variable_stats_only": "false"},
+    )
+    for expected in ("prop_399=10", "prop_428=15", "prop_568=1", "prop_611=7", "prop_612=100", "prop_796=14", "prop_1855=27"):
+        assert expected in coif_all
+
+    # 2. Rare Boots: Exocet '⊕⊕' dropped ('BTs') + 'mlagic' -> 'magic' + Fire Res + PLR + Light Radius
+    boots = parse_tooltip_lines(
+        [
+            "Eagle Shank",
+            "BTs",
+            "Defense: 5",
+            "Required Level: 14",
+            "+41% enhanced Defense",
+            "Fire Resist +7%",
+            "Poison Length Reduced by 25%",
+            "24% Better Chance of Getting mlagic Items",
+            "+2 to LiGht Radius",
+        ],
+        detected_rarity="Rare",
+    )
+    assert boots.name == "Boots"
+    assert boots.base_type == "Boots"
+    assert boots.stats.get("ed_def") == "+41% ED"
+    assert boots.stats.get("fire_res") == "+7% Fire Res"
+    assert boots.stats.get("plr") == "PLR 25%"
+    assert boots.stats.get("mf") == "24% MF"
+    assert boots.stats.get("light_radius") == "+2 Light Rad"
+    boots_create = build_traderie_create_url(boots.traderie_search_term, stats=boots.stats, rarity=boots.rarity)
+    assert "item=boots" in boots_create
+    assert "prop_Rarity=rare" in boots_create
+    for expected in ("prop_425=41", "prop_427=7", "prop_419=25", "prop_461=24", "prop_422=2"):
+        assert expected in boots_create
+
+    # 3. Magic Ring: '+8 上 ENERGY' (CJK glitch for 'T⊕') + Lightning Resist
+    ring = parse_tooltip_lines(
+        [
+            "OCHER RING BRILLIANCE",
+            "REquirEd Level: 16",
+            "+8 上 ENERGY",
+            "LIGHTNING Resist +12%",
+        ],
+        detected_rarity="Magic",
+    )
+    assert ring.base_type == "Ring"
+    assert ring.stats.get("energy") == "+8 Energy"
+    assert ring.stats.get("light_res") == "+12% Light Res"
+    ring_create = build_traderie_create_url(ring.traderie_search_term, stats=ring.stats, rarity=ring.rarity)
+    assert "prop_421=8" in ring_create
+    assert "prop_428=12" in ring_create
+
+    # 4. Flawed Ruby (Gem): must NOT absorb 'Armor: +17 to Life' as an item stat
+    gem = parse_tooltip_lines(
+        [
+            "FLaWEd RuBY",
+            "Can bE Inserted Into Socketed Iteimis",
+            "Weapons: Adds 5-8 fire Damage",
+            "Armor: +17 to Life",
+            "Shields: fire Resist +i6%",
+        ],
+        detected_rarity="Normal",
+    )
+    assert gem.name == "Flawed Ruby"
+    assert gem.stats == {}
+
+    # 5. Large Charm with 'Adds I-4 LIGhTNING Damage' -> prop_478=1, prop_479=4
+    charm = parse_tooltip_lines(
+        [
+            "BRONZE LARGE Charm Of ShOcK",
+            "Keep in Inventory to Gain BONUS",
+            "+4 TO AtTaCK RaTIng",
+            "AddS I-4 LIGhTNING Damage",
+        ],
+        detected_rarity="Magic",
+    )
+    assert charm.stats.get("min_light_dmg") == 1
+    assert charm.stats.get("max_light_dmg") == 4
+    charm_create = build_traderie_create_url(charm.traderie_search_term, stats=charm.stats, variant="235865829")
+    assert "variant=235865829" in charm_create
+    assert "prop_423=4" in charm_create
+    assert "prop_478=1" in charm_create
+    assert "prop_479=4" in charm_create
+
+    # 6. Magic Jewel with dropped 'J' & 'of' ('EWEL DARING') and typo 'CAN BE EINSERTED INTO SOcKETEd ITEmS'
+    jewel = parse_tooltip_lines(
+        [
+            "EWEL DARING",
+            "CAN BE EINSERTED INTO SOcKETEd ITEmS",
+            "RequirEd Level: 14",
+            "+4 To DExtErIty",
+        ],
+        detected_rarity="Magic",
+    )
+    assert jewel.name == "Jewel of Daring"
+    assert jewel.base_type == "Jewel"
+    assert jewel.traderie_search_term == "Jewel"
+    assert jewel.stats.get("req_lvl") == 14
+    assert jewel.stats.get("dex") == "+4 Dex"
+    jewel_create = build_traderie_create_url(
+        jewel.traderie_search_term, stats=jewel.stats, rarity=jewel.rarity, variant="green"
+    )
+    assert "item=jewel" in jewel_create
+    assert "prop_Jewel%20Variant=green" in jewel_create
+    assert "prop_Rarity=magic" in jewel_create
+    assert "prop_429=4" in jewel_create
+    assert "prop_796=14" in jewel_create
+
+    # 7. Ring with 'Requirfd' typo & Horadric Cube footer line
+    ring2 = parse_tooltip_lines(
+        [
+            "CHER RING OF BRILLIANCE",
+            "Requirfd LEvel: 16",
+            "+8 To EnErGy",
+            "LiGHTninG REsIsT +12%",
+            "+ LEFT CLick TO miOvE TO HOradriC Cube",
+        ],
+        detected_rarity="Magic",
+    )
+    assert ring2.base_type == "Ring"
+    assert ring2.stats.get("req_lvl") == 16
+    assert "Horadric" not in ring2.raw_text
+
+    # 8. Ethereal Superior Glaive with '+I te Maximum Damage' -> prop_Rarity=superior, prop_Ethereal=true, prop_448=1
+    glaive = parse_tooltip_lines(
+        [
+            "SUPERIOR GLAIVE",
+            "Throw Damage: 24 to -34",
+            "ne -hand Damage: 7 to 26",
+            "quantity:43 @f 60",
+            "Required dexterity: 25",
+            "Required Strength: 42",
+            "Iavelin Ceass - Normial Attack Speed",
+            "+I te Maximum Damage",
+            "EtherEal [cannot bE REpaired",
+        ],
+        detected_rarity="Socketed",
+    )
+    assert glaive.name == "Superior Glaive"
+    assert glaive.base_type == "Glaive"
+    assert glaive.traderie_search_term == "Glaive"
+    assert glaive.ethereal is True
+    assert glaive.stats.get("superior") == "Superior"
+    assert glaive.stats.get("max_dmg") == "+1 Max Dmg"
+    glaive_create = build_traderie_create_url(
+        glaive.traderie_search_term,
+        stats=glaive.stats,
+        ethereal=glaive.ethereal,
+        rarity=glaive.rarity,
+    )
+    assert "item=glaive" in glaive_create
+    assert "prop_Rarity=superior" in glaive_create
+    assert "prop_Ethereal=true" in glaive_create
+    assert "prop_448=1" in glaive_create
+    assert "prop_Rarity=superior" in glaive.traderie_url
+    assert "prop_448Min=1&prop_448Max=1" in glaive.traderie_url
+
+    # 9. Reflex Bow ('Required ) Level: 20', '+I to bow...') -> prop_454=1 (+1 Bow & Crossbow Skills)
+    rbow = parse_tooltip_lines(
+        [
+            "Reflex Bow",
+            "Required ) Level: 20",
+            "+I to bow and Crossbow Skills [AmAzON ONLY",
+        ],
+        detected_rarity="Normal",
+    )
+    assert rbow.stats.get("req_lvl") == 20
+    assert rbow.stats.get("skills") == ["+1 to bow and Crossbow Skills"]
+    assert rbow.stats.get("skill_bow_xbow") == 1
+    rbow_create = build_traderie_create_url(rbow.traderie_search_term, stats=rbow.stats, rarity=rbow.rarity)
+    assert "item=reflex-bow" in rbow_create
+    assert "prop_454=1" in rbow_create
+    assert "prop_796=20" in rbow_create
+    assert "prop_454Min=1&prop_454Max=1" in rbow.traderie_url
+
+    # 10. Unidentified 1-to-1 Set/Unique resolution:
+    # - Set Battle Staff (Unid) -> uniquely Cathan's Rule (Unid)
+    # - Set Light Gauntlets (Unid) -> ambiguous (Arctic Mitts vs Iratha's Cuff), must stay Light Gauntlets
+    cathan = parse_tooltip_lines(
+        ["BATTLE STAfF", "Two-Hand Damage: 6 to 13", "UnidEntified"],
+        detected_rarity="Set",
+    )
+    assert cathan.name == "Cathan's Rule"
+    assert cathan.base_type == "Battle Staff"
+    assert cathan.traderie_search_term == "Cathan's Rule"
+    assert "(Unid)" in cathan.summary_note
+    assert "/product/cathans-rule?" in cathan.traderie_url
+    assert "prop_Unidentified=true" in cathan.traderie_url
+    cathan_create = build_traderie_create_url(cathan.traderie_search_term, stats=cathan.stats, rarity=cathan.rarity)
+    assert "item=cathans-rule" in cathan_create
+    assert "prop_Unidentified=true" in cathan_create
+
+    gaunt = parse_tooltip_lines(
+        ["LIGHT GauntlEts", "Defense: Il", "UnidEntified"],
+        detected_rarity="Set",
+    )
+    assert gaunt.name == "Light Gauntlets"
+    assert gaunt.stats.get("defense") == 11
+    assert "Arctic Mitts / Iratha's Cuff" in gaunt.summary_note
+
+    # 11. Merged 'SUPERIORBONE SHIELD' + 'SCKETEd' (1os) + 5% ED + 14% Max Dura
+    bshield = parse_tooltip_lines(
+        [
+            "SUPERIORBONE SHIELD",
+            "DEfense: 32",
+            "Chance to Block: 45%",
+            "Durability: 45 of 45",
+            "Required Strength: 25",
+            "+5% Enhanced DefensE",
+            "Increase mlaximum durability I4%",
+            "SCKETEd",
+        ],
+        detected_rarity="Socketed",
+    )
+    assert bshield.name == "Superior Bone Shield"
+    assert bshield.base_type == "Bone Shield"
+    assert bshield.traderie_search_term == "Bone Shield"
+    assert bshield.sockets == 1
+    assert bshield.stats.get("superior") == "Superior"
+    assert bshield.stats.get("ed_def") == "+5% ED"
+    assert bshield.stats.get("max_dur") == "+14% Max Dura"
+    bshield_create = build_traderie_create_url(
+        bshield.traderie_search_term,
+        stats=bshield.stats,
+        sockets=bshield.sockets,
+        rarity=bshield.rarity,
+    )
+    assert "item=bone-shield" in bshield_create
+    assert "prop_Rarity=superior" in bshield_create
+    assert "prop_402=1" in bshield_create
+    assert "prop_425=5" in bshield_create
+    assert "prop_937=14" in bshield_create
+
+    # 12. Hellfire Torch ('+16 t all AttrIbutEs', 'All resistances +i5', '+3 to Druid Skill LEvels')
+    torch = parse_tooltip_lines(
+        [
+            "HellfirE TOrch",
+            "LarGE Charm",
+            "Keep in Inventory to Gain Bonus",
+            "Required Level: 75",
+            "5% Chance to cast level 10 firestorm on striking",
+            "+3 to Druid Skill LEvels",
+            "+16 t all AttrIbutEs",
+            "All resistances +i5",
+            "+8 to Light Radius",
+            "LEvel 30 Hydra (io/Io ChargEs)",
+        ],
+        detected_rarity="Unique",
+    )
+    assert torch.name == "Hellfire Torch"
+    assert torch.stats.get("skill_druid") == 3
+    assert torch.stats.get("all_attr") == "+16 Attr"
+    assert torch.stats.get("all_res") == "+15 All Res"
+    torch_create = build_traderie_create_url(torch.traderie_search_term, stats=torch.stats, rarity=torch.rarity)
+    assert "item=hellfire-torch" in torch_create
+    assert "prop_488=3" in torch_create
+    assert "prop_727=16" in torch_create
+    assert "prop_441=15" in torch_create
+    # In percent mode (+/-10%), Druid Skills stay exact (3..3) while All Attr (14..18) & All Res (13..17) flex!
+    torch_pct = build_traderie_url(
+        torch.traderie_search_term,
+        stats=torch.stats,
+        rarity=torch.rarity,
+        settings={"stat_tolerance_mode": "percent", "stat_tolerance": "10"},
+    )
+    # Default variable_stats_only=true: Hellfire Torch sends ONLY Class Skill, All Attr, All Res (skips static Light Radius & Req Lvl)
+    assert "prop_488Min=3&prop_488Max=3" in torch_pct
+    assert "prop_727Min=14&prop_727Max=18" in torch_pct
+    assert "prop_441Min=13&prop_441Max=17" in torch_pct
+    assert "prop_422" not in torch_pct
+    assert "prop_422" not in torch_create
+    assert "prop_796" not in torch_create
+
+    # 13. Death Runeword in Ethereal Decapitator (variable_stats_only=true -> ONLY Decapitator, Ethereal, ED%!)
+    death = parse_tooltip_lines(
+        [
+            "DEATH",
+            "DECAPITATOR",
+            "'HelElVexOrtGul'",
+            "Two-Hand Damage: 326 to 915",
+            "Required Level: 55",
+            "+344% Enhanced Damage",
+            "+50 to Attack Rating",
+            "7% Mana Stolen Per Hit",
+            "+50% Chance of Crushing Blow",
+            "Ethereal (Cannot be Repaired), Socketed (5)",
+        ],
+        detected_rarity="Unique",
+    )
+    assert death.rarity == "Runeword"
+    assert death.name == "Death"
+    assert death.base_type == "Decapitator"
+    assert death.ethereal is True
+    assert death.stats.get("ed_dmg") == "+344% EDmg"
+    assert death.stats.get("mana_leech") == "7% ML"
+    assert death.stats.get("crushing_blow") == "+50% CB"
+    death_create = build_traderie_create_url(
+        death.traderie_search_term,
+        stats=death.stats,
+        ethereal=death.ethereal,
+        sockets=death.sockets,
+        rarity=death.rarity,
+        base_type=death.base_type,
+    )
+    assert "item=death" in death_create
+    assert "prop_Base%20Item%20%28Axe%2C%20Sword%29%205=Decapitator" in death_create
+    assert "prop_Ethereal=true" in death_create
+    assert "prop_510=344" in death_create
+    # Static stats on Death (7% ML, 50% CB, +50 AR, Req Lvl 55) are skipped under variable_stats_only=true
+    assert "prop_463" not in death_create
+    assert "prop_567" not in death_create
+    assert "prop_423" not in death_create
+    assert "prop_796" not in death_create
+    # All-stats mode still emits them when requested
+    death_all = build_traderie_create_url(
+        death.traderie_search_term,
+        stats=death.stats,
+        ethereal=death.ethereal,
+        sockets=death.sockets,
+        rarity=death.rarity,
+        base_type=death.base_type,
+        settings={"variable_stats_only": "false"},
+    )
+    assert "prop_463=7" in death_all
+    assert "prop_567=50" in death_all
+
+    # 14. Infinity Runeword in Scythe with '- 51% tO Enemy LighTning ResisTance' (space after minus)
+    inf = parse_tooltip_lines(
+        [
+            "INfInItY",
+            "SCYTHE",
+            "'BErmALBERIST'",
+            "Required Level: 63",
+            "+287% EnhancEd Damage",
+            "- 51% tO Enemy LighTning ResisTance",
+            "+40% Chance of Crushing Blow",
+            "30% BEtter Chance of Getting mAgic ITEmS",
+            "Socketed [4]",
+        ],
+        detected_rarity="Unique",
+    )
+    assert inf.rarity == "Runeword"
+    assert inf.name == "Infinity"
+    assert inf.base_type == "Scythe"
+    assert inf.stats.get("ed_dmg") == "+287% EDmg"
+    assert inf.stats.get("minus_light_res") == 51
+    assert inf.stats.get("minus_res") == "-51% Enemy Lightning Res"
+    inf_create = build_traderie_create_url(
+        inf.traderie_search_term,
+        stats=inf.stats,
+        ethereal=inf.ethereal,
+        sockets=inf.sockets,
+        rarity=inf.rarity,
+        base_type=inf.base_type,
+    )
+    assert "item=infinity" in inf_create
+    assert "prop_Base%20Item%20%28Polearm%2C%20Spear%29%204=Scythe" in inf_create
+    assert "prop_510=287" in inf_create
+    assert "prop_736=51" in inf_create
+    # Static Infinity stats (40% CB, 30% MF, Req Lvl 63) skipped under variable_stats_only=true
+    assert "prop_567" not in inf_create
+    assert "prop_461" not in inf_create
+    assert "prop_796" not in inf_create
 
 
 def test_fullscreen_tooltip_auto_crop():
@@ -438,6 +929,48 @@ def test_very_tall_framed_tooltip_with_two_line_footer_and_broken_top_border():
     assert parsed.stats.get("frw") == "45% FRW"
 
 
+def test_wide_runeword_tooltip_broken_by_vertical_inventory_pillar():
+    """Regression test: wide Death Runeword tooltip whose horizontal borders are broken by an Inventory pillar."""
+    bg = Image.new("RGB", (1920, 1080), (50, 52, 42))
+    draw = ImageDraw.Draw(bg)
+    x0, y0, box_w, box_h = 820, 120, 860, 480
+    # Dark translucent tooltip box + crisp 1px outer frame
+    draw.rectangle([x0, y0, x0 + box_w, y0 + box_h], fill=(10, 10, 12))
+    draw.rectangle([x0, y0, x0 + box_w, y0 + box_h], outline=(105, 105, 110), width=1)
+    # Break BOTH top and bottom horizontal borders with a 28px Inventory pillar right at x=1200!
+    pillar_x = 1200
+    draw.line([(pillar_x, y0), (pillar_x + 28, y0)], fill=(12, 12, 14), width=3)
+    draw.line([(pillar_x, y0 + box_h), (pillar_x + 28, y0 + box_h)], fill=(12, 12, 14), width=3)
+    # Render wide Death Runeword lines spanning across the broken pillar
+    font = _load_font(22)
+    lines = [
+        ("DEATH", (199, 179, 119)),
+        ("DECAPITATOR", (155, 155, 155)),
+        ("'HelElVexOrtGul'", (199, 179, 119)),
+        ("Two-Hand Damage: 326 to 915", (235, 235, 235)),
+        ("100% Chance to cast level 44 Chain Lightning When You Die", (105, 105, 255)),
+        ("+344% Enhanced Damage", (105, 105, 255)),
+        ("7% Mana Stolen Per Hit", (105, 105, 255)),
+        ("+50% Chance of Crushing Blow", (105, 105, 255)),
+        ("Ethereal (Cannot be Repaired), Socketed (5)", (105, 105, 255)),
+    ]
+    y = y0 + 24
+    for txt, col in lines:
+        bb = draw.textbbox((0, 0), txt, font=font)
+        tw = bb[2] - bb[0]
+        draw.text((x0 + (box_w - tw) // 2, y), txt, fill=col, font=font)
+        y += 44
+
+    cropped = detect_tooltip_crop(bg, cursor_pos=(1380, 260))
+    assert cropped.width >= box_w - 20, f"Wide tooltip was sliced! Got width={cropped.width}, expected ~{box_w}"
+    ocr = run_ocr_on_image(bg, cursor_pos=(1380, 260), auto_crop=True)
+    parsed = parse_tooltip_lines([l.text for l in ocr.lines], detected_rarity=ocr.detected_rarity)
+    assert parsed.rarity == "Runeword"
+    assert parsed.name == "Death"
+    assert parsed.base_type == "Decapitator"
+    assert parsed.stats.get("ed_dmg") == "+344% EDmg"
+
+
 def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     db_file = tmp_path / "test.db"
     cap_dir = tmp_path / "captures"
@@ -469,7 +1002,7 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert created["mule_location"] == "Mule-Jewelry / Tab 1"
     assert created["stats"].get("all_res") == "+29 All Res"
 
-    # 2. Update asking price and status
+    # 2. Update asking price and status -> listed_at tracked & stale listing reminders work
     r = client.patch(
         f"/api/items/{created['id']}",
         json={"asking_price": "Ohm", "status": "listed"},
@@ -477,6 +1010,27 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert r.status_code == 200
     assert r.json()["asking_price"] == "Ohm"
     assert r.json()["status"] == "listed"
+    assert r.json()["listed_at"] != ""
+    assert r.json()["is_stale"] is False
+    assert client.get("/api/items").json()["summary"]["counts"]["stale"] == 0
+
+    # Backdate listed_at to 48h ago -> item becomes stale & appears under status=stale filter
+    r_old = client.patch(
+        f"/api/items/{created['id']}",
+        json={"listed_at": "2020-01-01T00:00:00+00:00"},
+    )
+    assert r_old.status_code == 200
+    assert r_old.json()["is_stale"] is True
+    assert r_old.json()["listed_hours"] >= 24.0
+    stale_res = client.get("/api/items?status=stale").json()
+    assert stale_res["summary"]["counts"]["stale"] == 1
+    assert len(stale_res["items"]) == 1 and stale_res["items"][0]["id"] == created["id"]
+
+    # Reset timer ("Mark Refreshed") clears stale flag
+    r_bump = client.patch(f"/api/items/{created['id']}", json={"listed_at": "now"})
+    assert r_bump.status_code == 200
+    assert r_bump.json()["is_stale"] is False
+    assert client.get("/api/items?status=stale").json()["items"] == []
 
     # 3. Export trade list & CSV
     r_ft = client.get("/api/export/tradelist?status=listed")
@@ -499,20 +1053,52 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert res2["scanned_count"] == 0
     assert res2["skipped_count"] == 1
 
-    # 5. Settings update & trade chat preview
+    # 5. Settings update (global platform) & independent per-item Ladder / Mode realms
     r_set = client.put(
         "/api/settings",
-        json={"settings": {"battletag": "Player#1234", "game_name": "d2sell", "game_pass": "99"}},
+        json={"settings": {"platform": "xbox"}},
     )
     assert r_set.status_code == 200
-    assert "Player#1234" in r_set.json()["trade_chat_preview"]
-    assert "d2sell // 99" in r_set.json()["trade_chat_preview"]
+    s_out = r_set.json()["settings"]
+    assert s_out["platform"] == "xbox"
+    assert "battletag" not in s_out
+    assert "game_name" not in s_out
+
+    items_before = client.get("/api/items").json()["items"]
+    assert len(items_before) == 2
+    # Item 0 switched to Non-Ladder + Hardcore; Item 1 stays Ladder + Softcore
+    r_realm = client.patch(
+        f"/api/items/{items_before[0]['id']}",
+        json={"ladder": "Non-Ladder", "mode": "Hardcore"},
+    )
+    assert r_realm.status_code == 200
+    assert "prop_Platform=xbox" in r_realm.json()["traderie_create_url"]
+    assert "prop_Mode=hardcore" in r_realm.json()["traderie_create_url"]
+    assert "prop_Ladder=false" in r_realm.json()["traderie_create_url"]
+
+    nl_only = client.get("/api/items?ladder=Non-Ladder&mode=Hardcore").json()["items"]
+    assert len(nl_only) == 1 and nl_only[0]["id"] == items_before[0]["id"]
+    l_only = client.get("/api/items?ladder=Ladder&mode=Softcore").json()["items"]
+    assert len(l_only) == 1 and l_only[0]["id"] == items_before[1]["id"]
+    assert "prop_Ladder=true" in l_only[0]["traderie_create_url"]
+    assert "prop_Mode=softcore" in l_only[0]["traderie_create_url"]
 
     # 6. Batch open & batch status & batch delete
     opened_urls: list[str] = []
     monkeypatch.setattr("d2r_trade_helper.server.webbrowser.open_new_tab", opened_urls.append)
+    monkeypatch.setattr("d2r_trade_helper.server.webbrowser.open", opened_urls.append)
     all_ids = [it["id"] for it in client.get("/api/items").json()["items"]]
     assert len(all_ids) == 2
+
+    # Check Exact, Percent, and Fixed Price Check URLs directly on an item
+    first_item = client.get("/api/items").json()["items"][0]
+    assert "prop_441Min=29&prop_441Max=29" in first_item["traderie_url_exact"]
+    assert "prop_441Min=26&prop_441Max=32" in first_item["traderie_url_percent"]
+    assert "prop_441Min=27&prop_441Max=31" in first_item["traderie_url_fixed"]
+    r_pc_pts = client.post(f"/api/items/{first_item['id']}/open-traderie?target=product&mode=fixed")
+    assert r_pc_pts.status_code == 200
+    assert "prop_441Min=27&prop_441Max=31" in r_pc_pts.json()["url"]
+    opened_urls.clear()
 
     r_bo = client.post("/api/items/batch-open", json={"item_ids": all_ids, "target": "create"})
     assert r_bo.status_code == 200
@@ -524,7 +1110,229 @@ def test_fastapi_end_to_end_and_batch_folder(tmp_path: Path, monkeypatch):
     assert r_bs.status_code == 200
     assert r_bs.json()["updated_count"] == 2
 
+    # 7. Characters / Mules CRUD, Realm inheritance, Ladder -> Non-Ladder season migration & batch move
+    r_ch = client.post(
+        "/api/characters",
+        json={
+            "name": "StormDruid",
+            "char_class": "Druid",
+            "role": "Main",
+            "mode": "Softcore",
+            "ladder": "Ladder",
+        },
+    )
+    assert r_ch.status_code == 200
+    druid_id = r_ch.json()["id"]
+    assert r_ch.json()["name"] == "StormDruid"
+    assert r_ch.json()["mode"] == "Softcore"
+    assert r_ch.json()["ladder"] == "Ladder"
+
+    r_hc = client.post(
+        "/api/characters",
+        json={
+            "name": "HcBarb",
+            "char_class": "Barbarian",
+            "role": "Mule",
+            "mode": "Hardcore",
+            "ladder": "Ladder",
+        },
+    )
+    assert r_hc.status_code == 200
+    hc_id = r_hc.json()["id"]
+
+    # Assigning item 0 to StormDruid inherits StormDruid's Ladder Softcore realm automatically;
+    # assigning item 1 to HcBarb inherits Ladder Hardcore
+    r_ba1 = client.post(
+        "/api/items/batch-assign",
+        json={"item_ids": [all_ids[0]], "character_name": "StormDruid", "stash_tab": "Personal"},
+    )
+    assert r_ba1.status_code == 200 and r_ba1.json()["updated_count"] == 1
+    r_ba2 = client.post(
+        "/api/items/batch-assign",
+        json={"item_ids": [all_ids[1]], "character_name": "HcBarb", "stash_tab": "Inventory"},
+    )
+    assert r_ba2.status_code == 200 and r_ba2.json()["updated_count"] == 1
+
+    filtered = client.get("/api/items?character=StormDruid&tab=Personal").json()["items"]
+    assert len(filtered) == 1
+    assert filtered[0]["mule_location"] == "StormDruid / Personal"
+    assert filtered[0]["ladder"] == "Ladder" and filtered[0]["mode"] == "Softcore"
+    assert "prop_Ladder=true" in filtered[0]["traderie_create_url"]
+    assert "prop_Mode=softcore" in filtered[0]["traderie_create_url"]
+
+    chars = client.get("/api/characters").json()["characters"]
+    druid_row = next(c for c in chars if c["name"] == "StormDruid")
+    assert druid_row["item_count"] == 1
+
+    # Single-character Ladder season end: StormDruid (Ladder SC -> Non-Ladder SC)
+    r_mig = client.post(f"/api/characters/{druid_id}/to-non-ladder")
+    assert r_mig.status_code == 200
+    assert r_mig.json()["character"]["ladder"] == "Non-Ladder"
+    assert r_mig.json()["character"]["mode"] == "Softcore"
+    assert r_mig.json()["moved_items"] == 1
+
+    druid_items = client.get("/api/items?character=StormDruid").json()["items"]
+    assert len(druid_items) == 1
+    assert druid_items[0]["ladder"] == "Non-Ladder" and druid_items[0]["mode"] == "Softcore"
+    assert "prop_Ladder=false" in druid_items[0]["traderie_create_url"]
+    assert "prop_Mode=softcore" in druid_items[0]["traderie_create_url"]
+
+    # HcBarb is still Ladder Hardcore until season reset runs for Hardcore
+    hc_items_before = client.get("/api/items?character=HcBarb").json()["items"]
+    assert len(hc_items_before) == 1
+    assert hc_items_before[0]["ladder"] == "Ladder" and hc_items_before[0]["mode"] == "Hardcore"
+
+    r_season = client.post(
+        "/api/characters/end-season",
+        json={"mode": "Hardcore", "include_shared_stash": True},
+    )
+    assert r_season.status_code == 200
+    assert r_season.json()["moved_characters"] == 1
+    assert r_season.json()["moved_items"] == 1
+
+    hc_items_after = client.get("/api/items?character=HcBarb").json()["items"]
+    assert hc_items_after[0]["ladder"] == "Non-Ladder" and hc_items_after[0]["mode"] == "Hardcore"
+    assert "prop_Ladder=false" in hc_items_after[0]["traderie_create_url"]
+    assert "prop_Mode=hardcore" in hc_items_after[0]["traderie_create_url"]
+
+    assert client.delete(f"/api/characters/{druid_id}").status_code == 200
+    assert client.delete(f"/api/characters/{hc_id}").status_code == 200
+
+    # 8. Auto-routing Gems, Materials & Runes straight to Shared Stash / Gems | Materials | Runes
+    from d2r_trade_helper import db
+    from d2r_trade_helper.parser import ParsedItem, classify_auto_shared_tab
+
+    assert classify_auto_shared_tab("Flawless Skull", "Gem", "Normal") == "Gems"
+    assert classify_auto_shared_tab("Perfect Amethyst", "", "Normal") == "Gems"
+    assert classify_auto_shared_tab("Ber Rune", "Rune", "Rune") == "Runes"
+    assert classify_auto_shared_tab("Key of Terror", "", "Normal") == "Materials"
+    assert classify_auto_shared_tab("Twisted Essence of Suffering", "", "Normal") == "Materials"
+    assert classify_auto_shared_tab("Token of Absolution", "", "Normal") == "Materials"
+    assert classify_auto_shared_tab("Western Worldstone Shard", "", "Normal") == "Materials"
+    assert classify_auto_shared_tab("Talic's Anguish", "", "Normal") == "Materials"
+    assert classify_auto_shared_tab("Full Rejuvenation Potion", "", "Normal") == "Materials"
+    assert classify_auto_shared_tab("Death", "Decapitator", "Runeword") is None
+    assert classify_auto_shared_tab("Tancred's Skull", "Bone Helm", "Set") is None
+    assert classify_auto_shared_tab("Jewel of Daring", "Jewel", "Magic") is None
+
+    # Scanning a Gem onto a Ladder Hardcore character keeps Ladder Hardcore realm but routes to Shared Stash / Gems
+    db.create_character("GemCarrier", char_class="Sorceress", role="Main", mode="Hardcore", ladder="Ladder", db_path=db_file)
+    routed_gem = db.add_item(
+        ParsedItem(name="Flawless Skull", base_type="Gem", rarity="Normal", traderie_search_term="Flawless Skull"),
+        confidence=0.95,
+        character_override="GemCarrier",
+        tab_override="Personal",
+        db_path=db_file,
+    )
+    assert routed_gem["character_name"] == "Shared Stash"
+    assert routed_gem["stash_tab"] == "Gems"
+    assert routed_gem["mule_location"] == "Shared Stash / Gems"
+    assert routed_gem["mode"] == "Hardcore" and routed_gem["ladder"] == "Ladder"
+
+    routed_rune = db.add_item(
+        ParsedItem(name="Ber Rune", base_type="Rune", rarity="Rune", traderie_search_term="Ber Rune"),
+        confidence=0.98,
+        character_override="GemCarrier",
+        tab_override="Inventory",
+        db_path=db_file,
+    )
+    assert routed_rune["character_name"] == "Shared Stash"
+    assert routed_rune["stash_tab"] == "Runes"
+
+    routed_mat = db.add_item(
+        ParsedItem(name="Key of Terror", base_type="", rarity="Normal", traderie_search_term="Key of Terror"),
+        confidence=0.95,
+        character_override="GemCarrier",
+        tab_override="Personal",
+        db_path=db_file,
+    )
+    assert routed_mat["character_name"] == "Shared Stash"
+    assert routed_mat["stash_tab"] == "Materials"
+
+    shared_counts = client.get("/api/characters").json()["shared_stash_counts"]
+    assert shared_counts["all"] == 3
+    assert shared_counts["Ladder|Hardcore"] == 3
+    all_ids.extend([routed_gem["id"], routed_rune["id"], routed_mat["id"]])
+
     r_bd = client.post("/api/items/batch-delete", json={"item_ids": all_ids})
     assert r_bd.status_code == 200
-    assert r_bd.json()["deleted_count"] == 2
+    assert r_bd.json()["deleted_count"] == 5
     assert client.get("/api/items").json()["items"] == []
+
+
+def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
+    import urllib.error
+    import zipfile
+
+    from d2r_trade_helper import updater
+
+    # 1. Semantic version comparisons
+    assert updater.is_newer_version("v0.2.1", "0.2.0") is True
+    assert updater.is_newer_version("0.10.0", "0.2.9") is True
+    assert updater.is_newer_version("0.2.0", "0.2.0") is False
+    assert updater.is_newer_version("0.1.9", "0.2.0") is False
+
+    # 2. Mock GitHub Releases API returning a newer version with a ZIP asset
+    fake_release = {
+        "tag_name": "v0.3.0",
+        "html_url": "https://github.com/Archydude/d2r-trade-helper/releases/tag/v0.3.0",
+        "body": "Added auto-updater and Jewel color detection.",
+        "zipball_url": "https://api.github.com/repos/Archydude/d2r-trade-helper/zipball/v0.3.0",
+        "assets": [
+            {
+                "name": "d2r-trade-helper-v0.3.0.zip",
+                "browser_download_url": "https://github.com/Archydude/d2r-trade-helper/releases/download/v0.3.0/d2r-trade-helper-v0.3.0.zip",
+            }
+        ],
+    }
+    monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: fake_release)
+
+    info = updater.check_for_updates(current_version="0.2.0", project_root=tmp_path, force=True)
+    assert info["status"] == "update_available"
+    assert info["update_available"] is True
+    assert info["latest_version"] == "0.3.0"
+    assert info["download_url"].endswith("d2r-trade-helper-v0.3.0.zip")
+
+    # Already on 0.3.0 -> up to date
+    same = updater.check_for_updates(current_version="0.3.0", project_root=tmp_path, force=True)
+    assert same["status"] == "up_to_date"
+    assert same["update_available"] is False
+
+    # HTTP 404 (private repo or no release published yet) -> graceful no_release
+    def _raise_404(url, timeout=5.0):
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(updater, "_http_get_json", _raise_404)
+    no_rel = updater.check_for_updates(current_version="0.2.0", project_root=tmp_path, force=True)
+    assert no_rel["status"] == "no_release"
+    assert no_rel["update_available"] is False
+
+    # 3. Safe ZIP extraction updates code while strictly preserving user data/inventory.db
+    install_dir = tmp_path / "install"
+    (install_dir / "src" / "d2r_trade_helper").mkdir(parents=True)
+    (install_dir / "data").mkdir(parents=True)
+    (install_dir / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.0"\n', encoding="utf-8")
+    (install_dir / "data" / "inventory.db").write_text("USER_INVENTORY_MUST_SURVIVE", encoding="utf-8")
+
+    zip_path = tmp_path / "release.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("d2r-trade-helper-v0.3.0/pyproject.toml", 'version = "0.3.0"\n')
+        zf.writestr("d2r-trade-helper-v0.3.0/src/d2r_trade_helper/__init__.py", '__version__ = "0.3.0"\n')
+        # Even if a zip accidentally contained a data/ folder, updater must ignore it
+        zf.writestr("d2r-trade-helper-v0.3.0/data/inventory.db", "OVERWRITTEN_BAD")
+
+    res = updater.apply_zip_update(zip_path, project_root=install_dir, run_uv_sync=False)
+    assert res["updated"] is True
+    assert res["restart_required"] is True
+    assert '0.3.0' in (install_dir / "src" / "d2r_trade_helper" / "__init__.py").read_text(encoding="utf-8")
+    assert (install_dir / "data" / "inventory.db").read_text(encoding="utf-8") == "USER_INVENTORY_MUST_SURVIVE"
+
+    # 4. FastAPI /api/update/check endpoint
+    monkeypatch.setattr(updater, "_http_get_json", lambda url, timeout=5.0: fake_release)
+    app = create_app(db_path=tmp_path / "api.db", captures_dir=tmp_path / "api_caps")
+    client = TestClient(app)
+    r_upd = client.get("/api/update/check?force=true")
+    assert r_upd.status_code == 200
+    body = r_upd.json()
+    assert body["update_available"] is True
+    assert body["latest_version"] == "0.3.0"

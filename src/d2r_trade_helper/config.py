@@ -12,6 +12,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+GITHUB_REPO = "Archydude/d2r-trade-helper"
 
 DEFAULT_SETTINGS: dict[str, str] = {
     "platform": "PC",
@@ -19,15 +20,16 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "ladder": "Ladder",
     "game_version": "reign of the warlock",
     "include_stat_filters": "true",
-    "use_stat_max": "true",
-    "stat_tolerance_mode": "percent",
+    "variable_stats_only": "true",
+    "stat_tolerance_mode": "exact",
     "stat_tolerance": "10",
-    "current_mule": "Main / Tab 1",
-    "battletag": "",
-    "region": "EU",
-    "game_name": "d2trade1",
-    "game_pass": "123",
-    "trade_chat_template": "Game: {game_name} // {game_pass} | Region: {region} | BTag: {battletag}",
+    "stat_tolerance_percent": "10",
+    "stat_tolerance_fixed": "2",
+    "stale_listing_hours": "24",
+    "current_character": "Main",
+    "current_tab": "Personal",
+    "current_mule": "Main / Personal",
+    "auto_route_shared_tabs": "true",
     "auto_open_traderie": "false",
     "auto_copy_note": "true",
     "watch_folder": str(Path.home() / "Documents" / "Diablo II" / "Screenshots"),

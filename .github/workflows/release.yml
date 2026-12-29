@@ -1,0 +1,43 @@
+name: Release D2R Trade Helper
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Run test suite
+        run: uv run pytest -v
+
+      - name: Package clean release ZIP (no personal data or venv)
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $stage = "dist_stage/d2r-trade-helper-$tag"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Recurse src $stage/src
+          Copy-Item pyproject.toml, uv.lock, run.bat, update.bat, README.md $stage/
+          $zipName = "d2r-trade-helper-$tag.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zipName -Force
+          Write-Output "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: ${{ env.ZIP_NAME }}

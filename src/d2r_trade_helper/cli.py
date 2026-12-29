@@ -9,10 +9,12 @@ import webbrowser
 
 import uvicorn
 
+from . import __version__
 from .config import DEFAULT_HOST, DEFAULT_PORT
 from .hotkeys import HotkeyListener
 from .ocr_engine import get_ocr_engine
 from .server import create_app
+from .updater import apply_update, check_for_updates
 
 
 def main() -> None:
@@ -21,7 +23,22 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--no-browser", action="store_true", help="Do not open dashboard automatically")
     parser.add_argument("--no-hotkeys", action="store_true", help="Disable Windows global hotkeys")
+    parser.add_argument("--check-update", action="store_true", help="Check GitHub for a newer version and exit")
+    parser.add_argument("--update", action="store_true", help="Download and install the latest GitHub update")
+    parser.add_argument("--version", action="version", version=f"d2r-trade-helper {__version__}")
     args = parser.parse_args()
+
+    if args.check_update:
+        info = check_for_updates(force=True)
+        print(info["message"])
+        if info.get("update_available") and info.get("release_url"):
+            print(f"Release page: {info['release_url']}")
+        return
+
+    if args.update:
+        res = apply_update()
+        print(res["message"])
+        return
 
     print("Warming up local offline OCR engine (RapidOCR)...")
     get_ocr_engine()

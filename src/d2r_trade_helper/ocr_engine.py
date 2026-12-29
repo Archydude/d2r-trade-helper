@@ -92,6 +92,205 @@ def _expand_tooltip_upward(
     return best_top
 
 
+def _expand_tooltip_downward(
+    gray: np.ndarray,
+    thin_h: np.ndarray,
+    thin_v: np.ndarray,
+    x1: int,
+    x2: int,
+    y_start: int,
+) -> int:
+    """Walk downward from a detected horizontal line when dark tooltip interior continues below it."""
+    h = gray.shape[0]
+    if y_start >= h - 6 or x2 - x1 < 120:
+        return y_start
+
+    # Check if the strip immediately below y_start is still genuinely pitch-black D2R tooltip interior
+    probe_bot = min(h, y_start + 26)
+    probe = gray[min(h - 1, y_start + 3) : max(min(h, y_start + 4), probe_bot), x1 + 6 : x2 - 6]
+    if probe.size == 0 or float(np.median(probe)) > 22 or float(np.mean(probe < 32)) < 0.72:
+        return y_start
+
+    best_bot = y_start
+    misses = 0
+    for y in range(y_start + 2, h):
+        row_gray = gray[y, x1 + 6 : x2 - 6]
+        row_hborder = thin_h[y, x1 : x2]
+        if row_gray.size == 0:
+            break
+
+        border_cov = float(np.mean(row_hborder > 0))
+        dark_cov = float(np.mean(row_gray < 34))
+        med_row = float(np.median(row_gray))
+
+        # Stop if we hit a genuine bottom 1px border whose exterior below is NOT dark tooltip interior
+        if border_cov >= 0.55 and y > y_start + 25:
+            below_bot = min(h, y + 14)
+            below_patch = gray[min(h - 1, y + 2) : below_bot, x1 + 6 : x2 - 6]
+            below_dark = float(np.mean(below_patch < 34)) if below_patch.size else 0.0
+            best_bot = y
+            if below_dark < 0.58:
+                break
+            misses = 0
+            continue
+
+        if dark_cov >= 0.65 and med_row <= 24:
+            best_bot = y
+            misses = 0
+        else:
+            misses += 1
+            if misses >= 6:
+                break
+
+    return best_bot
+
+
+def _expand_tooltip_horizontally(
+    gray: np.ndarray,
+    max_rgb: np.ndarray,
+    thin_v: np.ndarray,
+    x1: int,
+    x2: int,
+    y1: int,
+    y2: int,
+) -> tuple[int, int]:
+    """Expand/refine a tooltip left & right using strict pitch-black tooltip darkness (rejects night grass)."""
+    h, w = gray.shape[:2]
+    vy1 = min(h - 1, y1 + 8)
+    vy2 = max(vy1 + 1, y2 - 8)
+    if vy2 - vy1 < 28:
+        return x1, x2
+
+    def _is_outer_vborder(col_x: int, direction: int) -> bool:
+        lx = max(0, col_x - 2)
+        rx = min(w, col_x + 3)
+        v_cov = float(np.mean(thin_v[vy1:vy2, lx:rx].max(axis=1) > 0))
+        if v_cov < 0.50:
+            return False
+        if direction > 0:
+            ox1, ox2 = min(w, col_x + 3), min(w, col_x + 19)
+        else:
+            ox1, ox2 = max(0, col_x - 19), max(0, col_x - 3)
+        if ox2 <= ox1:
+            return True
+        out_patch = gray[vy1:vy2, ox1:ox2]
+        return float(np.mean(out_patch < 32)) < 0.62
+
+    def _col_is_tooltip(col_x: int) -> bool:
+        col_gray = gray[vy1:vy2, col_x]
+        dark28 = float(np.mean(col_gray < 28))
+        med = float(np.median(col_gray))
+        has_text = float(np.mean(max_rgb[vy1:vy2, col_x] >= 120)) >= 0.015
+        return (dark28 >= 0.72 and med <= 20) or (dark28 >= 0.55 and med <= 24 and has_text)
+
+    # Expand right if x2 is not already a clean outer right border
+    best_x2 = x2
+    if not _is_outer_vborder(x2, +1):
+        misses = 0
+        limit_r = min(w - 1, x2 + 950)
+        for x in range(x2 + 1, limit_r + 1):
+            if x > x2 + 12 and _is_outer_vborder(x, +1):
+                best_x2 = x
+                break
+            if _col_is_tooltip(x):
+                best_x2 = x
+                misses = 0
+            else:
+                misses += 1
+                if misses >= 8:
+                    break
+
+    # Expand left if x1 is not already a clean outer left border
+    best_x1 = x1
+    if not _is_outer_vborder(x1, -1):
+        misses = 0
+        limit_l = max(0, x1 - 950)
+        for x in range(x1 - 1, limit_l - 1, -1):
+            if x < x1 - 12 and _is_outer_vborder(x, -1):
+                best_x1 = x
+                break
+            if _col_is_tooltip(x):
+                best_x1 = x
+                misses = 0
+            else:
+                misses += 1
+                if misses >= 8:
+                    break
+
+    return best_x1, best_x2
+
+
+def _find_floating_d2r_tooltip(
+    rgb: np.ndarray,
+    cursor_pos: tuple[int, int] | None = None,
+) -> tuple[int, int, int, int] | None:
+    """Detect borderless floating D2R tooltips (such as equipped-slot tooltips) via pitch-black local density."""
+    h, w = rgb.shape[:2]
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    max_rgb = rgb.max(axis=2)
+
+    # D2R translucent tooltip backdrop has ~85-95% pixels with gray < 26 even over terrain/inventory
+    dark26 = (gray < 26).astype(np.float32)
+    local_dark = cv2.blur(dark26, (45, 25))
+    interior = (local_dark >= 0.78).astype(np.uint8) * 255
+    interior = cv2.morphologyEx(interior, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (35, 35)))
+    cnts, _ = cv2.findContours(interior, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    best_score = -1.0
+    best_box: tuple[int, int, int, int] | None = None
+
+    for c in cnts:
+        x, y, bw, bh = cv2.boundingRect(c)
+        if bw < 170 or bh < 60 or bw > 1400 or bh > h:
+            continue
+        fill = cv2.contourArea(c) / max(1, bw * bh)
+        if fill < 0.55:
+            continue
+
+        # Tighten all 4 sides to exact pitch-black rectangular tooltip bounds (strips stray night-sky lobes)
+        sub_g = gray[y : y + bh, x : x + bw]
+        sub_m = max_rgb[y : y + bh, x : x + bw]
+        # Require rows/cols to be genuinely pitch-black tooltip (dark<28 >= 0.65)
+        col_dark = np.mean(sub_g < 28, axis=0)
+        good_cols = np.where(col_dark >= 0.65)[0]
+        if good_cols.size < 160:
+            continue
+        cx1 = x + int(good_cols[0])
+        cx2 = x + int(good_cols[-1]) + 1
+
+        row_dark = np.mean(gray[y : y + bh, cx1:cx2] < 28, axis=1)
+        good_rows = np.where(row_dark >= 0.65)[0]
+        if good_rows.size < 55:
+            continue
+        cy1 = y + int(good_rows[0])
+        cy2 = y + int(good_rows[-1]) + 1
+
+        # Re-check trimmed width/height and verify bright centered D2R text exists inside
+        tbw, tbh = cx2 - cx1, cy2 - cy1
+        if tbw < 170 or tbh < 55 or tbw > 1350:
+            continue
+        patch_g = gray[cy1:cy2, cx1:cx2]
+        patch_m = max_rgb[cy1:cy2, cx1:cx2]
+        med_g = float(np.median(patch_g))
+        d28 = float(np.mean(patch_g < 28))
+        txt = float(np.mean(patch_m >= 120))
+        if med_g > 18 or d28 < 0.72 or txt < 0.015:
+            continue
+
+        score = (d28 ** 6) * min(tbw * tbh, 700000) * (1.0 + min(txt, 0.25) * 6.0)
+        if cursor_pos is not None:
+            cx, cy = cursor_pos
+            dx = max(0.0, max(cx1 - cx, cx - cx2))
+            dy = max(0.0, max(cy1 - cy, cy - cy2))
+            score /= 1.0 + float(np.hypot(dx, dy)) / 400.0
+
+        if score > best_score:
+            best_score = score
+            best_box = (max(0, cx1), max(0, cy1), min(w, cx2), min(h, cy2))
+
+    return best_box
+
+
 def _find_framed_d2r_tooltip(
     rgb: np.ndarray,
     cursor_pos: tuple[int, int] | None = None,
@@ -171,13 +370,21 @@ def _find_framed_d2r_tooltip(
 
         full_top = y_lines[0]
         full_bot = y_lines[-1]
+
+        # If pitch-black tooltip interior continues below full_bot (e.g. equipped borderless tooltip overlapping
+        # an Inventory grid line), expand downward so the bottom half of the tooltip is never clipped!
+        expanded_bot = _expand_tooltip_downward(gray, thin_h_raw, thin_v, x, min(w, x + bw), full_bot)
+        expanded_down = (expanded_bot - full_bot) >= 20
+        if expanded_down:
+            full_bot = expanded_bot
+
         bh = full_bot - full_top
         if bh < 45 or bh > h:
             continue
 
-        # Trim 1-line (~35-48px) OR 2-line/3-line (~58-135px) bottom action footer when divider present
+        # Trim 1-line (~35-48px) OR 2-line/3-line (~58-135px) bottom action footer ONLY when genuine bottom border was found
         crop_bot = full_bot
-        if len(y_lines) >= 3:
+        if not expanded_down and len(y_lines) >= 3:
             last_gap = y_lines[-1] - y_lines[-2]
             upper_h = y_lines[-2] - full_top
             if 22 <= last_gap <= 140 and upper_h >= 50:
@@ -187,8 +394,26 @@ def _find_framed_d2r_tooltip(
         if body_h < 40:
             continue
 
-        patch_gray = gray[full_top + 2 : max(full_top + 3, crop_bot - 1), x + 4 : max(x + 5, min(w, x + bw) - 4)]
-        patch_max = max_rgb[full_top + 2 : max(full_top + 3, crop_bot - 1), x + 4 : max(x + 5, min(w, x + bw) - 4)]
+        # Expand horizontally if a vertical Inventory/Stash frame pillar broke the 1px horizontal border mid-tooltip
+        x_left, x_right = _expand_tooltip_horizontally(
+            gray, max_rgb, thin_v, x, min(w - 1, x + bw), full_top, crop_bot
+        )
+        # Re-check upward & downward expansion across the full horizontal width (catches wide borderless tooltips)
+        new_top = _expand_tooltip_upward(gray, thin_h_raw, thin_v, x_left, x_right, full_top)
+        if full_top - new_top >= 20:
+            full_top = new_top
+        new_bot = _expand_tooltip_downward(gray, thin_h_raw, thin_v, x_left, x_right, crop_bot)
+        if new_bot - crop_bot >= 20 and (expanded_down or crop_bot == full_bot):
+            crop_bot = new_bot
+            full_bot = max(full_bot, new_bot)
+        body_h = crop_bot - full_top
+
+        eff_bw = x_right - x_left
+        if eff_bw < 170 or eff_bw > min(1600, w):
+            continue
+
+        patch_gray = gray[full_top + 2 : max(full_top + 3, crop_bot - 1), x_left + 4 : max(x_left + 5, x_right - 4)]
+        patch_max = max_rgb[full_top + 2 : max(full_top + 3, crop_bot - 1), x_left + 4 : max(x_left + 5, x_right - 4)]
         if patch_gray.size == 0:
             continue
 
@@ -201,12 +426,12 @@ def _find_framed_d2r_tooltip(
             continue
 
         # Strongly reward very high dark_ratio (clean tooltip ~0.88 vs cluttered Inventory window ~0.70)
-        score = (dark_ratio ** 6) * min(bw * body_h, 500000) * (1.0 + min(text_ratio, 0.25) * 6.0)
+        score = (dark_ratio ** 6) * min(eff_bw * body_h, 650000) * (1.0 + min(text_ratio, 0.25) * 6.0)
         if crop_bot < full_bot or (len(g) == 1 and (y_top - expanded_top) >= 80):
             score *= 1.8  # strong bonus for having D2R's signature action-footer divider line
         if cursor_pos is not None:
             cx, cy = cursor_pos
-            dx = max(0.0, max(x - cx, cx - (x + bw)))
+            dx = max(0.0, max(x_left - cx, cx - x_right))
             dy = max(0.0, max(full_top - cy, cy - full_bot))
             dist = float(np.hypot(dx, dy))
             score /= 1.0 + dist / 400.0
@@ -214,9 +439,9 @@ def _find_framed_d2r_tooltip(
         if score > best_score:
             best_score = score
             best_box = (
-                max(0, x + 2),
+                max(0, x_left + 2),
                 max(0, full_top + 2),
-                min(w, x + bw - 2),
+                min(w, x_right - 2),
                 min(h, crop_bot - 1),
             )
 
@@ -250,7 +475,12 @@ def detect_tooltip_crop(
     if _is_already_cropped_tooltip(bgr):
         return rgb_img
 
-    # 2. Fallback: dark-box contour detector for unframed tooltips (full vertical height!)
+    # 2. Borderless floating tooltip detector (equipped slots / tooltips floating over open game world)
+    floating = _find_floating_d2r_tooltip(rgb, cursor_pos=cursor_pos)
+    if floating is not None:
+        return rgb_img.crop(floating)
+
+    # 3. Fallback: dark-box contour detector for unframed tooltips (full vertical height!)
     roi_x1, roi_y1, roi_x2, roi_y2 = 0, 0, w, h
     if cursor_pos is not None:
         cx, cy = cursor_pos

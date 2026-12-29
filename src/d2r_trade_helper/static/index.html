@@ -165,8 +165,11 @@
     button.small { padding: 4px 8px; font-size: 0.8rem; }
     .stats-strip {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 10px;
+    }
+    @media (max-width: 780px) {
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
     }
     .stat-box {
       background: var(--panel-2);
@@ -174,24 +177,21 @@
       border-radius: 10px;
       padding: 10px 14px;
       text-align: center;
+      transition: border-color 0.15s;
     }
+    .stat-box.clickable { cursor: pointer; }
+    .stat-box.clickable:hover { border-color: var(--gold); }
+    .stat-box.alert {
+      border-color: rgba(255, 159, 67, 0.7);
+      background: rgba(255, 159, 67, 0.1);
+    }
+    .stat-box.alert .num { color: var(--crafted); }
     .stat-box .num { font-size: 1.5rem; font-weight: 700; color: var(--gold-bright); }
     .stat-box .lbl { font-size: 0.8rem; color: var(--muted); }
     .chat-box {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-    }
-    .chat-preview {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: #0f0d13;
-      border: 1px solid var(--border);
-      font-family: Consolas, monospace;
-      font-size: 0.85rem;
-      color: var(--gold-bright);
-      word-break: break-all;
     }
     .filters {
       display: flex;
@@ -347,6 +347,231 @@
       accent-color: var(--gold);
       cursor: pointer;
     }
+    .skin-picker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .skin-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #14111a;
+      color: var(--muted);
+    }
+    .skin-btn img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      border-radius: 3px;
+    }
+    .skin-btn.active {
+      border-color: var(--gold-bright);
+      background: rgba(199, 169, 107, 0.22);
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(90deg, rgba(199, 169, 107, 0.16), rgba(31, 28, 37, 0.95));
+      font-size: 0.88rem;
+    }
+    .update-banner.show { display: flex; }
+    .update-banner a { color: var(--gold-bright); text-decoration: underline; }
+    .stale-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 159, 67, 0.75);
+      background: linear-gradient(90deg, rgba(255, 159, 67, 0.16), rgba(31, 28, 37, 0.95));
+      font-size: 0.88rem;
+    }
+    .stale-banner.show { display: flex; }
+    .age-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      color: var(--muted);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+    }
+    .age-pill.stale {
+      color: #ffb86c;
+      background: rgba(255, 159, 67, 0.16);
+      border-color: rgba(255, 159, 67, 0.65);
+      font-weight: 600;
+    }
+    .btn-bump {
+      margin-top: 4px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      border-color: rgba(255, 159, 67, 0.6);
+      color: #ffb86c;
+    }
+    .char-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .char-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .char-chip:hover { border-color: var(--gold); }
+    .char-chip.active {
+      border-color: var(--gold-bright);
+      background: rgba(199, 169, 107, 0.2);
+      color: var(--gold-bright);
+    }
+    .char-chip .role-tag {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.07);
+      color: var(--muted);
+    }
+    .char-chip .chip-del {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 2px;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+    .char-chip .chip-del:hover { color: var(--danger); background: transparent; }
+    .realm-tag {
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .realm-l-sc {
+      background: rgba(199, 169, 107, 0.16);
+      border-color: rgba(199, 169, 107, 0.45);
+      color: var(--gold-bright);
+    }
+    .realm-l-hc {
+      background: rgba(217, 79, 79, 0.18);
+      border-color: rgba(217, 79, 79, 0.55);
+      color: #ff8a8a;
+    }
+    .realm-nl-sc {
+      background: rgba(110, 168, 254, 0.14);
+      border-color: rgba(110, 168, 254, 0.4);
+      color: #9ec5fe;
+    }
+    .realm-nl-hc {
+      background: rgba(196, 114, 150, 0.16);
+      border-color: rgba(196, 114, 150, 0.45);
+      color: #f0a8c8;
+    }
+    .chip-nl-btn {
+      padding: 1px 6px;
+      font-size: 0.69rem;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 168, 254, 0.5);
+      background: rgba(110, 168, 254, 0.12);
+      color: #9ec5fe;
+      line-height: 1.3;
+    }
+    .chip-nl-btn:hover {
+      background: rgba(110, 168, 254, 0.28);
+      border-color: #9ec5fe;
+      color: #fff;
+    }
+    .season-controls {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .season-controls.show { display: inline-flex; }
+    .btn-season {
+      border-color: rgba(110, 168, 254, 0.55);
+      color: #9ec5fe;
+      background: rgba(110, 168, 254, 0.1);
+    }
+    .btn-season:hover {
+      background: rgba(110, 168, 254, 0.24);
+      color: #fff;
+    }
+    .loc-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 135px;
+    }
+    .loc-select {
+      padding: 3px 6px;
+      font-size: 0.79rem;
+      width: 138px;
+    }
+    .realm-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .realm-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .realm-tab:hover { border-color: var(--gold); color: var(--text); }
+    .realm-tab.active {
+      border-color: var(--gold-bright);
+      background: linear-gradient(180deg, rgba(199, 169, 107, 0.25), rgba(110, 83, 37, 0.25));
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+    .realm-tab .tab-cnt {
+      font-size: 0.74rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
@@ -358,16 +583,38 @@
     <div class="hotkey-bar">
       <span class="hotkey-pill">Scan near cursor: <kbd>Ctrl+Alt+S</kbd></span>
       <span class="hotkey-pill">Scan clipboard: <kbd>Ctrl+Alt+V</kbd></span>
-      <span class="hotkey-pill">Copy trade chat: <kbd>Ctrl+Alt+T</kbd></span>
+      <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright);">v0.2.0</span>
+      <button class="small" id="btn-check-update" type="button">Check Updates</button>
     </div>
   </header>
 
   <main>
+    <div class="update-banner" id="update-banner">
+      <div>
+        <strong id="update-banner-text" style="color:var(--gold-bright);"></strong>
+        <a id="update-release-link" href="#" target="_blank" rel="noopener" style="margin-left:10px; font-size:0.82rem;">Release Notes</a>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="primary small" id="btn-apply-update" type="button">Update Now</button>
+        <button class="small" id="btn-dismiss-update" type="button">Dismiss</button>
+      </div>
+    </div>
+    <div class="stale-banner" id="stale-banner">
+      <div>
+        <strong id="stale-banner-text" style="color:#ffb86c;"></strong>
+        <span style="color:var(--muted); margin-left:8px; font-size:0.82rem;">Consider refreshing on Traderie or lowering the asking price.</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="small" id="btn-show-stale" type="button" style="border-color:rgba(255,159,67,0.7); color:#ffb86c;">Show Overdue Listings</button>
+      </div>
+    </div>
+
     <section class="stats-strip">
-      <div class="stat-box"><div class="num" id="cnt-total">0</div><div class="lbl">Total Items</div></div>
-      <div class="stat-box"><div class="num" id="cnt-scanned">0</div><div class="lbl">Scanned (Pending)</div></div>
-      <div class="stat-box"><div class="num" id="cnt-listed">0</div><div class="lbl">Listed on Traderie</div></div>
-      <div class="stat-box"><div class="num" id="cnt-sold">0</div><div class="lbl">Sold</div></div>
+      <div class="stat-box clickable" onclick="quickFilterStatus('all')"><div class="num" id="cnt-total">0</div><div class="lbl">Total Items</div></div>
+      <div class="stat-box clickable" onclick="quickFilterStatus('scanned')"><div class="num" id="cnt-scanned">0</div><div class="lbl">Scanned (Pending)</div></div>
+      <div class="stat-box clickable" onclick="quickFilterStatus('listed')"><div class="num" id="cnt-listed">0</div><div class="lbl">Listed on Traderie</div></div>
+      <div class="stat-box clickable" id="stat-box-stale" onclick="quickFilterStatus('stale')"><div class="num" id="cnt-stale">0</div><div class="lbl">Needs Refresh</div></div>
+      <div class="stat-box clickable" onclick="quickFilterStatus('sold')"><div class="num" id="cnt-sold">0</div><div class="lbl">Sold</div></div>
     </section>
 
     <section class="top-grid">
@@ -385,8 +632,10 @@
         </div>
 
         <div class="row">
-          <label style="font-size:0.82rem; color:var(--muted);">Current Mule / Tab:</label>
-          <input id="current-mule" placeholder="e.g. Mule-Uniques / Tab 2" style="flex:1; min-width:170px;" />
+          <label style="font-size:0.82rem; color:var(--muted);">Storage:</label>
+          <select id="current-character" style="min-width:130px;"></select>
+          <label style="font-size:0.82rem; color:var(--muted);">Tab:</label>
+          <select id="current-tab" style="min-width:115px;"></select>
           <button class="primary" id="btn-scan-clip">Scan Clipboard</button>
         </div>
 
@@ -396,6 +645,10 @@
         </div>
 
         <div class="row">
+          <label class="toggle-label" title="Automatically route scanned Gems, Materials, and Runes to Shared Stash / Gems, Materials, or Runes">
+            <input type="checkbox" id="opt-auto-route-shared" />
+            Auto-route Gems / Materials / Runes to Shared Stash
+          </label>
           <label class="toggle-label">
             <input type="checkbox" id="opt-auto-copy" />
             Auto-copy item summary note on hotkey scan
@@ -404,42 +657,17 @@
             <input type="checkbox" id="opt-auto-open" />
             Auto-open Traderie product page on hotkey scan
           </label>
-          <label class="toggle-label">
-            <input type="checkbox" id="opt-stat-filters" />
-            Pre-fill scanned stat filters
-          </label>
-          <label class="toggle-label">
-            <input type="checkbox" id="opt-stat-max" />
-            Include Max cap
-          </label>
-          <label class="toggle-label">
-            Stat range (±):
-            <input type="number" id="opt-stat-tol" min="0" max="100" step="1" value="10" style="width:60px; padding:3px 6px; font-size:0.82rem;" />
-            <select id="opt-stat-tol-mode" style="padding:3px 6px; font-size:0.8rem;">
-              <option value="percent">% (Percent)</option>
-              <option value="fixed">pts (Fixed)</option>
-            </select>
-            <span id="tol-example" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.78rem;">(16 → 14–18, 200 → 180–220)</span>
-          </label>
         </div>
       </div>
 
-      <!-- Quick Trade Chat Card -->
+      <!-- Traderie Filters Card -->
       <div class="card">
         <h2>
-          <span>Traderie Filters &amp; Trade Chat</span>
-          <button class="primary small" id="btn-copy-chat">Copy Message</button>
+          <span>Traderie Filters</span>
+          <span style="font-size:0.78rem; color:var(--muted);">Applied to Create Listing &amp; Price Check</span>
         </h2>
 
         <div class="chat-box">
-          <input id="cfg-game" placeholder="Game Name (e.g. d2trade1)" />
-          <input id="cfg-pass" placeholder="Password (e.g. 123)" />
-          <input id="cfg-btag" placeholder="BattleTag#1234" />
-          <select id="cfg-region">
-            <option value="EU">Region: EU</option>
-            <option value="Americas">Region: Americas</option>
-            <option value="Asia">Region: Asia</option>
-          </select>
           <select id="cfg-platform">
             <option value="PC">Platform: PC</option>
             <option value="playstation">Platform: PlayStation</option>
@@ -461,11 +689,89 @@
           </select>
         </div>
 
-        <div class="chat-preview" id="chat-preview"></div>
+        <div class="row">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-stat-filters" />
+            Pre-fill scanned stat filters
+          </label>
+          <label class="toggle-label" title="Skip static/fixed stats on Uniques, Sets & Runewords (powered by D2R item roll tables)">
+            <input type="checkbox" id="opt-var-stats-only" />
+            Variable stats only (skip static)
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="toggle-label">
+            Price Check ± %:
+            <input type="number" id="opt-stat-tol-pct" min="1" max="100" step="1" value="10" style="width:56px; padding:3px 6px; font-size:0.82rem;" />
+            <span id="tol-example-pct" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.76rem;">(16 → 14–18, 200 → 180–220)</span>
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="toggle-label">
+            Price Check ± pts:
+            <input type="number" id="opt-stat-tol-pts" min="1" max="100" step="1" value="2" style="width:56px; padding:3px 6px; font-size:0.82rem;" />
+            <span id="tol-example-pts" style="color:var(--gold-bright); font-family:Consolas,monospace; font-size:0.76rem;">(16 → 14–18, 200 → 198–202)</span>
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="toggle-label">
+            Listing reminder after:
+            <input type="number" id="opt-stale-hours" min="0" max="720" step="1" value="24" style="width:64px; padding:3px 6px; font-size:0.82rem;" />
+            <span>hours unsold (0 = off)</span>
+          </label>
+        </div>
+
         <div class="row" style="justify-content:flex-end;">
           <button class="small" id="btn-save-settings">Save Settings</button>
         </div>
       </div>
+    </section>
+
+    <!-- Characters & Mules Card -->
+    <section class="card">
+      <h2>
+        <span>Characters &amp; Mules</span>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="season-controls" id="season-controls" title="Convert Ladder characters &amp; items to Non-Ladder when a season ends">
+            <select id="season-scope" style="padding:3px 7px; font-size:0.76rem;">
+              <option value="all">All Ladder (SC + HC) → Non-Ladder</option>
+              <option value="Softcore">Ladder Softcore → NL Softcore</option>
+              <option value="Hardcore">Ladder Hardcore → NL Hardcore</option>
+            </select>
+            <button type="button" class="small btn-season" id="btn-end-season">End Season → NL</button>
+          </div>
+          <span style="font-size:0.78rem; color:var(--muted);">Click a character to set it active for scanning</span>
+        </div>
+      </h2>
+      <div class="row" style="margin-top:0;">
+        <input id="new-char-name" placeholder="Character / Mule name (e.g. StormDruid or Mule-Uniques)" style="flex:1; min-width:210px;" />
+        <select id="new-char-class">
+          <option value="">Class (optional)</option>
+          <option value="Amazon">Amazon</option>
+          <option value="Assassin">Assassin</option>
+          <option value="Barbarian">Barbarian</option>
+          <option value="Druid">Druid</option>
+          <option value="Necromancer">Necromancer</option>
+          <option value="Paladin">Paladin</option>
+          <option value="Sorceress">Sorceress</option>
+          <option value="Warlock">Warlock</option>
+        </select>
+        <select id="new-char-role">
+          <option value="Mule">Role: Mule</option>
+          <option value="Main">Role: Main</option>
+        </select>
+        <select id="new-char-realm" title="Character Realm">
+          <option value="Ladder|Softcore">Ladder Softcore</option>
+          <option value="Ladder|Hardcore">Ladder Hardcore</option>
+          <option value="Non-Ladder|Softcore">Non-Ladder Softcore</option>
+          <option value="Non-Ladder|Hardcore">Non-Ladder Hardcore</option>
+        </select>
+        <button class="primary small" id="btn-add-char" type="button">+ Add Character</button>
+      </div>
+      <div class="char-chips" id="char-chips"></div>
     </section>
 
     <!-- Inventory Table Card -->
@@ -479,12 +785,31 @@
         </div>
       </h2>
 
+      <div class="realm-tabs" id="realm-tabs">
+        <button type="button" class="realm-tab active" data-realm="all" onclick="selectRealmTab('all')">
+          <span>All Realms</span><span class="tab-cnt" id="rcnt-all">0</span>
+        </button>
+        <button type="button" class="realm-tab" data-realm="Ladder|Softcore" onclick="selectRealmTab('Ladder|Softcore')">
+          <span>Ladder Softcore</span><span class="tab-cnt" id="rcnt-l-sc">0</span>
+        </button>
+        <button type="button" class="realm-tab" data-realm="Ladder|Hardcore" onclick="selectRealmTab('Ladder|Hardcore')">
+          <span>Ladder Hardcore</span><span class="tab-cnt" id="rcnt-l-hc">0</span>
+        </button>
+        <button type="button" class="realm-tab" data-realm="Non-Ladder|Softcore" onclick="selectRealmTab('Non-Ladder|Softcore')">
+          <span>Non-Ladder Softcore</span><span class="tab-cnt" id="rcnt-nl-sc">0</span>
+        </button>
+        <button type="button" class="realm-tab" data-realm="Non-Ladder|Hardcore" onclick="selectRealmTab('Non-Ladder|Hardcore')">
+          <span>Non-Ladder Hardcore</span><span class="tab-cnt" id="rcnt-nl-hc">0</span>
+        </button>
+      </div>
+
       <div class="filters">
         <input type="search" id="filter-q" placeholder="Search by item name, stats, price, or mule..." />
         <select id="filter-status">
           <option value="all">All Statuses</option>
           <option value="scanned">Scanned</option>
           <option value="listed">Listed</option>
+          <option value="stale">Needs Refresh (Overdue)</option>
           <option value="sold">Sold</option>
           <option value="archived">Archived / Charsi</option>
         </select>
@@ -500,16 +825,34 @@
           <option value="Socketed">Socketed / Eth</option>
           <option value="Normal">Normal</option>
         </select>
-        <select id="filter-mule">
-          <option value="all">All Mules</option>
+        <select id="filter-char">
+          <option value="all">All Storage (Chars &amp; Shared)</option>
+        </select>
+        <select id="filter-tab">
+          <option value="all">All Tabs</option>
         </select>
       </div>
 
       <div class="batch-bar" id="batch-bar">
         <span class="sel-count" id="sel-count">Selected: 0</span>
         <button class="primary small" id="btn-batch-create" type="button" disabled>Batch Create Listings</button>
-        <button class="small" id="btn-batch-price" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch Price Check</button>
+        <button class="small" id="btn-batch-price-exact" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC Exact</button>
+        <button class="small" id="btn-batch-price-pct" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC ±10%</button>
+        <button class="small" id="btn-batch-price-pts" type="button" style="border-color:var(--gold); color:var(--gold-bright);" disabled>Batch PC ±2 pts</button>
         <button class="small" id="btn-batch-listed" type="button" disabled>Mark Selected Listed</button>
+        <select id="batch-move-char" style="padding:4px 7px; font-size:0.79rem;"></select>
+        <select id="batch-move-tab" style="padding:4px 7px; font-size:0.79rem;"></select>
+        <select id="batch-move-ladder" style="padding:4px 7px; font-size:0.79rem;">
+          <option value="">Keep Ladder</option>
+          <option value="Ladder">Set Ladder</option>
+          <option value="Non-Ladder">Set Non-Ladder</option>
+        </select>
+        <select id="batch-move-mode" style="padding:4px 7px; font-size:0.79rem;">
+          <option value="">Keep Mode</option>
+          <option value="Softcore">Set Softcore</option>
+          <option value="Hardcore">Set Hardcore</option>
+        </select>
+        <button class="small" id="btn-batch-move" type="button" disabled>Apply / Move</button>
         <button class="danger small" id="btn-batch-delete" type="button" disabled>Delete Selected</button>
         <button class="small" id="btn-batch-clear" type="button" disabled>Clear</button>
       </div>
@@ -521,7 +864,7 @@
               <th style="width:30px;"><input type="checkbox" id="select-all-cb" class="row-cb" title="Select all visible" /></th>
               <th>Preview</th>
               <th>Item & Stats</th>
-              <th>Mule / Tab</th>
+              <th>Storage &amp; Realm</th>
               <th>Asking Price</th>
               <th>Status</th>
               <th>Quick Actions</th>
@@ -570,8 +913,203 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
+    const PERSONAL_TABS = ["Personal", "Inventory", "Cube", "Mercenary"];
+    const SHARED_TABS = ["Shared 1", "Shared 2", "Shared 3", "Shared 4", "Shared 5", "Gems", "Materials", "Runes"];
+    const ALL_STASH_TABS = [...PERSONAL_TABS, ...SHARED_TABS];
     let currentItems = [];
+    let currentCharacters = [];
+    let sharedStashCount = 0;
+    let sharedStashCounts = { all: 0 };
+    let lastRealmCounts = {};
+    let activeRealmTab = "all"; // "all" | "Ladder|Softcore" | "Ladder|Hardcore" | "Non-Ladder|Softcore" | "Non-Ladder|Hardcore"
     const selectedIds = new Set();
+
+    function realmInfo(ladder, mode) {
+      const isNL = ladder === "Non-Ladder";
+      const isHC = mode === "Hardcore";
+      if (!isNL && !isHC) return { short: "L SC", full: "Ladder SC", cls: "realm-l-sc", key: "Ladder|Softcore" };
+      if (!isNL && isHC) return { short: "L HC", full: "Ladder HC", cls: "realm-l-hc", key: "Ladder|Hardcore" };
+      if (isNL && !isHC) return { short: "NL SC", full: "Non-Ladder SC", cls: "realm-nl-sc", key: "Non-Ladder|Softcore" };
+      return { short: "NL HC", full: "Non-Ladder HC", cls: "realm-nl-hc", key: "Non-Ladder|Hardcore" };
+    }
+
+    async function selectRealmTab(realmKey) {
+      activeRealmTab = realmKey;
+      document.querySelectorAll("#realm-tabs .realm-tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.realm === realmKey);
+      });
+      if (realmKey !== "all" && realmKey.includes("|")) {
+        const [lad, mod] = realmKey.split("|");
+        $("cfg-ladder").value = lad;
+        $("cfg-mode").value = mod;
+        if ($("new-char-realm")) $("new-char-realm").value = realmKey;
+        renderCharacterChips();
+        await saveSettings(true);
+      } else {
+        renderCharacterChips();
+        await loadItems();
+      }
+    }
+
+    function tabsForChar(charName) {
+      return charName === "Shared Stash" ? SHARED_TABS : PERSONAL_TABS;
+    }
+
+    function defaultTabForChar(charName, currentTab) {
+      const allowed = tabsForChar(charName);
+      return allowed.includes(currentTab) ? currentTab : allowed[0];
+    }
+
+    function buildCharOptions(selectedVal) {
+      const charMap = new Map(currentCharacters.map((c) => [c.name, c]));
+      const names = currentCharacters.map((c) => c.name);
+      if (!names.includes("Shared Stash")) names.push("Shared Stash");
+      if (selectedVal && !names.includes(selectedVal)) names.unshift(selectedVal);
+      return names.map((nm) => {
+        const ch = charMap.get(nm);
+        const label = ch ? `${nm} (${realmInfo(ch.ladder, ch.mode).short})` : nm;
+        return `<option value="${escapeHtml(nm)}" ${nm === selectedVal ? "selected" : ""}>${escapeHtml(label)}</option>`;
+      }).join("");
+    }
+
+    function buildTabOptions(selectedVal, charName = "") {
+      const tabs = charName ? [...tabsForChar(charName)] : [...ALL_STASH_TABS];
+      const chosen = charName ? defaultTabForChar(charName, selectedVal) : selectedVal;
+      if (chosen && !tabs.includes(chosen)) tabs.unshift(chosen);
+      return tabs.map((tb) => `<option value="${escapeHtml(tb)}" ${tb === chosen ? "selected" : ""}>${escapeHtml(tb)}</option>`).join("");
+    }
+
+    async function loadCharacters() {
+      const data = await api("/api/characters");
+      currentCharacters = data.characters || [];
+      sharedStashCount = data.shared_stash_count || 0;
+      sharedStashCounts = data.shared_stash_counts || { all: sharedStashCount };
+      const activeChar = $("current-character").value || (currentCharacters[0]?.name || "Main");
+      const activeTab = defaultTabForChar(activeChar, $("current-tab").value || "Personal");
+      $("current-character").innerHTML = buildCharOptions(activeChar);
+      $("current-tab").innerHTML = buildTabOptions(activeTab, activeChar);
+
+      const prevBatchChar = $("batch-move-char").value || activeChar;
+      const prevBatchTab = defaultTabForChar(prevBatchChar, $("batch-move-tab").value || activeTab);
+      $("batch-move-char").innerHTML = buildCharOptions(prevBatchChar);
+      $("batch-move-tab").innerHTML = buildTabOptions(prevBatchTab, prevBatchChar);
+
+      renderCharacterChips();
+    }
+
+    function updateSeasonControls() {
+      const hasLadderChars = currentCharacters.some((c) => (c.ladder || "Ladder") === "Ladder");
+      const hasLadderItems = ((lastRealmCounts["Ladder|Softcore"] || 0) + (lastRealmCounts["Ladder|Hardcore"] || 0)) > 0;
+      $("season-controls")?.classList.toggle("show", hasLadderChars || hasLadderItems);
+    }
+
+    function renderCharacterChips() {
+      const activeChar = $("current-character").value;
+      const box = $("char-chips");
+      const visibleChars = activeRealmTab === "all"
+        ? currentCharacters
+        : currentCharacters.filter((c) => `${c.ladder || "Ladder"}|${c.mode || "Softcore"}` === activeRealmTab);
+      const chips = visibleChars.map((c) => {
+        const isAct = c.name === activeChar;
+        const ri = realmInfo(c.ladder || "Ladder", c.mode || "Softcore");
+        const meta = [c.char_class, c.role].filter(Boolean).join(" • ");
+        const nlBtn = (c.ladder || "Ladder") === "Ladder"
+          ? `<button type="button" class="chip-nl-btn" title="Season ended? Move ${escapeHtml(c.name)} &amp; its items to Non-Ladder ${escapeHtml(c.mode || 'Softcore')}" onclick="event.stopPropagation(); migrateCharToNonLadder(${c.id}, '${escapeHtml(c.name)}', '${escapeHtml(c.mode || 'Softcore')}', ${c.item_count})">→ NL</button>`
+          : "";
+        const delBtn = currentCharacters.length > 1
+          ? `<button type="button" class="chip-del" title="Remove character" onclick="event.stopPropagation(); deleteCharacter(${c.id}, '${escapeHtml(c.name)}')">×</button>`
+          : "";
+        return `<div class="char-chip ${isAct ? "active" : ""}" onclick="selectActiveCharacter('${escapeHtml(c.name)}')">
+          <strong>${escapeHtml(c.name)}</strong>
+          ${meta ? `<span class="role-tag">${escapeHtml(meta)}</span>` : ""}
+          <span class="realm-tag ${ri.cls}">${ri.full}</span>
+          <span style="color:var(--muted); font-size:0.75rem;">(${c.item_count})</span>
+          ${nlBtn}
+          ${delBtn}
+        </div>`;
+      });
+      const sharedCnt = activeRealmTab === "all"
+        ? (sharedStashCounts.all ?? sharedStashCount)
+        : (sharedStashCounts[activeRealmTab] ?? 0);
+      const sharedLabel = activeRealmTab === "all"
+        ? "Shared Tabs"
+        : `Shared • ${activeRealmTab.replace("|", " ")}`;
+      chips.push(`<div class="char-chip ${activeChar === "Shared Stash" ? "active" : ""}" onclick="selectActiveCharacter('Shared Stash')">
+        <strong>Shared Stash</strong>
+        <span class="role-tag">${escapeHtml(sharedLabel)}</span>
+        <span style="color:var(--muted); font-size:0.75rem;">(${sharedCnt})</span>
+      </div>`);
+      if (activeRealmTab !== "all" && visibleChars.length === 0) {
+        chips.push(`<span style="font-size:0.78rem; color:var(--muted); align-self:center; margin-left:4px;">No characters in ${escapeHtml(activeRealmTab.replace("|", " "))} yet — create one above or move a Ladder character with → NL</span>`);
+      }
+      box.innerHTML = chips.join("");
+      updateSeasonControls();
+    }
+
+    async function migrateCharToNonLadder(id, name, mode, itemCount) {
+      const targetRealm = `Non-Ladder ${mode || "Softcore"}`;
+      const ok = window.confirm(
+        `Move character "${name}" and its ${itemCount} item(s) from Ladder ${mode || "Softcore"} → ${targetRealm}?\n\nAll Traderie links for this character's items will switch to Non-Ladder.`
+      );
+      if (!ok) return;
+      try {
+        const res = await api(`/api/characters/${id}/to-non-ladder`, { method: "POST" });
+        await loadCharacters();
+        await loadSettings();
+        await loadItems();
+        showToast(`Moved ${name} + ${res.moved_items} item(s) → ${targetRealm}`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function endLadderSeason() {
+      const scope = $("season-scope").value || "all";
+      const scopeLabel = scope === "Softcore"
+        ? "ALL Ladder Softcore characters & items (including Shared Stash) → Non-Ladder Softcore"
+        : scope === "Hardcore"
+          ? "ALL Ladder Hardcore characters & items (including Shared Stash) → Non-Ladder Hardcore"
+          : "ALL Ladder characters & items (Softcore + Hardcore + Shared Stash) → Non-Ladder";
+      const ok = window.confirm(
+        `End Ladder Season?\n\nThis will move ${scopeLabel}.\nEvery migrated item's Traderie URLs will switch to Non-Ladder.`
+      );
+      if (!ok) return;
+      try {
+        const res = await api("/api/characters/end-season", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: scope, include_shared_stash: true }),
+        });
+        await loadCharacters();
+        await loadSettings();
+        await loadItems();
+        showToast(`Season reset complete: moved ${res.moved_characters} character(s) & ${res.moved_items} item(s) → Non-Ladder`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function selectActiveCharacter(name) {
+      $("current-character").value = name;
+      const nextTab = defaultTabForChar(name, $("current-tab").value);
+      $("current-tab").innerHTML = buildTabOptions(nextTab, name);
+      $("current-tab").value = nextTab;
+      const found = currentCharacters.find((c) => c.name === name);
+      if (found) {
+        if (found.mode) $("cfg-mode").value = found.mode;
+        if (found.ladder) $("cfg-ladder").value = found.ladder;
+      }
+      renderCharacterChips();
+      await saveSettings(true);
+      showToast(`Active scan target: ${$("current-character").value} / ${$("current-tab").value}`);
+    }
+
+    async function deleteCharacter(id, name) {
+      await api(`/api/characters/${id}`, { method: "DELETE" });
+      await loadCharacters();
+      await loadItems();
+      showToast(`Removed character: ${name}`);
+    }
 
     function updateBatchBar() {
       const visibleIds = new Set(currentItems.map((x) => x.id));
@@ -579,10 +1117,14 @@
         if (!visibleIds.has(id)) selectedIds.delete(id);
       }
       const n = selectedIds.size;
+      const pct = Math.max(1, parseInt($("opt-stat-tol-pct")?.value || "10", 10) || 10);
+      const pts = Math.max(1, parseInt($("opt-stat-tol-pts")?.value || "2", 10) || 2);
       $("sel-count").textContent = `Selected: ${n}`;
       $("btn-batch-create").textContent = n > 0 ? `Batch Create Listings (${n})` : "Batch Create Listings";
-      $("btn-batch-price").textContent = n > 0 ? `Batch Price Check (${n})` : "Batch Price Check";
-      for (const btnId of ["btn-batch-create", "btn-batch-price", "btn-batch-listed", "btn-batch-delete", "btn-batch-clear"]) {
+      $("btn-batch-price-exact").textContent = n > 0 ? `Batch PC Exact (${n})` : "Batch PC Exact";
+      $("btn-batch-price-pct").textContent = n > 0 ? `Batch PC ±${pct}% (${n})` : `Batch PC ±${pct}%`;
+      $("btn-batch-price-pts").textContent = n > 0 ? `Batch PC ±${pts} pts (${n})` : `Batch PC ±${pts} pts`;
+      for (const btnId of ["btn-batch-create", "btn-batch-price-exact", "btn-batch-price-pct", "btn-batch-price-pts", "btn-batch-listed", "btn-batch-move", "btn-batch-delete", "btn-batch-clear"]) {
         $(btnId).disabled = n === 0;
       }
       $("select-all-cb").checked = currentItems.length > 0 && n === currentItems.length;
@@ -617,51 +1159,55 @@
     async function loadSettings() {
       const data = await api("/api/settings");
       const s = data.settings;
-      $("current-mule").value = s.current_mule || "";
+      const ch = s.current_character || "Main";
+      const tb = defaultTabForChar(ch, s.current_tab || "Personal");
+      $("current-character").innerHTML = buildCharOptions(ch);
+      $("current-character").value = ch;
+      $("current-tab").innerHTML = buildTabOptions(tb, ch);
+      $("current-tab").value = tb;
+      renderCharacterChips();
       $("watch-folder").value = s.watch_folder || "";
+      $("opt-auto-route-shared").checked = s.auto_route_shared_tabs !== "false";
       $("opt-auto-copy").checked = s.auto_copy_note === "true";
       $("opt-auto-open").checked = s.auto_open_traderie === "true";
       $("opt-stat-filters").checked = s.include_stat_filters !== "false";
-      $("opt-stat-max").checked = s.use_stat_max !== "false";
-      $("opt-stat-tol-mode").value = s.stat_tolerance_mode || "percent";
-      $("opt-stat-tol").value = s.stat_tolerance ?? "10";
+      $("opt-var-stats-only").checked = s.variable_stats_only !== "false";
+      $("opt-stat-tol-pct").value = s.stat_tolerance_percent ?? s.stat_tolerance ?? "10";
+      $("opt-stat-tol-pts").value = s.stat_tolerance_fixed ?? "2";
+      $("opt-stale-hours").value = s.stale_listing_hours ?? "24";
       updateToleranceHint();
-      $("cfg-game").value = s.game_name || "";
-      $("cfg-pass").value = s.game_pass || "";
-      $("cfg-btag").value = s.battletag || "";
-      $("cfg-region").value = s.region || "EU";
       $("cfg-platform").value = s.platform || "PC";
       $("cfg-game-version").value = s.game_version || "reign of the warlock";
       $("cfg-mode").value = s.mode || "Softcore";
       $("cfg-ladder").value = s.ladder || "Ladder";
-      $("chat-preview").textContent = data.trade_chat_preview;
     }
 
     async function saveSettings(silent = false) {
+      const ch = $("current-character").value || "Main";
+      const tb = $("current-tab").value || "Personal";
       const settings = {
-        current_mule: $("current-mule").value.trim(),
+        current_character: ch,
+        current_tab: tb,
+        current_mule: `${ch} / ${tb}`,
         watch_folder: $("watch-folder").value.trim(),
+        auto_route_shared_tabs: $("opt-auto-route-shared").checked ? "true" : "false",
         auto_copy_note: $("opt-auto-copy").checked ? "true" : "false",
         auto_open_traderie: $("opt-auto-open").checked ? "true" : "false",
         include_stat_filters: $("opt-stat-filters").checked ? "true" : "false",
-        use_stat_max: $("opt-stat-max").checked ? "true" : "false",
-        stat_tolerance_mode: $("opt-stat-tol-mode").value,
-        stat_tolerance: String(Math.max(0, parseInt($("opt-stat-tol").value || "0", 10) || 0)),
-        game_name: $("cfg-game").value.trim(),
-        game_pass: $("cfg-pass").value.trim(),
-        battletag: $("cfg-btag").value.trim(),
-        region: $("cfg-region").value,
+        variable_stats_only: $("opt-var-stats-only").checked ? "true" : "false",
+        stat_tolerance_percent: String(Math.max(1, parseInt($("opt-stat-tol-pct").value || "10", 10) || 10)),
+        stat_tolerance_fixed: String(Math.max(1, parseInt($("opt-stat-tol-pts").value || "2", 10) || 2)),
+        stale_listing_hours: String(Math.max(0, parseInt($("opt-stale-hours").value || "0", 10) || 0)),
         platform: $("cfg-platform").value,
         game_version: $("cfg-game-version").value,
         mode: $("cfg-mode").value,
         ladder: $("cfg-ladder").value,
       };
-      const data = await api("/api/settings", {
+      await api("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ settings }),
       });
-      $("chat-preview").textContent = data.trade_chat_preview;
       await loadItems();
       if (!silent) showToast("Settings saved & Traderie filters updated");
     }
@@ -679,11 +1225,18 @@
       const q = $("filter-q").value.trim();
       const status = $("filter-status").value;
       const rarity = $("filter-rarity").value;
-      const mule = $("filter-mule").value;
+      const charFilter = $("filter-char").value;
+      const tabFilter = $("filter-tab").value;
       if (q) params.set("q", q);
       if (status !== "all") params.set("status", status);
       if (rarity !== "all") params.set("rarity", rarity);
-      if (mule !== "all") params.set("mule", mule);
+      if (charFilter !== "all") params.set("character", charFilter);
+      if (tabFilter !== "all") params.set("tab", tabFilter);
+      if (activeRealmTab !== "all" && activeRealmTab.includes("|")) {
+        const [lad, mod] = activeRealmTab.split("|");
+        params.set("ladder", lad);
+        params.set("mode", mod);
+      }
 
       const data = await api("/api/items?" + params.toString());
       currentItems = data.items;
@@ -692,16 +1245,78 @@
       $("cnt-total").textContent = c.total;
       $("cnt-scanned").textContent = c.scanned;
       $("cnt-listed").textContent = c.listed;
+      $("cnt-stale").textContent = c.stale || 0;
       $("cnt-sold").textContent = c.sold;
 
-      const prevMule = $("filter-mule").value;
-      $("filter-mule").innerHTML = '<option value="all">All Mules</option>' +
-        data.summary.mules.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-      if ([...$("filter-mule").options].some((o) => o.value === prevMule)) {
-        $("filter-mule").value = prevMule;
+      const rc = data.summary.realm_counts || {};
+      lastRealmCounts = rc;
+      $("rcnt-all").textContent = c.total;
+      $("rcnt-l-sc").textContent = rc["Ladder|Softcore"] || 0;
+      $("rcnt-l-hc").textContent = rc["Ladder|Hardcore"] || 0;
+      $("rcnt-nl-sc").textContent = rc["Non-Ladder|Softcore"] || 0;
+      $("rcnt-nl-hc").textContent = rc["Non-Ladder|Hardcore"] || 0;
+      updateSeasonControls();
+
+      const staleCount = c.stale || 0;
+      $("stat-box-stale").classList.toggle("alert", staleCount > 0);
+      if (staleCount > 0) {
+        const hrs = Math.max(0, parseInt($("opt-stale-hours").value || "24", 10) || 24);
+        $("stale-banner-text").textContent = `Reminder: ${staleCount} listed item${staleCount === 1 ? "" : "s"} unsold for ${hrs}h+`;
+        $("stale-banner").classList.add("show");
+      } else {
+        $("stale-banner").classList.remove("show");
+      }
+
+      const prevChar = $("filter-char").value;
+      const allCharNames = [...new Set([...currentCharacters.map((x) => x.name), "Shared Stash", ...(data.summary.characters || [])])];
+      $("filter-char").innerHTML = '<option value="all">All Storage (Chars &amp; Shared)</option>' +
+        allCharNames.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      if ([...$("filter-char").options].some((o) => o.value === prevChar)) {
+        $("filter-char").value = prevChar;
+      }
+
+      const prevTab = $("filter-tab").value;
+      const allTabs = [...new Set([...ALL_STASH_TABS, ...(data.summary.tabs || [])])];
+      $("filter-tab").innerHTML = '<option value="all">All Tabs</option>' +
+        allTabs.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      if ([...$("filter-tab").options].some((o) => o.value === prevTab)) {
+        $("filter-tab").value = prevTab;
       }
 
       renderTable(data.items);
+    }
+
+    function renderSkinPicker(it) {
+      const opts = it.variant_options || [];
+      if (!opts.length) return "";
+      const buttons = opts.map((o) => {
+        const isActive = (it.variant || "") === o.id;
+        const nextVal = isActive ? "" : o.id;
+        const img = o.icon_url ? `<img src="${escapeHtml(o.icon_url)}" alt="${escapeHtml(o.label)}" />` : "";
+        return `<button type="button" class="skin-btn ${isActive ? "active" : ""}"
+          onclick="patchItem(${it.id}, { variant: '${escapeHtml(nextVal)}' })"
+          title="${isActive ? "Click to clear skin" : "Select " + escapeHtml(o.label)}">${img}<span>${escapeHtml(o.label)}</span></button>`;
+      }).join("");
+      return `<div class="skin-picker"><span style="font-size:0.74rem; color:var(--muted);">Skin:</span>${buttons}</div>`;
+    }
+
+    function formatListingAge(hours) {
+      if (hours == null) return "";
+      if (hours < 1) return "<1h";
+      if (hours < 48) return `${Math.floor(hours)}h`;
+      return `${Math.floor(hours / 24)}d ${Math.floor(hours % 24)}h`;
+    }
+
+    function renderListingAgeBadge(it) {
+      if (it.status !== "listed") return "";
+      const age = formatListingAge(it.listed_hours);
+      if (it.is_stale) {
+        return `
+          <div><span class="age-pill stale">Overdue: ${age}</span></div>
+          <div><button type="button" class="btn-bump" onclick="bumpListing(${it.id})">Mark Refreshed</button></div>
+        `;
+      }
+      return `<div><span class="age-pill">Listed ${age} ago</span></div>`;
     }
 
     function renderTable(items) {
@@ -711,6 +1326,8 @@
         updateBatchBar();
         return;
       }
+      const pct = Math.max(1, parseInt($("opt-stat-tol-pct")?.value || "10", 10) || 10);
+      const pts = Math.max(1, parseInt($("opt-stat-tol-pts")?.value || "2", 10) || 2);
       body.innerHTML = items.map((it) => `
         <tr>
           <td>
@@ -732,10 +1349,31 @@
                 onchange="patchItem(${it.id}, { traderie_search_term: this.value })" />
               • ${escapeHtml(it.rarity)} • OCR: ${Math.round((it.confidence || 0) * 100)}%
             </div>
+            ${renderSkinPicker(it)}
           </td>
           <td>
-            <input class="inline-input inline-mule" value="${escapeHtml(it.mule_location)}"
-              onchange="patchItem(${it.id}, { mule_location: this.value })" />
+            <div class="loc-cell">
+              <select class="loc-select" title="Character or Shared Stash"
+                onchange="changeItemCharacter(${it.id}, this.value, '${escapeHtml(it.stash_tab || 'Personal')}')">
+                ${buildCharOptions(it.character_name || "Main")}
+              </select>
+              <select class="loc-select" title="Stash Tab"
+                onchange="patchItem(${it.id}, { stash_tab: this.value })">
+                ${buildTabOptions(it.stash_tab || "Personal", it.character_name || "Main")}
+              </select>
+              <div style="display:flex; gap:4px;">
+                <select class="loc-select" style="width:67px; font-size:0.74rem;" title="Ladder / Non-Ladder"
+                  onchange="patchItem(${it.id}, { ladder: this.value })">
+                  <option value="Ladder" ${(it.ladder || "Ladder") === "Ladder" ? "selected" : ""}>Ladder</option>
+                  <option value="Non-Ladder" ${it.ladder === "Non-Ladder" ? "selected" : ""}>Non-L</option>
+                </select>
+                <select class="loc-select" style="width:67px; font-size:0.74rem;" title="Softcore / Hardcore"
+                  onchange="patchItem(${it.id}, { mode: this.value })">
+                  <option value="Softcore" ${(it.mode || "Softcore") === "Softcore" ? "selected" : ""}>SC</option>
+                  <option value="Hardcore" ${it.mode === "Hardcore" ? "selected" : ""}>HC</option>
+                </select>
+              </div>
+            </div>
           </td>
           <td>
             <input class="inline-input" list="rune-prices" placeholder="e.g. Ist / Ber" value="${escapeHtml(it.asking_price)}"
@@ -748,11 +1386,14 @@
               <option value="sold" ${it.status === "sold" ? "selected" : ""}>Sold</option>
               <option value="archived" ${it.status === "archived" ? "selected" : ""}>Archived</option>
             </select>
+            ${renderListingAgeBadge(it)}
           </td>
           <td>
             <div class="actions-cell">
               <button class="primary small" type="button" title="${escapeHtml(it.traderie_create_url || '')}" onclick="openTraderie(${it.id}, 'create')">Create Listing</button>
-              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url)}" onclick="openTraderie(${it.id}, 'product')">Price Check</button>
+              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_exact || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'exact')">PC Exact</button>
+              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_percent || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'percent')">PC ±${pct}%</button>
+              <button class="small" type="button" style="border-color:var(--gold); color:var(--gold-bright);" title="${escapeHtml(it.traderie_url_fixed || it.traderie_url || '')}" onclick="openTraderie(${it.id}, 'product', 'fixed')">PC ±${pts} pts</button>
               <button class="small" type="button" onclick="markListed(${it.id})">Mark Listed</button>
               <button class="danger small" type="button" onclick="removeItem(${it.id})">Delete</button>
             </div>
@@ -766,12 +1407,18 @@
       updateBatchBar();
     }
 
+    async function changeItemCharacter(id, newChar, prevTab) {
+      const nextTab = defaultTabForChar(newChar, prevTab);
+      await patchItem(id, { character_name: newChar, stash_tab: nextTab });
+    }
+
     async function patchItem(id, payload) {
       await api(`/api/items/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      await loadCharacters();
       await loadItems();
     }
 
@@ -780,15 +1427,27 @@
       showToast("Marked as Listed on Traderie");
     }
 
+    async function bumpListing(id) {
+      await patchItem(id, { status: "listed", listed_at: "now" });
+      showToast("Listing refresh timer reset!");
+    }
+
+    function quickFilterStatus(st) {
+      $("filter-status").value = st;
+      loadItems();
+    }
+
     async function removeItem(id) {
       await api(`/api/items/${id}`, { method: "DELETE" });
+      await loadCharacters();
       await loadItems();
       showToast("Item deleted");
     }
 
-    async function openTraderie(id, target = "product") {
+    async function openTraderie(id, target = "product", mode = "exact") {
       try {
-        const res = await api(`/api/items/${id}/open-traderie?target=${encodeURIComponent(target)}`, { method: "POST" });
+        const q = `target=${encodeURIComponent(target)}&mode=${encodeURIComponent(mode)}`;
+        const res = await api(`/api/items/${id}/open-traderie?${q}`, { method: "POST" });
         showToast("Opened in browser: " + res.url);
       } catch (err) {
         showToast(err.message);
@@ -815,10 +1474,11 @@
     async function uploadImageFile(file) {
       const fd = new FormData();
       fd.append("file", file);
-      const mule = $("current-mule").value.trim();
-      if (mule) fd.append("mule_location", mule);
+      fd.append("character_name", $("current-character").value || "Main");
+      fd.append("stash_tab", $("current-tab").value || "Personal");
       showToast("Scanning image...");
       const item = await api("/api/scan/upload", { method: "POST", body: fd });
+      await loadCharacters();
       await loadItems();
       showToast(`Scanned: ${item.name} (${item.rarity})`);
     }
@@ -867,8 +1527,10 @@
       try {
         await saveSettings(true);
         showToast("Scanning clipboard image...");
-        const mule = encodeURIComponent($("current-mule").value.trim());
-        const item = await api(`/api/scan/clipboard?mule_location=${mule}`, { method: "POST" });
+        const ch = encodeURIComponent($("current-character").value || "Main");
+        const tb = encodeURIComponent($("current-tab").value || "Personal");
+        const item = await api(`/api/scan/clipboard?character_name=${ch}&stash_tab=${tb}`, { method: "POST" });
+        await loadCharacters();
         await loadItems();
         showToast(`Scanned from clipboard: ${item.name} (${item.rarity})`);
       } catch (err) { showToast(err.message); }
@@ -883,54 +1545,105 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             folder_path: $("watch-folder").value.trim(),
-            mule_location: $("current-mule").value.trim(),
+            character_name: $("current-character").value || "Main",
+            stash_tab: $("current-tab").value || "Personal",
             skip_existing: true,
           }),
         });
+        await loadCharacters();
         await loadItems();
         showToast(`Scanned ${res.scanned_count} new items (skipped ${res.skipped_count})`);
       } catch (err) { showToast(err.message); }
     };
 
     $("btn-save-settings").onclick = () => saveSettings(false);
+    $("opt-auto-route-shared").onchange = () => saveSettings(true);
     $("opt-auto-copy").onchange = () => saveSettings(true);
     $("opt-auto-open").onchange = () => saveSettings(true);
-    function calcRangePreview(val, tol, mode, useMax) {
+    function calcRangePreview(val, tol, mode) {
       let delta = 0;
-      if (tol > 0) {
+      if (mode !== "exact" && tol > 0) {
         delta = mode === "percent" ? Math.max(1, Math.round(val * tol / 100)) : tol;
       }
       const lo = Math.max(1, val - delta);
       const hi = val + delta;
-      return useMax ? `${val} → ${lo}–${hi}` : `${val} → ${lo}+`;
+      return `${val} → ${lo}–${hi}`;
     }
 
     function updateToleranceHint() {
-      const tol = Math.max(0, parseInt($("opt-stat-tol").value || "0", 10) || 0);
-      const mode = $("opt-stat-tol-mode").value;
-      const useMax = $("opt-stat-max").checked;
-      const ex1 = calcRangePreview(16, tol, mode, useMax);
-      const ex2 = calcRangePreview(200, tol, mode, useMax);
-      $("tol-example").textContent = `(${ex1}, ${ex2})`;
+      const pct = Math.max(1, parseInt($("opt-stat-tol-pct").value || "10", 10) || 10);
+      const pts = Math.max(1, parseInt($("opt-stat-tol-pts").value || "2", 10) || 2);
+      $("tol-example-pct").textContent = `(${calcRangePreview(16, pct, "percent")}, ${calcRangePreview(200, pct, "percent")})`;
+      $("tol-example-pts").textContent = `(${calcRangePreview(16, pts, "fixed")}, ${calcRangePreview(200, pts, "fixed")})`;
+      updateBatchBar();
     }
 
     $("opt-stat-filters").onchange = () => saveSettings(true);
-    $("opt-stat-max").onchange = () => { updateToleranceHint(); saveSettings(true); };
-    $("opt-stat-tol-mode").onchange = () => { updateToleranceHint(); saveSettings(true); };
-    $("opt-stat-tol").onchange = () => { updateToleranceHint(); saveSettings(true); };
-    $("opt-stat-tol").oninput = () => updateToleranceHint();
+    $("opt-var-stats-only").onchange = () => saveSettings(true);
+    $("opt-stat-tol-pct").onchange = () => { updateToleranceHint(); saveSettings(true); };
+    $("opt-stat-tol-pct").oninput = () => updateToleranceHint();
+    $("opt-stat-tol-pts").onchange = () => { updateToleranceHint(); saveSettings(true); };
+    $("opt-stat-tol-pts").oninput = () => updateToleranceHint();
+    $("opt-stale-hours").onchange = () => saveSettings(true);
+    $("btn-show-stale").onclick = () => quickFilterStatus("stale");
     $("cfg-platform").onchange = () => saveSettings(true);
     $("cfg-game-version").onchange = () => saveSettings(true);
     $("cfg-mode").onchange = () => saveSettings(true);
     $("cfg-ladder").onchange = () => saveSettings(true);
-    $("current-mule").onchange = () => saveSettings(true);
-
-    $("btn-copy-chat").onclick = async () => {
-      await saveSettings(true);
-      const res = await api("/api/actions/copy-trade-chat", { method: "POST" });
-      try { await navigator.clipboard.writeText(res.message); } catch {}
-      showToast("Trade message copied: " + res.message);
+    $("current-character").onchange = () => {
+      const ch = $("current-character").value;
+      const tb = defaultTabForChar(ch, $("current-tab").value);
+      $("current-tab").innerHTML = buildTabOptions(tb, ch);
+      $("current-tab").value = tb;
+      const found = currentCharacters.find((c) => c.name === ch);
+      if (found) {
+        if (found.mode) $("cfg-mode").value = found.mode;
+        if (found.ladder) $("cfg-ladder").value = found.ladder;
+      }
+      renderCharacterChips();
+      saveSettings(true);
     };
+    $("current-tab").onchange = () => saveSettings(true);
+    $("batch-move-char").onchange = () => {
+      const ch = $("batch-move-char").value;
+      const tb = defaultTabForChar(ch, $("batch-move-tab").value);
+      $("batch-move-tab").innerHTML = buildTabOptions(tb, ch);
+      $("batch-move-tab").value = tb;
+    };
+
+    $("btn-end-season").onclick = () => endLadderSeason();
+
+    $("btn-add-char").onclick = async () => {
+      const name = $("new-char-name").value.trim();
+      if (!name) {
+        showToast("Enter a character or mule name first");
+        return;
+      }
+      const [ladVal, modVal] = ($("new-char-realm").value || "Ladder|Softcore").split("|");
+      try {
+        const created = await api("/api/characters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            char_class: $("new-char-class").value,
+            role: $("new-char-role").value,
+            mode: modVal || "Softcore",
+            ladder: ladVal || "Ladder",
+          }),
+        });
+        $("new-char-name").value = "";
+        await loadCharacters();
+        await selectActiveCharacter(created.name);
+        await loadItems();
+        showToast(`Added ${created.name} (${created.ladder} ${created.mode})`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+    $("new-char-name").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btn-add-char").click();
+    });
 
     $("btn-copy-tradelist").onclick = async () => {
       const status = $("filter-status").value === "all" ? "scanned" : $("filter-status").value;
@@ -945,11 +1658,12 @@
       window.location.href = `/api/export/csv${q}`;
     };
 
-    $("btn-refresh").onclick = () => loadItems();
+    $("btn-refresh").onclick = () => loadCharacters().then(loadItems);
     $("filter-q").oninput = () => loadItems();
     $("filter-status").onchange = () => loadItems();
     $("filter-rarity").onchange = () => loadItems();
-    $("filter-mule").onchange = () => loadItems();
+    $("filter-char").onchange = () => loadItems();
+    $("filter-tab").onchange = () => loadItems();
 
     $("select-all-cb").onchange = (e) => {
       if (e.target.checked) {
@@ -965,16 +1679,18 @@
       renderTable(currentItems);
     };
 
-    async function runBatchOpen(target) {
+    async function runBatchOpen(target, mode = "exact") {
       const ids = currentItems.filter((it) => selectedIds.has(it.id)).map((it) => it.id);
       if (!ids.length) return;
       try {
         const res = await api("/api/items/batch-open", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ item_ids: ids, target }),
+          body: JSON.stringify({ item_ids: ids, target, mode }),
         });
-        const label = target === "create" ? "Create Listing" : "Price Check";
+        const label = target === "create"
+          ? "Create Listing"
+          : (mode === "percent" ? "PC ±%" : (mode === "fixed" ? "PC ±pts" : "PC Exact"));
         const extra = res.truncated ? " (max 15 per batch)" : "";
         showToast(`Opened ${res.opened_count} ${label} tab(s) in browser${extra}`);
       } catch (err) {
@@ -983,7 +1699,9 @@
     }
 
     $("btn-batch-create").onclick = () => runBatchOpen("create");
-    $("btn-batch-price").onclick = () => runBatchOpen("product");
+    $("btn-batch-price-exact").onclick = () => runBatchOpen("product", "exact");
+    $("btn-batch-price-pct").onclick = () => runBatchOpen("product", "percent");
+    $("btn-batch-price-pts").onclick = () => runBatchOpen("product", "fixed");
 
     $("btn-batch-listed").onclick = async () => {
       const ids = [...selectedIds];
@@ -998,6 +1716,28 @@
       showToast(`Marked ${res.updated_count} item(s) as Listed`);
     };
 
+    $("btn-batch-move").onclick = async () => {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      const ch = $("batch-move-char").value || "Main";
+      const tb = defaultTabForChar(ch, $("batch-move-tab").value || "Personal");
+      const payload = { item_ids: ids, character_name: ch, stash_tab: tb };
+      const ladderVal = $("batch-move-ladder").value;
+      const modeVal = $("batch-move-mode").value;
+      if (ladderVal) payload.ladder = ladderVal;
+      if (modeVal) payload.mode = modeVal;
+      const res = await api("/api/items/batch-assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      selectedIds.clear();
+      await loadCharacters();
+      await loadItems();
+      const extra = [ladderVal, modeVal].filter(Boolean).join(" / ");
+      showToast(`Updated ${res.updated_count} item(s) → ${ch} / ${tb}${extra ? " (" + extra + ")" : ""}`);
+    };
+
     $("btn-batch-delete").onclick = async () => {
       const ids = [...selectedIds];
       if (!ids.length) return;
@@ -1007,18 +1747,79 @@
         body: JSON.stringify({ item_ids: ids }),
       });
       selectedIds.clear();
+      await loadCharacters();
       await loadItems();
       showToast(`Deleted ${res.deleted_count} item(s)`);
     };
 
+    async function checkForUpdates(force = false) {
+      const btn = $("btn-check-update");
+      if (force) {
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+      }
+      try {
+        const info = await api(`/api/update/check?force=${force ? "true" : "false"}`);
+        if (info.current_version) {
+          $("app-version").textContent = `v${info.current_version}`;
+        }
+        if (info.update_available) {
+          $("update-banner-text").textContent = `Update available: v${info.latest_version} (current: v${info.current_version})`;
+          if (info.release_url) {
+            $("update-release-link").href = info.release_url;
+            $("update-release-link").style.display = "";
+          } else {
+            $("update-release-link").style.display = "none";
+          }
+          $("update-banner").classList.add("show");
+          if (force) showToast(info.message);
+        } else {
+          $("update-banner").classList.remove("show");
+          if (force) showToast(info.message || "You are up to date.");
+        }
+      } catch (err) {
+        if (force) showToast("Update check failed: " + err.message);
+      } finally {
+        if (force) {
+          btn.disabled = false;
+          btn.textContent = "Check Updates";
+        }
+      }
+    }
+
+    $("btn-check-update").onclick = () => checkForUpdates(true);
+    $("btn-dismiss-update").onclick = () => $("update-banner").classList.remove("show");
+    $("btn-apply-update").onclick = async () => {
+      const btn = $("btn-apply-update");
+      btn.disabled = true;
+      btn.textContent = "Updating...";
+      try {
+        const res = await api("/api/update/apply", { method: "POST" });
+        showToast(res.message);
+        if (res.updated) {
+          $("update-banner-text").textContent = res.message;
+          btn.textContent = "Updated — Restart App";
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Update Now";
+        }
+      } catch (err) {
+        showToast("Update failed: " + err.message);
+        btn.disabled = false;
+        btn.textContent = "Update Now";
+      }
+    };
+
     // Auto-poll lightly every 4 seconds so background hotkey scans pop right into the UI
     setInterval(() => {
-      if (document.visibilityState === "visible" && document.activeElement?.tagName !== "INPUT") {
+      const tag = document.activeElement?.tagName;
+      if (document.visibilityState === "visible" && tag !== "INPUT" && tag !== "SELECT") {
         loadItems().catch(() => {});
       }
     }, 4000);
 
-    loadSettings().then(loadItems);
+    loadCharacters().then(loadSettings).then(loadItems);
+    checkForUpdates(false);
   </script>
 </body>
 </html>

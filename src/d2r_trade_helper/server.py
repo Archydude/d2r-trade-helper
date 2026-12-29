@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from . import capture, db
+from . import __version__, capture, db, updater
 from .config import CAPTURES_DIR, DB_PATH, STATIC_DIR, ensure_data_dirs
 
 
@@ -26,6 +26,7 @@ class ItemUpdateRequest(BaseModel):
     rarity: str | None = None
     ethereal: bool | None = None
     sockets: int | None = None
+    variant: str | None = None
     summary_note: str | None = None
     traderie_search_term: str | None = None
     traderie_url: str | None = None
@@ -33,6 +34,9 @@ class ItemUpdateRequest(BaseModel):
     asking_price: str | None = None
     sold_price: str | None = None
     status: str | None = None
+    listed_at: str | None = None
+    character_name: str | None = None
+    stash_tab: str | None = None
     mule_location: str | None = None
     platform: str | None = None
     mode: str | None = None
@@ -43,7 +47,38 @@ class ItemUpdateRequest(BaseModel):
 class FolderScanRequest(BaseModel):
     folder_path: str
     mule_location: str | None = None
+    character_name: str | None = None
+    stash_tab: str | None = None
     skip_existing: bool = True
+
+
+class CharacterCreateRequest(BaseModel):
+    name: str
+    char_class: str = ""
+    role: str = "Mule"
+    mode: str = "Softcore"
+    ladder: str = "Ladder"
+
+
+class CharacterUpdateRequest(BaseModel):
+    char_class: str | None = None
+    role: str | None = None
+    mode: str | None = None
+    ladder: str | None = None
+    sync_items: bool = True
+
+
+class EndSeasonRequest(BaseModel):
+    mode: str = "all"  # "all" | "Softcore" | "Hardcore"
+    include_shared_stash: bool = True
+
+
+class BatchAssignRequest(BaseModel):
+    item_ids: list[int]
+    character_name: str | None = None
+    stash_tab: str | None = None
+    mode: str | None = None
+    ladder: str | None = None
 
 
 class SettingsUpdateRequest(BaseModel):
@@ -53,6 +88,7 @@ class SettingsUpdateRequest(BaseModel):
 class BatchOpenRequest(BaseModel):
     item_ids: list[int]
     target: str = "create"  # "create" | "product"
+    mode: str = "exact"     # "exact" | "percent" | "fixed" (for target == "product")
 
 
 class BatchStatusRequest(BaseModel):
@@ -72,7 +108,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     captures_dir.mkdir(parents=True, exist_ok=True)
     db.init_db(db_path)
 
-    app = FastAPI(title="D2R Trade Helper", version="0.1.0")
+    app = FastAPI(title="D2R Trade Helper", version=__version__)
 
     @app.get("/")
     def index() -> FileResponse:
@@ -85,15 +121,91 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             raise HTTPException(status_code=404, detail="Image not found")
         return FileResponse(safe)
 
+    @app.get("/api/characters")
+    def api_list_characters() -> dict[str, Any]:
+        shared_counts = db.get_shared_stash_counts(db_path=db_path)
+        return {
+            "characters": db.list_characters(db_path=db_path),
+            "shared_stash_count": shared_counts["all"],
+            "shared_stash_counts": shared_counts,
+        }
+
+    @app.post("/api/characters")
+    def api_create_character(body: CharacterCreateRequest) -> dict[str, Any]:
+        try:
+            return db.create_character(
+                name=body.name,
+                char_class=body.char_class,
+                role=body.role,
+                mode=body.mode,
+                ladder=body.ladder,
+                db_path=db_path,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/characters/end-season")
+    def api_end_ladder_season(body: EndSeasonRequest) -> dict[str, Any]:
+        return db.end_ladder_season(
+            mode=body.mode,
+            include_shared_stash=body.include_shared_stash,
+            db_path=db_path,
+        )
+
+    @app.patch("/api/characters/{char_id}")
+    def api_update_character(char_id: int, body: CharacterUpdateRequest) -> dict[str, Any]:
+        payload = {
+            k: v
+            for k, v in body.model_dump().items()
+            if k != "sync_items" and v is not None
+        }
+        res = db.update_character(
+            char_id,
+            payload,
+            sync_items=body.sync_items,
+            db_path=db_path,
+        )
+        if not res:
+            raise HTTPException(status_code=404, detail="Character not found")
+        return res
+
+    @app.post("/api/characters/{char_id}/to-non-ladder")
+    def api_migrate_character_to_non_ladder(char_id: int) -> dict[str, Any]:
+        res = db.migrate_character_to_non_ladder(char_id, db_path=db_path)
+        if not res:
+            raise HTTPException(status_code=404, detail="Character not found")
+        return res
+
+    @app.delete("/api/characters/{char_id}")
+    def api_delete_character(char_id: int) -> dict[str, bool]:
+        ok = db.delete_character(char_id, db_path=db_path)
+        if not ok:
+            raise HTTPException(status_code=404, detail="Character not found")
+        return {"deleted": True}
+
     @app.get("/api/items")
     def api_list_items(
         status: str | None = Query(default=None),
         rarity: str | None = Query(default=None),
         mule: str | None = Query(default=None),
+        character: str | None = Query(default=None),
+        tab: str | None = Query(default=None),
+        mode: str | None = Query(default=None),
+        ladder: str | None = Query(default=None),
         q: str | None = Query(default=None),
     ) -> dict[str, Any]:
         return {
-            "items": db.list_items(status=status, rarity=rarity, mule=mule, q=q, db_path=db_path),
+            "items": db.list_items(
+                status=status,
+                rarity=rarity,
+                mule=mule,
+                character=character,
+                tab=tab,
+                mode=mode,
+                ladder=ladder,
+                q=q,
+                db_path=db_path,
+            ),
             "summary": db.get_summary(db_path=db_path),
         }
 
@@ -116,6 +228,8 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     async def api_scan_upload(
         file: UploadFile = File(...),
         mule_location: str | None = Form(default=None),
+        character_name: str | None = Form(default=None),
+        stash_tab: str | None = Form(default=None),
         auto_crop: bool = Form(default=True),
     ) -> dict[str, Any]:
         raw = await file.read()
@@ -131,16 +245,24 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             img,
             auto_crop=auto_crop,
             mule_override=mule_location if mule_location else None,
+            character_override=character_name if character_name else None,
+            tab_override=stash_tab if stash_tab else None,
             trigger_side_effects=False,
             db_path=db_path,
             captures_dir=captures_dir,
         )
 
     @app.post("/api/scan/clipboard")
-    def api_scan_clipboard(mule_location: str | None = Query(default=None)) -> dict[str, Any]:
+    def api_scan_clipboard(
+        mule_location: str | None = Query(default=None),
+        character_name: str | None = Query(default=None),
+        stash_tab: str | None = Query(default=None),
+    ) -> dict[str, Any]:
         try:
             return capture.capture_from_clipboard(
                 mule_override=mule_location,
+                character_override=character_name,
+                tab_override=stash_tab,
                 trigger_side_effects=False,
                 db_path=db_path,
                 captures_dir=captures_dir,
@@ -154,6 +276,8 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             return capture.scan_folder(
                 folder_path=body.folder_path,
                 mule_override=body.mule_location,
+                character_override=body.character_name,
+                tab_override=body.stash_tab,
                 skip_existing=body.skip_existing,
                 db_path=db_path,
                 captures_dir=captures_dir,
@@ -164,32 +288,44 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
     @app.get("/api/settings")
     def api_get_settings() -> dict[str, Any]:
         cfg = db.get_settings(db_path=db_path)
-        return {
-            "settings": cfg,
-            "trade_chat_preview": db.format_trade_chat_message(cfg),
-        }
+        return {"settings": cfg}
 
     @app.put("/api/settings")
     def api_update_settings(body: SettingsUpdateRequest) -> dict[str, Any]:
         cfg = db.update_settings(body.settings, db_path=db_path)
-        return {
-            "settings": cfg,
-            "trade_chat_preview": db.format_trade_chat_message(cfg),
-        }
+        return {"settings": cfg}
 
-    @app.post("/api/actions/copy-trade-chat")
-    def api_copy_trade_chat() -> dict[str, str]:
-        msg = db.format_trade_chat_message(db.get_settings(db_path=db_path))
+    @app.get("/api/update/check")
+    def api_check_update(force: bool = Query(default=False)) -> dict[str, Any]:
+        return updater.check_for_updates(force=force)
+
+    @app.post("/api/update/apply")
+    def api_apply_update() -> dict[str, Any]:
         try:
-            pyperclip.copy(msg)
-        except Exception:
-            pass
-        return {"message": msg}
+            return updater.apply_update()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    def _resolve_product_url(item: dict[str, Any], mode: str) -> str:
+        if item.get("listing_url"):
+            return str(item["listing_url"])
+        m = (mode or "exact").strip().lower()
+        if m == "percent" and item.get("traderie_url_percent"):
+            return str(item["traderie_url_percent"])
+        if m == "fixed" and item.get("traderie_url_fixed"):
+            return str(item["traderie_url_fixed"])
+        return str(
+            item.get("traderie_url_exact")
+            or item.get("traderie_url")
+            or item.get("traderie_search_url")
+            or "https://traderie.com/diablo2resurrected/products"
+        )
 
     @app.post("/api/items/{item_id}/open-traderie")
     def api_open_traderie(
         item_id: int,
         target: str = Query(default="product"),
+        mode: str = Query(default="exact"),
     ) -> dict[str, str]:
         item = db.get_item(item_id, db_path=db_path)
         if not item:
@@ -204,12 +340,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
         elif target == "search":
             url = item.get("traderie_search_url") or "https://traderie.com/diablo2resurrected/products"
         else:
-            url = (
-                item.get("listing_url")
-                or item.get("traderie_url")
-                or item.get("traderie_search_url")
-                or "https://traderie.com/diablo2resurrected/products"
-            )
+            url = _resolve_product_url(item, mode)
         try:
             webbrowser.open(url)
         except Exception:
@@ -229,11 +360,7 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
             if body.target == "create":
                 url = item.get("traderie_create_url") or "https://traderie.com/diablo2resurrected/listings/create"
             else:
-                url = (
-                    item.get("listing_url")
-                    or item.get("traderie_url")
-                    or "https://traderie.com/diablo2resurrected/products"
-                )
+                url = _resolve_product_url(item, body.mode)
             try:
                 webbrowser.open_new_tab(url)
             except Exception:
@@ -252,6 +379,23 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
         updated = 0
         for item_id in body.item_ids:
             if db.update_item(item_id, {"status": body.status}, db_path=db_path):
+                updated += 1
+        return {"updated_count": updated}
+
+    @app.post("/api/items/batch-assign")
+    def api_batch_assign(body: BatchAssignRequest) -> dict[str, int]:
+        payload: dict[str, str] = {}
+        if body.character_name is not None:
+            payload["character_name"] = body.character_name
+        if body.stash_tab is not None:
+            payload["stash_tab"] = body.stash_tab
+        if body.mode is not None:
+            payload["mode"] = body.mode
+        if body.ladder is not None:
+            payload["ladder"] = body.ladder
+        updated = 0
+        for item_id in body.item_ids:
+            if payload and db.update_item(item_id, payload, db_path=db_path):
                 updated += 1
         return {"updated_count": updated}
 
