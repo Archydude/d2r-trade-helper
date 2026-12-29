@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.2",
+    "date": "2026-12-30",
+    "title": "Cryptographic SHA-256 Update Verification & Hardened GitHub Downloader",
+    "highlights": [
+      "Added automatic SHA256SUMS.txt checksum generation and publication on every GitHub Release (alongside a visible SHA-256 Verification section in the release notes).",
+      "Upgraded the built-in ZIP updater to cross-check SHA256SUMS.txt against GitHub's immutable release asset digest and verify the downloaded archive's SHA-256 in constant time before extracting a single file (failing closed on any mismatch or missing digest).",
+      "Hardened update downloads with a strict HTTPS allowlist redirect handler so every redirect hop stays exclusively on trusted GitHub hosts."
+    ]
+  },
+  {
     "version": "0.3.1",
     "date": "2026-12-29",
     "title": "Class Staffmod Skills, All 30 Paladin Skill IDs & Slot-Scoped Stat Autocomplete",
