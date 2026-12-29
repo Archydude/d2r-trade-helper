@@ -43,6 +43,18 @@ def parse_version(tag: str) -> tuple[int, ...]:
     return tuple(nums) if nums else (0,)
 
 
+def _read_disk_version(project_root: Path = PROJECT_ROOT) -> str:
+    """Read __version__ directly from disk so we detect updates already pulled/extracted before restart."""
+    init_file = project_root / "src" / "d2r_trade_helper" / "__init__.py"
+    if not init_file.is_file():
+        return ""
+    try:
+        m = re.search(r'__version__\s*=\s*["\']([^"\']+)["\']', init_file.read_text(encoding="utf-8"))
+        return m.group(1).strip().lstrip("vV") if m else ""
+    except OSError:
+        return ""
+
+
 def is_newer_version(latest: str, current: str = __version__) -> bool:
     """Return True if `latest` is strictly newer than `current`."""
     lv = parse_version(latest)
@@ -330,6 +342,21 @@ def check_for_updates(
             "message": f"Could not reach GitHub ({type(exc).__name__}). Running offline on v{current_version}.",
         }
 
+    # If a newer version is already on disk (e.g. pulled externally or via update.bat) while this process
+    # is still running an older in-memory __version__, surface a clean Restart Pending state!
+    disk_ver = _read_disk_version(project_root)
+    if disk_ver and is_newer_version(disk_ver, current_version):
+        latest_on_gh = str(result.get("latest_version") or "")
+        if not result.get("update_available") or not is_newer_version(latest_on_gh, disk_ver):
+            result["status"] = "restart_pending"
+            result["update_available"] = True
+            result["restart_pending"] = True
+            result["latest_version"] = disk_ver
+            result["message"] = (
+                f"v{disk_ver} is already downloaded on disk (running v{current_version}). "
+                "Click Restart App Now to switch to the new version."
+            )
+
     if repo == GITHUB_REPO and current_version == __version__ and project_root == PROJECT_ROOT:
         _cached_check = (now, dict(result))
     return result
@@ -454,7 +481,9 @@ def apply_git_update(project_root: Path = PROJECT_ROOT, run_uv_sync: bool = True
         }
 
     already = "already up to date" in (pull.stdout or "").lower()
-    if not already and run_uv_sync and shutil.which("uv"):
+    disk_ver = _read_disk_version(project_root)
+    restart_needed = (not already) or (bool(disk_ver) and is_newer_version(disk_ver, __version__))
+    if restart_needed and run_uv_sync and shutil.which("uv"):
         sync_cmd = ["uv", "sync", "--frozen"] if (project_root / "uv.lock").exists() else ["uv", "sync"]
         subprocess.run(
             sync_cmd,
@@ -464,15 +493,21 @@ def apply_git_update(project_root: Path = PROJECT_ROOT, run_uv_sync: bool = True
             timeout=120,
         )
 
+    if already and restart_needed:
+        msg = (
+            f"v{disk_ver} is already downloaded on disk (running v{__version__}). "
+            "Restart the app to apply the new version."
+        )
+    elif already:
+        msg = "Already up to date."
+    else:
+        msg = "Updated via git pull & uv sync! Restart the app to apply the new version."
+
     return {
-        "updated": not already,
+        "updated": restart_needed,
         "method": "git",
-        "restart_required": not already,
-        "message": (
-            "Already up to date."
-            if already
-            else "Updated via git pull & uv sync! Restart the app to apply the new version."
-        ),
+        "restart_required": restart_needed,
+        "message": msg,
     }
 
 

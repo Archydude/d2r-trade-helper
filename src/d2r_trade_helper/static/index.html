@@ -3729,7 +3729,16 @@
           $("app-version").textContent = `v${info.current_version}`;
         }
         if (info.update_available) {
-          $("update-banner-text").textContent = `Update available: v${info.latest_version} (current: v${info.current_version})`;
+          const applyBtn = $("btn-apply-update");
+          if (info.restart_pending) {
+            $("update-banner-text").textContent = info.message || `v${info.latest_version} is ready on disk — click Restart App Now.`;
+            applyBtn.dataset.restart = "1";
+            applyBtn.textContent = "Restart App Now";
+          } else {
+            $("update-banner-text").textContent = `Update available: v${info.latest_version} (current: v${info.current_version})`;
+            applyBtn.dataset.restart = "";
+            applyBtn.textContent = "Update Now";
+          }
           $("update-banner").classList.add("show");
           if (force) showToast(info.message);
         } else {
@@ -3787,7 +3796,7 @@
       try {
         const res = await api("/api/update/apply", { method: "POST" });
         showToast(res.message);
-        if (res.updated) {
+        if (res.updated || res.restart_required) {
           $("update-banner-text").textContent = res.message;
           btn.dataset.restart = "1";
           btn.disabled = false;

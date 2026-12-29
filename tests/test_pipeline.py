@@ -1896,6 +1896,21 @@ def test_github_updater_check_and_safe_zip_apply(tmp_path: Path, monkeypatch):
     assert body["update_available"] is True
     assert body["latest_version"] == "0.3.0"
 
+    # Regression: when files on disk are already newer than the running process's __version__,
+    # check_for_updates flags restart_pending=True instead of leaving Update Now stuck on "Already up to date"
+    disk_proj = tmp_path / "disk_ahead_proj"
+    (disk_proj / "src" / "d2r_trade_helper").mkdir(parents=True)
+    (disk_proj / "src" / "d2r_trade_helper" / "__init__.py").write_text('__version__ = "0.2.10"\n', encoding="utf-8")
+    monkeypatch.setattr(
+        updater,
+        "_http_get_json",
+        lambda url, timeout=5.0: {"tag_name": "v0.2.10", "body": "", "html_url": "https://github.com/Archydude/d2r-trade-helper/releases/tag/v0.2.10", "assets": []},
+    )
+    pending = updater.check_for_updates(current_version="0.2.9", project_root=disk_proj, force=True)
+    assert pending["update_available"] is True
+    assert pending["restart_pending"] is True
+    assert pending["latest_version"] == "0.2.10"
+
     r_notes = client.get("/api/release-notes")
     assert r_notes.status_code == 200
     notes_data = r_notes.json()
