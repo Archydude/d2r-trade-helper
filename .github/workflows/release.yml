@@ -130,10 +130,10 @@ jobs:
       - name: Commit auto-bumped version (if needed) & push release tag
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${{ steps.meta.outputs.bumped }}" = "true" ]; then
             uv lock
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add src/d2r_trade_helper/__init__.py pyproject.toml uv.lock
             git commit -m "chore: release ${TAG} [skip ci]"
             git push origin HEAD:main
