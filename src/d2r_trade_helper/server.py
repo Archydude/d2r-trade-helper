@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -134,7 +135,11 @@ MAX_BATCH_TABS = 15
 RESTART_EXIT_CODE = 75
 
 
-def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> FastAPI:
+def create_app(
+    db_path: Path = DB_PATH,
+    captures_dir: Path = CAPTURES_DIR,
+    on_shutdown: Callable[[], None] | None = None,
+) -> FastAPI:
     ensure_data_dirs()
     captures_dir.mkdir(parents=True, exist_ok=True)
     db.init_db(db_path)
@@ -423,6 +428,29 @@ def create_app(db_path: Path = DB_PATH, captures_dir: Path = CAPTURES_DIR) -> Fa
 
         threading.Thread(target=_do_restart, daemon=True).start()
         return {"restarting": True, "message": "Restarting D2R Trade Helper server..."}
+
+    @app.post("/api/system/shutdown")
+    def api_shutdown_server() -> dict[str, Any]:
+        """Gracefully shut down the local D2R Trade Helper server, hotkeys, and parent supervisor."""
+        def _do_shutdown() -> None:
+            time.sleep(0.35)
+            if on_shutdown is not None:
+                try:
+                    on_shutdown()
+                except Exception:
+                    pass
+                # Guarantee exit code 0 if keep-alive browser sockets hold uvicorn open
+                if os.environ.get("D2R_SUPERVISED_WORKER") == "1":
+                    time.sleep(1.5)
+                    os._exit(0)
+                return
+            os._exit(0)
+
+        threading.Thread(target=_do_shutdown, daemon=True).start()
+        return {
+            "shutting_down": True,
+            "message": "Shutting down D2R Trade Helper server...",
+        }
 
     def _resolve_product_url(item: dict[str, Any], mode: str) -> str:
         if item.get("listing_url"):

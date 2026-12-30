@@ -57,6 +57,8 @@ def _run_supervisor(args: argparse.Namespace) -> None:
             print("Restarting D2R Trade Helper into updated version...")
             time.sleep(0.5)
             continue
+        if rc == 0:
+            print("D2R Trade Helper stopped cleanly.")
         return
 
 
@@ -92,8 +94,19 @@ def main() -> None:
     print(f"Warming up local offline OCR engine (v{__version__})...")
     get_ocr_engine()
 
-    app = create_app()
     hotkeys: HotkeyListener | None = None
+    uv_server: uvicorn.Server | None = None
+
+    def _trigger_shutdown() -> None:
+        if hotkeys:
+            try:
+                hotkeys.stop()
+            except Exception:
+                pass
+        if uv_server is not None:
+            uv_server.should_exit = True
+
+    app = create_app(on_shutdown=_trigger_shutdown)
     if not args.no_hotkeys:
         hotkeys = HotkeyListener()
         hotkeys.start()
@@ -107,8 +120,9 @@ def main() -> None:
             webbrowser.open(url)
         threading.Thread(target=_open_later, daemon=True).start()
 
+    uv_server = uvicorn.Server(uvicorn.Config(app, host=args.host, port=args.port, log_level="warning"))
     try:
-        uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+        uv_server.run()
     finally:
         if hotkeys:
             hotkeys.stop()

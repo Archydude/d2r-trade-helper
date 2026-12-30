@@ -2057,19 +2057,31 @@ def test_supervised_cli_restart_recovers_cleanly():
             except Exception:
                 time.sleep(0.35)
         assert recovered, "Supervised server did not come back up after /api/system/restart"
+
+        # Trigger clean in-app shutdown and confirm BOTH worker and supervisor exit cleanly with code 0
+        import json as _json
+        req_down = urllib.request.Request(f"{base}/api/system/shutdown", method="POST")
+        with urllib.request.urlopen(req_down, timeout=3.0) as resp:
+            assert resp.status == 200
+            payload = _json.loads(resp.read().decode("utf-8"))
+            assert payload.get("shutting_down") is True
+
+        rc = proc.wait(timeout=10)
+        assert rc == 0, f"Expected clean exit code 0 after /api/system/shutdown, got {rc}"
     finally:
-        if sys.platform == "win32":
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                capture_output=True,
-                timeout=5,
-            )
-        else:
-            proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except Exception:
-            proc.kill()
+        if proc.poll() is None:
+            if sys.platform == "win32":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    capture_output=True,
+                    timeout=5,
+                )
+            else:
+                proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                proc.kill()
 
 
 def _make_d2r_ui_screen(

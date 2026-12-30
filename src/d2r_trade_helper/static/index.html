@@ -1077,6 +1077,7 @@
       <button class="small" id="btn-release-notes" type="button" onclick="openReleaseNotes()">Release Notes</button>
       <button class="small" id="btn-check-update" type="button">Check Updates</button>
       <span class="hotkey-pill" id="app-version" style="color:var(--gold-bright); cursor:pointer;" title="Click to view Release Notes" onclick="openReleaseNotes()">v0.2.8</span>
+      <button class="small danger" id="btn-shutdown-server" type="button" onclick="openShutdownModal()" title="Stop the local D2R Trade Helper server and global hotkeys">⏻ Quit</button>
     </div>
   </header>
 
@@ -1510,6 +1511,34 @@
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
         <button type="button" class="small" id="del-char-cancel">Cancel</button>
         <button type="button" class="danger small" id="del-char-confirm" style="font-weight:600;">Delete Character</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="shutdown-modal">
+    <div class="modal-box" style="min-width:340px; max-width:460px;">
+      <strong style="color:#f08a87; font-size:1.02rem;">⏻ Shut Down D2R Trade Helper?</strong>
+      <div style="font-size:0.88rem; color:var(--text); line-height:1.5;">
+        This will stop the local dashboard server and unregister the global hotkeys (<kbd>Ctrl+Alt+S</kbd> / <kbd>Ctrl+Alt+V</kbd>).<br />
+        <span style="color:var(--muted); font-size:0.82rem;">All your scanned items and settings are already saved in <code>data/inventory.db</code>.</span>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button type="button" class="small" id="shutdown-cancel">Cancel</button>
+        <button type="button" class="danger small" id="shutdown-confirm" style="font-weight:600;">⏻ Shut Down Server</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="server-stopped-overlay" style="background:rgba(10, 11, 16, 0.94); z-index:9999;">
+    <div class="modal-box" style="min-width:340px; max-width:460px; text-align:center; padding:26px 24px; gap:14px;">
+      <div style="font-size:2rem; line-height:1;">⏻</div>
+      <strong style="color:var(--gold-bright); font-size:1.12rem;">D2R Trade Helper Stopped</strong>
+      <div style="font-size:0.88rem; color:var(--text); line-height:1.55;">
+        The local server and global hotkeys have been shut down cleanly.<br />
+        <span style="color:var(--muted); font-size:0.82rem;">You can safely close this browser tab now, or double-click <code>run.bat</code> whenever you want to launch it again.</span>
+      </div>
+      <div style="display:flex; justify-content:center; margin-top:4px;">
+        <button type="button" class="small" onclick="window.location.reload()">Try Reconnecting</button>
       </div>
     </div>
   </div>
@@ -3710,6 +3739,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if ($("shutdown-modal").classList.contains("open")) $("shutdown-modal").classList.remove("open");
         if ($("notes-modal").classList.contains("open")) $("notes-modal").classList.remove("open");
         if ($("backup-modal").classList.contains("open")) $("backup-modal").classList.remove("open");
         if ($("settings-modal").classList.contains("open")) $("settings-modal").classList.remove("open");
@@ -3814,9 +3844,38 @@
       }
     };
 
+    // Clean in-app server shutdown (with confirmation modal & zero post-shutdown polling noise)
+    let serverStopped = false;
+    function openShutdownModal() {
+      $("shutdown-modal").classList.add("open");
+    }
+    $("shutdown-cancel").onclick = () => $("shutdown-modal").classList.remove("open");
+    $("shutdown-modal").onclick = (e) => {
+      if (e.target === $("shutdown-modal")) $("shutdown-modal").classList.remove("open");
+    };
+    $("shutdown-confirm").onclick = async () => {
+      const btn = $("shutdown-confirm");
+      btn.disabled = true;
+      btn.textContent = "Shutting down...";
+      serverStopped = true;
+      if (pollTimerId) {
+        clearInterval(pollTimerId);
+        pollTimerId = null;
+      }
+      try {
+        await api("/api/system/shutdown", { method: "POST" });
+      } catch {
+        // Connection drop while server exits is expected
+      }
+      $("shutdown-modal").classList.remove("open");
+      $("server-stopped-overlay").classList.add("open");
+      document.title = "D2R Trade Helper — Stopped";
+    };
+
     // Auto-poll lightly every 4 seconds so background hotkey scans pop right into the UI
     // (paused while typing, picking dropdowns, or interacting with a modal; skips DOM re-render when unchanged)
-    setInterval(() => {
+    let pollTimerId = setInterval(() => {
+      if (serverStopped) return;
       const tag = document.activeElement?.tagName;
       const modalOpen = Boolean(document.querySelector(".modal-backdrop.open"));
       if (document.visibilityState === "visible" && !modalOpen && tag !== "INPUT" && tag !== "SELECT") {
