@@ -115,6 +115,8 @@ Have questions, bug reports, or feature ideas? Reach out on Discord:
 
 ## Development & Releases (Maintainer)
 
+See **[`AGENTS.md`](AGENTS.md)** for the full architecture map, coding conventions, safety boundaries, and AI-assisted development guide.
+
 ### Running the Test Suite
 
 ```powershell
