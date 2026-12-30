@@ -2529,11 +2529,21 @@ def format_summary_note(
     return " | ".join(note_parts)
 
 
-def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -> ParsedItem:
-    """Parse OCR lines from a D2R item tooltip into structured trade data."""
-    normalized = [_normalize_ocr_line(ln) for ln in raw_lines if ln and ln.strip()]
+def parse_tooltip_lines(
+    raw_lines: list[str],
+    detected_rarity: str = "Normal",
+    game_locale: str = "enUS",
+) -> ParsedItem:
+    """Parse OCR lines from a D2R item tooltip into structured trade data (supports all 13 D2R locales)."""
+    from .locales import find_localized_base, normalize_game_locale, translate_tooltip_lines
+
+    loc = normalize_game_locale(game_locale)
+    orig_raw = "\n".join(ln.strip() for ln in raw_lines if ln and ln.strip())
+    effective_lines = translate_tooltip_lines(raw_lines, loc) if loc != "enUS" else raw_lines
+
+    normalized = [_normalize_ocr_line(ln) for ln in effective_lines if ln and ln.strip()]
     lines = [ln for ln in normalized if not _is_ui_noise(ln)]
-    raw_text = "\n".join(lines)
+    raw_text = orig_raw if (loc != "enUS" and orig_raw) else "\n".join(lines)
 
     if not lines:
         return ParsedItem(
@@ -2648,7 +2658,7 @@ def parse_tooltip_lines(raw_lines: list[str], detected_rarity: str = "Normal") -
 
     # Infer base_type when not on line 2 (Magic items, Superior/Normal bases, etc.)
     if not base_type:
-        found = _find_known_base(name)
+        found = _find_known_base(name) or (find_localized_base(name, loc) if loc != "enUS" else None)
         if found:
             base_type = found
         elif rarity != "Unique" and any(

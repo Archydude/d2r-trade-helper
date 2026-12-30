@@ -19,6 +19,8 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "mode": "Softcore",
     "ladder": "Ladder",
     "game_version": "reign of the warlock",
+    "game_language": "enUS",
+    "ui_language": "en",
     "include_stat_filters": "true",
     "variable_stats_only": "true",
     "stat_tolerance_mode": "exact",

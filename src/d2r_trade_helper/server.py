@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from . import __version__, capture, db, updater
+from . import __version__, capture, db, locales, ocr_engine, updater
 from .config import CAPTURES_DIR, DB_PATH, PROJECT_ROOT, STATIC_DIR, ensure_data_dirs
 from .parser import EDITABLE_STAT_CATALOG, get_item_editable_stat_ranges, slugify_traderie_name
 
@@ -108,6 +108,20 @@ class TransferItemsRequest(BaseModel):
 
 class SettingsUpdateRequest(BaseModel):
     settings: dict[str, str]
+
+
+class DownloadOcrModelRequest(BaseModel):
+    locale: str
+
+
+def _load_ui_i18n() -> dict[str, Any]:
+    i18n_path = Path(__file__).resolve().parent / "data" / "ui_i18n.json"
+    if not i18n_path.is_file():
+        return {"locales": [{"code": "en", "label": "English", "rtl": False}], "strings": {"en": {}}}
+    try:
+        return json.loads(i18n_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"locales": [{"code": "en", "label": "English", "rtl": False}], "strings": {"en": {}}}
 
 
 class BatchOpenRequest(BaseModel):
@@ -366,6 +380,39 @@ def create_app(
     def api_update_settings(body: SettingsUpdateRequest) -> dict[str, Any]:
         cfg = db.update_settings(body.settings, db_path=db_path)
         return {"settings": cfg}
+
+    @app.get("/api/languages")
+    def api_get_languages() -> dict[str, Any]:
+        cfg = db.get_settings(db_path=db_path)
+        ui_data = _load_ui_i18n()
+        return {
+            "game_language": locales.normalize_game_locale(cfg.get("game_language", "enUS")),
+            "ui_language": cfg.get("ui_language", "en") or "en",
+            "game_locales": locales.list_game_locales_with_status(),
+            "ui_locales": ui_data.get("locales", []),
+            "ui_strings": ui_data.get("strings", {}),
+        }
+
+    @app.post("/api/languages/download-model")
+    def api_download_ocr_model(body: DownloadOcrModelRequest) -> dict[str, Any]:
+        loc = locales.normalize_game_locale(body.locale)
+        try:
+            model_path = locales.ensure_ocr_model(loc)
+            if model_path is not None:
+                ocr_engine.get_ocr_engine(loc)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "locale": loc,
+            "model_ready": True,
+            "filename": model_path.name if model_path is not None else "",
+            "game_locales": locales.list_game_locales_with_status(),
+            "message": (
+                f"OCR model verified (SHA-256) and ready for {loc}."
+                if model_path is not None
+                else f"{loc} uses the built-in OCR engine (no download needed)."
+            ),
+        }
 
     @app.get("/api/update/check")
     def api_check_update(force: bool = Query(default=False)) -> dict[str, Any]:

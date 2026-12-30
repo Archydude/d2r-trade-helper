@@ -2754,5 +2754,154 @@ def test_edit_item_stats_recalculates_roll_and_traderie_urls(tmp_path: Path):
     assert set(r_norm_armor.json()["item_stat_ranges"].keys()) == {"defense", "ed_def", "max_dur", "req_lvl", "req_str"}
 
 
+def test_multilanguage_d2r_parsing_ui_i18n_and_model_registry(tmp_path: Path, monkeypatch):
+    """Verify 13-locale D2R tooltip translation, Traderie URL generation, localized pager parsing, /api/languages, and SHA-256 OCR model checks."""
+    import io
+    import pytest as _pytest
+    from d2r_trade_helper import locales, ui_detector
+
+    # 1. All 13 Blizzard D2R locales are registered with pinned SHA-256 hashes for non-built-in OCR models
+    assert len(locales.GAME_LOCALES) == 13
+    for key, spec in locales.OCR_MODEL_SPECS.items():
+        if not spec["builtin"]:
+            assert len(spec["sha256"]) == 64, f"Missing pinned SHA-256 for {key}"
+            assert spec["url"].startswith("https://")
+
+    # 2. German (deDE) Unique Skin of the Vipermagi -> canonical English + 100% Perfect Roll + Traderie URLs
+    de_viper = parse_tooltip_lines(
+        [
+            "Haut des Vipernmagiers",
+            "Schlangenlederrüstung",
+            "Verteidigung: 279",
+            "+1 zu allen Fertigkeiten",
+            "+30% Schnellere Zauberrate",
+            "+120% Verbesserte Verteidigung",
+            "Alle Widerstände +35",
+            "Magieschaden reduziert um 13",
+        ],
+        detected_rarity="Unique",
+        game_locale="deDE",
+    )
+    assert de_viper.name == "Skin of the Vipermagi"
+    assert de_viper.base_type == "Serpentskin Armor"
+    assert de_viper.stats["all_res"] == "+35 All Res"
+    assert de_viper.stats["mdr"] == "MDR 13"
+    assert de_viper.stats["fcr"] == "30% FCR"
+    rq_de = compute_roll_quality(de_viper.traderie_search_term, de_viper.stats, de_viper.rarity)
+    assert rq_de is not None and rq_de["overall_pct"] == 100
+    de_url = build_traderie_create_url(de_viper.traderie_search_term, stats=de_viper.stats, rarity=de_viper.rarity)
+    assert "item=skin-of-the-vipermagi" in de_url and "prop_441=35" in de_url and "prop_414=13" in de_url
+
+    # Diacritic-dropped Latin OCR tolerance ('Kaltewiderstand +9%' without umlaut) + Magic German base detection
+    de_magic = parse_tooltip_lines(
+        ["Eisernes Szepter der Energie", "Kaltewiderstand +9%", "+1 zu Energie"],
+        detected_rarity="Magic",
+        game_locale="deDE",
+    )
+    assert de_magic.base_type == "Scepter"
+    assert de_magic.traderie_search_term == "Scepter"
+    assert de_magic.stats["cold_res"] == "+9% Cold Res"
+
+    # 3. Korean (koKR) Unique Skin of the Vipermagi with Socketed (1)
+    ko_viper = parse_tooltip_lines(
+        [
+            "독사마술사의 가죽",
+            "서펀트스킨 아머",
+            "방어력: 279",
+            "모든 기술 +1",
+            "시전 속도 +30%",
+            "방어력 +120% 증가",
+            "모든 저항 +35",
+            "마법 피해 13 감소",
+            "홈 있음 (1)",
+        ],
+        detected_rarity="Unique",
+        game_locale="koKR",
+    )
+    assert ko_viper.name == "Skin of the Vipermagi"
+    assert ko_viper.sockets == 1
+    assert ko_viper.stats["all_res"] == "+35 All Res"
+    assert ko_viper.stats["mdr"] == "MDR 13"
+    assert "독사마술사의 가죽" in ko_viper.raw_text
+
+    # 4. Russian (ruRU), Polish (plPL), French (frFR), Japanese (jaJP), Traditional Chinese (zhTW)
+    ru_viper = parse_tooltip_lines(
+        ["Кожа змеемага", "Защита: 279", "+35 к сопротивлению всем видам урона", "–13 к магическому урону"],
+        detected_rarity="Unique",
+        game_locale="ruRU",
+    )
+    assert ru_viper.name == "Skin of the Vipermagi"
+    assert ru_viper.stats["all_res"] == "+35 All Res" and ru_viper.stats["mdr"] == "MDR 13"
+
+    pl_armor = parse_tooltip_lines(
+        ["Twarda skórzana zbroja", "Obrona: 23", "Zmniejsza otrzymywane obrażenia o 1 pkt.", "Przywraca 1 pkt. trwałości na 33 sek."],
+        detected_rarity="Rare",
+        game_locale="plPL",
+    )
+    assert pl_armor.stats["dr"] == "DR 1" and pl_armor.stats["repair_dur"] == "Repairs in 33s"
+
+    fr_shako = parse_tooltip_lines(
+        ["Cimier arlequin", "Shako", "Défense : 141", "+2 à toutes les compétences", "Dégâts réduits de 10%"],
+        detected_rarity="Unique",
+        game_locale="frFR",
+    )
+    assert fr_shako.name == "Harlequin Crest" and fr_shako.stats["defense"] == 141 and fr_shako.stats["dr"] == "DR 10%"
+
+    ja_viper = parse_tooltip_lines(
+        ["ヴァイパーマギの皮", "スキル発動速度（+30%）", "全属性耐性（+35）", "魔法ダメージを軽減（13）"],
+        detected_rarity="Unique",
+        game_locale="jaJP",
+    )
+    assert ja_viper.name == "Skin of the Vipermagi" and ja_viper.stats["all_res"] == "+35 All Res" and ja_viper.stats["mdr"] == "MDR 13"
+
+    zhtw_armor = parse_tooltip_lines(
+        ["硬皮甲", "防禦: 23", "冰寒抗性 +9%", "每 33 秒修復 1 點耐久度"],
+        detected_rarity="Rare",
+        game_locale="zhTW",
+    )
+    assert zhtw_armor.name == "Hard Leather Armor"
+    assert zhtw_armor.stats["cold_res"] == "+9% Cold Res"
+    assert zhtw_armor.stats["repair_dur"] == "Repairs in 33s"
+
+    # 5. Localized Shared Stash pager parsing in ui_detector
+    assert ui_detector._parse_shared_pager_text("SEITE 2 / 5", "deDE") == (2, 5)
+    assert ui_detector._parse_shared_pager_text("페이지 3 / 5", "koKR") == (3, 5)
+    assert ui_detector._parse_shared_pager_text("СТР 4 / 5", "ruRU") == (4, 5)
+
+    # 6. FastAPI /api/languages returns all 13 D2R game locales & 13 UI locales (incl. Hebrew RTL)
+    app = create_app(db_path=tmp_path / "lang.db", captures_dir=tmp_path / "lang_caps")
+    client = TestClient(app)
+    r_lang = client.get("/api/languages")
+    assert r_lang.status_code == 200
+    ld = r_lang.json()
+    assert len(ld["game_locales"]) == 13
+    assert len(ld["ui_locales"]) == 13
+    assert any(u["code"] == "he" and u["rtl"] is True for u in ld["ui_locales"])
+    assert "he" in ld["ui_strings"] and "en" in ld["ui_strings"] and "ko" in ld["ui_strings"]
+
+    # Persist game_language & ui_language via /api/settings
+    r_set = client.put("/api/settings", json={"settings": {"game_language": "koKR", "ui_language": "he"}})
+    assert r_set.status_code == 200
+    assert r_set.json()["settings"]["game_language"] == "koKR"
+    assert r_set.json()["settings"]["ui_language"] == "he"
+
+    # 7. Fail-closed SHA-256 verification on OCR model download
+    class _FakeResp(io.BytesIO):
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+
+    class _FakeOpener:
+        def open(self, req, timeout=90.0):
+            return _FakeResp(b"CORRUPTED_ONNX_BYTES")
+
+    monkeypatch.setattr(locales.urllib.request, "build_opener", lambda *a, **kw: _FakeOpener())
+    models_dir = tmp_path / "ocr_models"
+    with _pytest.raises(RuntimeError, match="SHA-256 verification failed"):
+        locales.ensure_ocr_model("deDE", models_dir=models_dir)
+    assert not (models_dir / "latin_PP-OCRv5_rec_mobile.onnx").exists()
+
+
 
 

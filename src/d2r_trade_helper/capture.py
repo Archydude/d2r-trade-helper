@@ -113,9 +113,21 @@ def scan_pil_image(
     ensure_data_dirs()
     captures_dir.mkdir(parents=True, exist_ok=True)
 
-    ocr_res = run_ocr_on_image(image, cursor_pos=cursor_pos, auto_crop=auto_crop)
+    cfg_pre = db.get_settings(db_path)
+    game_locale = cfg_pre.get("game_language", "enUS")
+
+    ocr_res = run_ocr_on_image(
+        image,
+        cursor_pos=cursor_pos,
+        auto_crop=auto_crop,
+        game_locale=game_locale,
+    )
     raw_lines = [ln.text for ln in ocr_res.lines]
-    parsed = parse_tooltip_lines(raw_lines, detected_rarity=ocr_res.detected_rarity)
+    parsed = parse_tooltip_lines(
+        raw_lines,
+        detected_rarity=ocr_res.detected_rarity,
+        game_locale=game_locale,
+    )
 
     # Auto-detect charm skin/variant from the hovered item icon in the original screenshot
     detected_variant = ""
@@ -133,9 +145,12 @@ def scan_pil_image(
         and character_override is None
         and tab_override is None
     ):
-        cfg_pre = db.get_settings(db_path)
         if cfg_pre.get("auto_detect_stash_tab", "true").lower() == "true":
-            detected_storage = detect_d2r_storage_location(image, cursor_pos=cursor_pos)
+            detected_storage = detect_d2r_storage_location(
+                image,
+                cursor_pos=cursor_pos,
+                game_locale=game_locale,
+            )
             if detected_storage is not None:
                 character_override = detected_storage.character_override
                 tab_override = detected_storage.stash_tab

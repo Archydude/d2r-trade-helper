@@ -12,18 +12,48 @@ import numpy as np
 from PIL import Image
 from rapidocr_onnxruntime import RapidOCR
 
+from .locales import ensure_ocr_model, get_model_key_for_locale, normalize_game_locale
+
 _OCR_INSTANCE: RapidOCR | None = None
+_OCR_INSTANCES: dict[str, RapidOCR] = {}
+_OCR_LOCK = threading.Lock()
 _TESSDATA_DIR = Path(__file__).resolve().parent / "data" / "tessdata"
 _EXOCET_API = None
 _EXOCET_CHECKED = False
 _EXOCET_LOCK = threading.Lock()
 
 
-def get_ocr_engine() -> RapidOCR:
+def get_ocr_engine(game_locale: str = "enUS") -> RapidOCR:
+    """Return a cached RapidOCR engine for the given D2R game locale (downloads ONNX rec model on demand)."""
     global _OCR_INSTANCE
-    if _OCR_INSTANCE is None:
-        _OCR_INSTANCE = RapidOCR()
-    return _OCR_INSTANCE
+    loc = normalize_game_locale(game_locale)
+    model_key = get_model_key_for_locale(loc)
+
+    if model_key in _OCR_INSTANCES:
+        return _OCR_INSTANCES[model_key]
+
+    with _OCR_LOCK:
+        if model_key in _OCR_INSTANCES:
+            return _OCR_INSTANCES[model_key]
+
+        model_path: Path | None = None
+        if model_key not in {"english", "chinese_simp"}:
+            try:
+                model_path = ensure_ocr_model(loc)
+            except Exception:
+                model_path = None
+
+        if model_path is not None and model_path.is_file():
+            engine = RapidOCR(rec_model_path=str(model_path))
+        else:
+            if _OCR_INSTANCE is None:
+                _OCR_INSTANCE = RapidOCR()
+            engine = _OCR_INSTANCE
+
+        _OCR_INSTANCES[model_key] = engine
+        if model_key == "english":
+            _OCR_INSTANCE = engine
+        return engine
 
 
 def get_exocet_api():
@@ -829,13 +859,15 @@ def run_ocr_on_image(
     image: Image.Image,
     cursor_pos: tuple[int, int] | None = None,
     auto_crop: bool = True,
+    game_locale: str = "enUS",
 ) -> OcrResult:
-    """Detect D2R tooltip, run Exocet-trained OCR (with RapidOCR detector + fallback), and classify rarity."""
+    """Detect D2R tooltip, run locale-appropriate offline OCR (Exocet + RapidOCR for EN, script ONNX for others), and classify rarity."""
+    loc = normalize_game_locale(game_locale)
     cropped = detect_tooltip_crop(image, cursor_pos=cursor_pos) if auto_crop else image.convert("RGB")
     rgb = np.array(cropped)
     h, w = rgb.shape[:2]
 
-    # Upscale small crops for crisp Exocet text detection + add dark margin
+    # Upscale small crops for crisp text detection + add dark margin
     scale = 2.0 if max(w, h) < 900 else 1.5
     pad = 24
     resized = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
@@ -844,8 +876,9 @@ def run_ocr_on_image(
     )
     bgr = cv2.cvtColor(padded, cv2.COLOR_RGB2BGR)
 
-    engine = get_ocr_engine()
-    exocet_api = get_exocet_api()
+    engine = get_ocr_engine(loc)
+    # English Exocet tesserocr is English-only; skip it for non-English locales so umlauts/Cyrillic/CJK stay intact
+    exocet_api = get_exocet_api() if loc == "enUS" else None
     lines: list[OcrLine] = []
 
     if exocet_api is not None:

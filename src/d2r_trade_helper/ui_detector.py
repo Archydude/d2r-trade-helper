@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .locales import get_ui_panel_markers, normalize_game_locale
 from .ocr_engine import get_ocr_engine
 
 PERSONAL_TABS = ("Personal", "Inventory", "Cube", "Mercenary")
@@ -93,7 +94,7 @@ def _crop_norm(
     return bgr[y1:y2, x1:x2]
 
 
-def _ocr_line_fast(crop: np.ndarray, uh: int) -> tuple[str, float]:
+def _ocr_line_fast(crop: np.ndarray, uh: int, game_locale: str = "enUS") -> tuple[str, float]:
     """Run RapidOCR recognition-only (use_det=False, use_cls=False) on a single-line UI ROI (~15-50 ms)."""
     if crop.size == 0:
         return "", 0.0
@@ -101,7 +102,7 @@ def _ocr_line_fast(crop: np.ndarray, uh: int) -> tuple[str, float]:
     if uh < 900:
         scale = max(1.5, 1080.0 / max(1, uh))
         work = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    res, _ = get_ocr_engine()(work, use_det=False, use_cls=False)
+    res, _ = get_ocr_engine(game_locale)(work, use_det=False, use_cls=False)
     if not res:
         return "", 0.0
     first = res[0]
@@ -110,7 +111,7 @@ def _ocr_line_fast(crop: np.ndarray, uh: int) -> tuple[str, float]:
     return "", 0.0
 
 
-def _ocr_det_nocls(crop: np.ndarray, uh: int) -> list[tuple[str, float]]:
+def _ocr_det_nocls(crop: np.ndarray, uh: int, game_locale: str = "enUS") -> list[tuple[str, float]]:
     """Run RapidOCR det+rec (without angle cls) on a multi-word ROI as a fallback."""
     if crop.size == 0:
         return []
@@ -118,18 +119,23 @@ def _ocr_det_nocls(crop: np.ndarray, uh: int) -> list[tuple[str, float]]:
     if uh < 900:
         scale = max(1.5, 1080.0 / max(1, uh))
         work = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    res, _ = get_ocr_engine()(work, use_det=True, use_cls=False)
+    res, _ = get_ocr_engine(game_locale)(work, use_det=True, use_cls=False)
     if not res:
         return []
     ordered = sorted(res, key=lambda r: (min(p[1] for p in r[0]) // 18, min(p[0] for p in r[0])))
     return [(str(r[1]).strip(), float(r[2])) for r in ordered if str(r[1]).strip()]
 
 
-def _parse_shared_pager_text(text: str) -> tuple[int, int] | None:
-    """Extract (page, total) from D2R Shared Stash pager text like 'PAGE 1 / 5' or 'PAGEI/5'."""
+def _parse_shared_pager_text(text: str, game_locale: str = "enUS") -> tuple[int, int] | None:
+    """Extract (page, total) from D2R Shared Stash pager text ('PAGE 1 / 5', 'SEITE 1 / 5', '페이지 1 / 5', etc.)."""
     if not text:
         return None
     m = _PAGER_RE.search(text)
+    if not m and normalize_game_locale(game_locale) != "enUS":
+        markers = get_ui_panel_markers(game_locale)
+        low = text.lower()
+        if any(tok in low for tok in markers["page"]):
+            m = re.search(r"([1-5Iil|!Zz])\s*/\s*[:.\s]*([1-5Iil|!Ss])", text)
     if not m:
         return None
     p_str = m.group(1).translate(_PAGER_DIGIT_MAP)
@@ -188,6 +194,7 @@ def _detect_unobstructed_active_tab(
 def detect_d2r_storage_location(
     image: Image.Image,
     cursor_pos: tuple[int, int] | None = None,
+    game_locale: str = "enUS",
 ) -> DetectedStorage | None:
     """Detect active D2R panel and Stash tab from a full-screen capture + cursor position.
 
@@ -216,15 +223,23 @@ def detect_d2r_storage_location(
     if cx < ux0 or cx > ux0 + uw or cy > int(round(0.84 * uh)):
         return None
 
+    loc = normalize_game_locale(game_locale)
+    markers = get_ui_panel_markers(loc)
     bgr = cv2.cvtColor(np.array(image.convert("RGB")), cv2.COLOR_RGB2BGR)
     mid_x = ux0 + uw * 0.50
 
     # --- RIGHT HALF: Character Inventory / Equipped Gear ---
     if cx >= mid_x:
         inv_crop = _crop_norm(bgr, ux0, uw, uh, 0.735, 0.124, 0.842, 0.160)
-        inv_txt, inv_conf = _ocr_line_fast(inv_crop, uh)
+        inv_txt, inv_conf = _ocr_line_fast(inv_crop, uh, loc)
         inv_up = inv_txt.upper()
-        if inv_conf >= 0.45 and ("INVENT" in inv_up or "VENTORY" in inv_up or "NVENTOR" in inv_up):
+        inv_low = inv_txt.lower()
+        if inv_conf >= 0.45 and (
+            "INVENT" in inv_up
+            or "VENTORY" in inv_up
+            or "NVENTOR" in inv_up
+            or any(tok in inv_low for tok in markers["inventory"])
+        ):
             return DetectedStorage(
                 character_override=None,
                 stash_tab="Inventory",
@@ -234,7 +249,7 @@ def detect_d2r_storage_location(
 
         # Fallback when a tall hovered tooltip covers the INVENTORY header: check right Gold counter
         gold_crop = _crop_norm(bgr, ux0, uw, uh, 0.742, 0.714, 0.832, 0.748)
-        gold_txt, gold_conf = _ocr_line_fast(gold_crop, uh)
+        gold_txt, gold_conf = _ocr_line_fast(gold_crop, uh, loc)
         if _is_gold_number(gold_txt, gold_conf):
             return DetectedStorage(
                 character_override=None,
@@ -248,12 +263,12 @@ def detect_d2r_storage_location(
     # 1. Check bottom-center Shared Stash pager ("PAGE 1 / 5" .. "PAGE 5 / 5") FIRST (~30-50 ms) —
     #    this stays unobstructed even when a hovered item tooltip covers the top tab strip!
     pager_tight = _crop_norm(bgr, ux0, uw, uh, 0.182, 0.662, 0.244, 0.694)
-    pager_txt, _ = _ocr_line_fast(pager_tight, uh)
-    parsed_pager = _parse_shared_pager_text(pager_txt)
+    pager_txt, _ = _ocr_line_fast(pager_tight, uh, loc)
+    parsed_pager = _parse_shared_pager_text(pager_txt, loc)
     if parsed_pager is None:
         pager_wide = _crop_norm(bgr, ux0, uw, uh, 0.168, 0.656, 0.258, 0.698)
-        pager_txt2, _ = _ocr_line_fast(pager_wide, uh)
-        parsed_pager = _parse_shared_pager_text(pager_txt2)
+        pager_txt2, _ = _ocr_line_fast(pager_wide, uh, loc)
+        parsed_pager = _parse_shared_pager_text(pager_txt2, loc)
         if parsed_pager:
             pager_txt = pager_txt2
 
@@ -268,17 +283,18 @@ def detect_d2r_storage_location(
 
     # 2. Check left panel centered header for Horadric Cube, Mercenary, or Stash (~20 ms)
     left_hdr_crop = _crop_norm(bgr, ux0, uw, uh, 0.130, 0.124, 0.295, 0.160)
-    left_hdr_txt, left_hdr_conf = _ocr_line_fast(left_hdr_crop, uh)
+    left_hdr_txt, left_hdr_conf = _ocr_line_fast(left_hdr_crop, uh, loc)
     left_hdr_up = left_hdr_txt.upper() if left_hdr_conf >= 0.40 else ""
+    left_hdr_low = left_hdr_txt.lower() if left_hdr_conf >= 0.40 else ""
 
-    if "HORADRIC" in left_hdr_up or "CUBE" in left_hdr_up:
+    if "HORADRIC" in left_hdr_up or "CUBE" in left_hdr_up or any(tok in left_hdr_low for tok in markers["cube"]):
         return DetectedStorage(
             character_override=None,
             stash_tab="Cube",
             panel="cube",
             detail=left_hdr_up,
         )
-    if "MERCENARY" in left_hdr_up or "MERCEN" in left_hdr_up:
+    if "MERCENARY" in left_hdr_up or "MERCEN" in left_hdr_up or any(tok in left_hdr_low for tok in markers["merc"]):
         return DetectedStorage(
             character_override=None,
             stash_tab="Mercenary",
@@ -288,7 +304,7 @@ def detect_d2r_storage_location(
 
     # 3. Verify Stash panel is actually open (header, "REMOVE ONLY", or left Stash gold counter)
     rm_crop = _crop_norm(bgr, ux0, uw, uh, 0.246, 0.128, 0.318, 0.154)
-    rm_txt, rm_conf = _ocr_line_fast(rm_crop, uh)
+    rm_txt, rm_conf = _ocr_line_fast(rm_crop, uh, loc)
     rm_up = rm_txt.upper() if rm_conf >= 0.40 else ""
     has_remove_only = "REMOVE" in rm_up or "ONLY" in rm_up
 
@@ -297,12 +313,12 @@ def detect_d2r_storage_location(
     has_left_gold = False
     if not has_stash_hdr:
         left_gold_crop = _crop_norm(bgr, ux0, uw, uh, 0.164, 0.716, 0.248, 0.750)
-        left_gold_txt, left_gold_conf = _ocr_line_fast(left_gold_crop, uh)
+        left_gold_txt, left_gold_conf = _ocr_line_fast(left_gold_crop, uh, loc)
         has_left_gold = _is_gold_number(left_gold_txt, left_gold_conf)
 
     # Also check rightmost Runes tab label (~15 ms) — stays visible even when a tooltip covers Personal/Shared
     runes_tab_crop = _crop_norm(bgr, ux0, uw, uh, 0.292, 0.168, 0.348, 0.196)
-    runes_tab_txt, runes_tab_conf = _ocr_line_fast(runes_tab_crop, uh)
+    runes_tab_txt, runes_tab_conf = _ocr_line_fast(runes_tab_crop, uh, loc)
     runes_tab_up = runes_tab_txt.upper() if runes_tab_conf >= 0.45 else ""
     has_rotw_runes_tab = "RUNE" in runes_tab_up
 
@@ -314,7 +330,7 @@ def detect_d2r_storage_location(
     is_rotw_layout = has_rotw_runes_tab or has_remove_only
     if not is_rotw_layout:
         mat_crop = _crop_norm(bgr, ux0, uw, uh, 0.240, 0.168, 0.296, 0.196)
-        mat_txt, mat_conf = _ocr_line_fast(mat_crop, uh)
+        mat_txt, mat_conf = _ocr_line_fast(mat_crop, uh, loc)
         if mat_conf >= 0.45 and any(tok in mat_txt.upper() for tok in ("MATER", "RIAL", "GEM")):
             is_rotw_layout = True
 
