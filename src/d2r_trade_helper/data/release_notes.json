@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.3.3",
+    "date": "2026-12-30",
+    "title": "13-Language D2R Game Support, Dashboard UI i18n, In-App Quit & Developer Guide",
+    "highlights": [
+      "Added full offline 13-locale Diablo II: Resurrected game language support (enUS, deDE, frFR, itIT, esES, esMX, ptBR, plPL, ruRU, koKR, jaJP, zhTW, zhCN) powered by official Blizzard CASC item/modifier tables — translating scanned non-English tooltips automatically to canonical English for Traderie URLs, Roll Quality %, and Duplicate Detection.",
+      "Added on-demand SHA-256-verified RapidOCR ONNX language models (Latin European, Cyrillic, Korean, Japanese, Traditional Chinese) downloaded lazily into data/ocr_models/ only when selected, plus localized Stash/Inventory panel detection in ui_detector.",
+      "Added 13 Dashboard UI languages in Settings (including Hebrew with full RTL layout) with instant zero-reload switching.",
+      "Added a header ⏻ Quit button with confirmation modal, clean server/hotkey/supervisor shutdown (/api/system/shutdown), and a calm 'Stopped' screen with zero post-shutdown polling errors.",
+      "Added AGENTS.md developer and AI-agent contribution guide documenting architecture, ToS safety rules, stat checklists, and release workflow."
+    ]
+  },
+  {
     "version": "0.3.2",
     "date": "2026-12-30",
     "title": "Cryptographic SHA-256 Update Verification & Hardened GitHub Downloader",
